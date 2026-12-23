@@ -5,17 +5,23 @@
    - 임시 캐릭터 제거, 중첩 박스 없는 단일 유리 패널/프레임, 단순 선 아이콘 */
 
 :root {
-  /* 배경: 맑은 쿨 블루 → 깊이 있는 코발트·사파이어 블루 */
-  --bg-page: #D5E2F6;
-  --bg-blue-1: #DBE9FF;
-  --bg-blue-2: #B3D0FE;
-  --bg-blue-3: #6C9DF8;
-  --bg-blue-4: #4A80F0;
-  --bg-blue-5: #7EA9FA;
-  --glow-white: rgba(255, 255, 255, 0.78);
-  --glow-royal: rgba(37, 99, 235, 0.34);
-  --glow-indigo: rgba(79, 70, 229, 0.28);
-  --glow-cyan: rgba(56, 189, 248, 0.30);
+  /* 배경: 맑고 연한 에어리 블루 (글래스모피즘 느낌 완화 → 가벼운 리퀴드 글라스) */
+  --bg-page: #E3ECFA;
+  --bg-blue-1: #EDF4FF;
+  --bg-blue-2: #D9E8FF;
+  --bg-blue-3: #BED6FE;
+  --bg-blue-4: #B2CEFD;
+  --bg-blue-5: #D4E5FF;
+  --glow-white: rgba(255, 255, 255, 0.88);
+  --glow-royal: rgba(96, 165, 250, 0.22);
+  --glow-indigo: rgba(165, 180, 252, 0.22);
+  --glow-cyan: rgba(125, 211, 252, 0.24);
+
+  /* 하단 탭바 전용: 순백색 + 선택 탭 약한 주황 강조 */
+  --tabbar-bg: #FFFFFF;
+  --tabbar-shadow: 0 10px 28px -10px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --tab-active-bg: #FFF1E8;
+  --tab-active-fg: #B4470F;
 
   /* 글자 색 (진한 파랑 위 유리에서도 4.5:1 이상 확보) */
   --ink-primary: #0B132B;
@@ -604,24 +610,19 @@ svg {
   width: 108px;
   height: 108px;
   border-radius: var(--r-full);
-  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.42) 72%, rgba(255, 255, 255, 0.28) 100%);
-  border: 1.5px dashed rgba(255, 255, 255, 0.88);
-  box-shadow: 0 10px 26px -12px rgba(15, 23, 42, 0.24);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.26) 72%, rgba(59, 130, 246, 0.05) 100%);
+  border: 1px dashed rgba(37, 99, 235, 0.26);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--ink-secondary);
-  font: 600 13px/18px var(--font-ui);
+  color: var(--ink-muted);
+  font: 500 13px/18px var(--font-ui);
 }
 
 .stage-name {
-  margin-top: 6px;
-  padding: 2px 11px;
-  border-radius: var(--r-full);
-  background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  font: 600 13px/18px var(--font-ui);
-  color: var(--ink-primary);
+  margin-top: 8px;
+  font: 500 13px/18px var(--font-ui);
+  color: var(--ink-secondary);
 }
 
 /* 5. 통합 끼니 기록 글라스 프레임 (306px) */
@@ -803,7 +804,7 @@ button.meal-body {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), var(--accent-glow);
 }
 
-/* 6. 공식 iOS 떠 있는 Liquid Glass 하단 탭바 (94px = 위 12 + 탭바 60 + 아래 22) */
+/* 6. 공식 iOS 떠 있는 하단 탭바: 테두리 없는 순백색 + 선택 탭 약한 주황 강조 (94px) */
 .bottom-nav-wrap {
   position: relative;
   height: 94px;
@@ -815,11 +816,10 @@ button.meal-body {
 .bottom-nav {
   height: var(--ios-tab-h);
   padding: 4px;
+  border: 0;
   border-radius: var(--r-full);
-  background: var(--glass-bg-tabbar);
-  box-shadow: var(--glass-edge), var(--glass-tabbar-shadow);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  background: var(--tabbar-bg);
+  box-shadow: var(--tabbar-shadow);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -833,7 +833,7 @@ button.meal-body {
   justify-content: center;
   gap: 2px;
   font: var(--text-tab);
-  color: var(--ink-secondary);
+  color: var(--ink-muted);
   transition: transform var(--motion-press), background var(--motion-press);
 }
 
@@ -847,10 +847,9 @@ button.meal-body {
 }
 
 .nav-item[aria-current="page"] {
-  background: var(--glass-bg-pill);
-  color: var(--ink-primary);
+  background: var(--tab-active-bg);
+  color: var(--tab-active-fg);
   font-weight: 700;
-  box-shadow: var(--pill-shadow);
 }
 
 .home-indicator {
