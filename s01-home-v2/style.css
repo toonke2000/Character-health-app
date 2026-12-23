@@ -1,0 +1,456 @@
+/* S01 홈 두 번째 디자인
+   1. 디자인 토큰  2. 기본  3. 유리와 버튼  4. iOS 상단·하단
+   5. 영양성분  6. 캐릭터  7. 올라오는 유리 박스  8. 바깥 페이지 (앱 화면이 아님) */
+
+/* ---------------------------------------------------------------
+   1. 디자인 토큰
+   --------------------------------------------------------------- */
+:root {
+  /* 글자색 */
+  --color-text: #1C1B22;
+  --color-text-sub: #4F4B5C;
+  --color-white: #FFFFFF;
+
+  /* 바탕: 하늘빛에서 살구빛으로 번진다 */
+  --bg-sky: #BBD6FF;
+  --bg-sky-pale: #E3EEFD;
+  --bg-peach: #FFD3B0;
+  --bg-orange: #FF8F4A;
+  --bg-lilac: #CDB4F2;
+  --bg-haze: #D3DEF8;
+  --atmosphere:
+    radial-gradient(75% 34% at 50% 53%, #FF8F4AE6 0%, #FF9F5A99 38%, #FF9F5A00 100%),
+    radial-gradient(52% 30% at 104% 40%, #CDB4F2 0%, #CDB4F200 100%),
+    radial-gradient(70% 34% at -8% 24%, #A9CCFF 0%, #A9CCFF00 100%),
+    radial-gradient(60% 26% at 6% 72%, #FFC1C9 0%, #FFC1C900 100%),
+    linear-gradient(180deg, var(--bg-sky-pale) 0%, #EDEBF4 24%, var(--bg-peach) 52%, #EBD6E8 74%, var(--bg-haze) 100%);
+
+  /* 기록 종류. 면, 진한 글자 */
+  --color-meal-face: #FF6A13;
+  --color-meal-glow: #FFB23E;
+  --color-meal-deep: #B4470F;
+  --color-water-face: #6FC0FF;
+  --color-water-deep: #1667B7;
+  --color-move-face: #7FD48A;
+  --color-move-deep: #28753A;
+
+  /* 탄단지 막대는 기록 종류와 겹치지 않는 한 색 */
+  --color-macro: #7668E8;
+  --color-track: #1C1B2217;
+
+  /* 유리 */
+  --glass-fill: linear-gradient(160deg, #FFFFFFB8 0%, #FFFFFF80 45%, #FFFFFF99 100%);
+  --glass-blur: blur(26px) saturate(170%);
+  --glass-edge: inset 0 0 0 1px #FFFFFF8C, inset 0 1.5px 1px #FFFFFFE6, inset 0 -1px 1px #FFFFFF66;
+  --glass-shadow: 0 12px 32px #6B3F5E24;
+  --tile-fill: linear-gradient(180deg, #FFFFFFEB 0%, #FFFFFFB8 100%);
+  --tile-shadow: 0 6px 16px #6B3F5E1A, inset 0 1px 0 #FFFFFF;
+
+  /* 강조 버튼: 아래에서 노란빛이 올라온다 */
+  --button-main: radial-gradient(90% 70% at 50% 108%, #FFC54D 0%, #FFC54D00 100%), linear-gradient(180deg, #F75A06 0%, #F75A06 55%, #FF7D22 100%);
+  --button-main-shadow: 0 8px 18px #F75A0666, inset 0 1px 1px #FFFFFF99, inset 0 -2px 4px #FFE08A99;
+
+  /* 글꼴 */
+  --font-body: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --font-round: "Jua", var(--font-body);
+  --type-hero: 600 50px/56px var(--font-body);
+  --type-title: 600 20px/26px var(--font-body);
+  --type-headline: 600 17px/22px var(--font-body);
+  --type-body: 500 15px/20px var(--font-body);
+  --type-caption: 500 13px/18px var(--font-body);
+  --type-tab: 600 11px/13px var(--font-body);
+  --type-bubble: 400 15px/20px var(--font-round);
+
+  /* 간격 */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+
+  /* 모서리 */
+  --radius-screen: 55px;
+  --radius-sheet: 36px;
+  --radius-tile: 24px;
+  --radius-macro: 20px;
+  --radius-full: 999px;
+
+  /* iOS 규격 (아이폰 17, 402×874) */
+  --ios-width: 402px;
+  --ios-height: 874px;
+  --ios-status: 54px;
+  --ios-safe-top: 62px;
+  --ios-island-width: 126px;
+  --ios-island-height: 37px;
+  --ios-island-top: 14px;
+  --ios-nav: 44px;
+  --ios-tap: 44px;
+  --ios-tab-bar: 62px;
+  --ios-tab-side: 21px;
+  --ios-tab-bottom: 22px;
+  --ios-indicator-width: 144px;
+  --ios-indicator-height: 5px;
+  --ios-indicator-bottom: 8px;
+
+  /* 홈 배치 */
+  --home-side: 16px;
+  --scene-top: 250px;
+  --sheet-peek: 240px;
+  --sheet-gap: 8px;
+
+  /* 움직임 */
+  --motion-press: 0.12s ease-out;
+  --motion-release: 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+[data-kind="meal"]  { --accent-deep: var(--color-meal-deep); }
+[data-kind="water"] { --accent-deep: var(--color-water-deep); }
+[data-kind="move"]  { --accent-deep: var(--color-move-deep); }
+
+/* ---------------------------------------------------------------
+   2. 기본
+   --------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+body, h2, p, ul, figure { margin: 0; padding: 0; }
+ul { list-style: none; }
+body {
+  color: var(--color-text);
+  font: var(--type-body);
+  word-break: keep-all;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+button {
+  margin: 0; padding: 0; border: 0;
+  background: none; color: inherit; font: inherit; text-align: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+a { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
+
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+svg { display: block; flex: none; fill: currentColor; }
+.icon { width: 24px; height: 24px; }
+.icon-more { width: 7px; height: 11px; }
+.line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.line-bold { stroke-width: 2.8; }
+
+/* ---------------------------------------------------------------
+   3. 유리와 버튼
+   --------------------------------------------------------------- */
+.glass {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+}
+
+/* + 버튼. 평소에는 흰 유리구슬, 지금 끼니만 주황 */
+.add {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--ios-tap);
+  height: var(--ios-tap);
+  border-radius: var(--radius-full);
+  background: linear-gradient(180deg, #FFFFFF 0%, #F3EFF6 100%);
+  box-shadow: 0 4px 10px #6B3F5E29, inset 0 1px 0 #FFFFFF, inset 0 -2px 3px #6B3F5E14;
+  transition: transform var(--motion-release);
+}
+.add.is-now {
+  width: 52px;
+  height: 52px;
+  background: var(--button-main);
+  box-shadow: var(--button-main-shadow);
+  color: var(--color-white);
+}
+.add:active, .meal-tile:active, .nav-button:active { transform: scale(0.92); transition: transform var(--motion-press); }
+
+/* ---------------------------------------------------------------
+   4. iOS 상단·하단
+   --------------------------------------------------------------- */
+.phone {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--atmosphere);
+  timeline-scope: --sheet;
+}
+.status-bar { position: absolute; inset: 0 0 auto; height: var(--ios-status); }
+.status-bar > * { position: absolute; }
+.island {
+  top: var(--ios-island-top);
+  left: calc(50% - var(--ios-island-width) / 2);
+  width: var(--ios-island-width);
+  height: var(--ios-island-height);
+  border-radius: var(--radius-full);
+  background: #000000;
+}
+.status-time, .status-icons {
+  top: var(--ios-island-top);
+  width: calc((100% - var(--ios-island-width)) / 2);
+  height: var(--ios-island-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.status-time { left: 0; padding-left: 8px; font: var(--type-headline); }
+.status-icons { right: 0; gap: 7px; padding-right: 8px; }
+.ios-signal { width: 19.2px; height: 12.2px; }
+.ios-wifi { width: 17.1px; height: 12.3px; }
+.ios-battery { width: 27.3px; height: 13px; }
+
+.nav-bar {
+  position: absolute;
+  inset: var(--ios-safe-top) 0 auto;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--ios-nav);
+  padding: 0 var(--home-side) 0 var(--space-20);
+}
+.nav-bar h2 { font: var(--type-headline); }
+.nav-button {
+  display: grid;
+  place-items: center;
+  width: var(--ios-tap);
+  height: var(--ios-tap);
+  border-radius: var(--radius-full);
+  transition: transform var(--motion-release);
+}
+
+.tab-bar {
+  position: absolute;
+  z-index: 5;
+  right: var(--ios-tab-side);
+  bottom: var(--ios-tab-bottom);
+  left: var(--ios-tab-side);
+  display: flex;
+  height: var(--ios-tab-bar);
+  padding: var(--space-4);
+  border-radius: var(--radius-full);
+}
+.tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: var(--radius-full);
+  color: var(--color-text-sub);
+  font: var(--type-tab);
+}
+.tab .icon { width: 28px; height: 28px; padding: 2px; }
+.tab[aria-current="page"] { background: #FFFFFFD9; box-shadow: 0 2px 8px #6B3F5E1F; color: var(--color-text); }
+.home-indicator {
+  position: absolute;
+  z-index: 6;
+  bottom: var(--ios-indicator-bottom);
+  left: calc(50% - var(--ios-indicator-width) / 2);
+  width: var(--ios-indicator-width);
+  height: var(--ios-indicator-height);
+  border-radius: var(--radius-full);
+  background: var(--color-text);
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------
+   5. 영양성분
+   --------------------------------------------------------------- */
+.nutrition {
+  position: absolute;
+  inset: 110px var(--home-side) auto;
+  z-index: 3;
+  display: block;
+  border-radius: var(--radius-macro);
+}
+.calorie { display: flex; align-items: baseline; padding: 0 var(--space-4); }
+.calorie-number { font: var(--type-hero); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.calorie-goal { flex: 1; margin-left: var(--space-8); color: var(--color-text-sub); font: var(--type-headline); }
+.calorie-more { display: flex; align-items: center; gap: 5px; font: var(--type-body); }
+
+.macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-8); margin-top: var(--space-8); }
+.macro {
+  display: block;
+  padding: 9px var(--space-12) 11px;
+  border-radius: var(--radius-macro);
+  background: var(--glass-fill);
+  box-shadow: var(--glass-edge), 0 6px 18px #6B3F5E14;
+}
+.macro-name { display: block; color: var(--color-text-sub); font: var(--type-caption); }
+.macro-value { display: block; font: var(--type-headline); font-variant-numeric: tabular-nums; }
+.macro-value small { margin-left: 2px; color: var(--color-text-sub); font: var(--type-caption); }
+.macro-bar { display: block; height: 5px; margin-top: 5px; overflow: hidden; border-radius: var(--radius-full); background: var(--color-track); }
+.macro-bar > span { display: block; width: var(--fill); height: 100%; border-radius: inherit; background: var(--color-macro); }
+
+/* ---------------------------------------------------------------
+   6. 캐릭터
+   --------------------------------------------------------------- */
+.scene {
+  position: absolute;
+  top: var(--scene-top);
+  right: 0;
+  bottom: calc(var(--sheet-peek) + 4px);
+  left: 0;
+  transform-origin: 50% 0;
+}
+.scene-art { width: 100%; height: 100%; overflow: visible; }
+.halos circle { fill: #FFFFFF26; }
+.arc path { fill: none; stroke-width: 14; stroke-linecap: round; }
+.arc .arc-track { stroke: #FFFFFF73; }
+.arc .arc-zone { stroke: #FFFFFF; stroke-linecap: butt; }
+.arc .arc-fill { stroke: url(#g-arc); filter: drop-shadow(0 3px 7px #F0500A80); }
+.character { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 3.6s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.012, 0.982); } }
+
+.bubble {
+  position: absolute;
+  top: 11.5%;
+  left: 50%;
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  background: #FFFFFFE0;
+  transform: translateX(-50%);
+  font: var(--type-bubble);
+  white-space: nowrap;
+}
+.scene-name {
+  position: absolute;
+  right: 0;
+  bottom: 6px;
+  left: 0;
+  text-align: center;
+  font: var(--type-caption);
+}
+
+/* ---------------------------------------------------------------
+   7. 올라오는 유리 박스
+   화면을 밀면(스크롤) 박스가 올라오고, 그만큼 캐릭터가 작아진다. JavaScript 없음
+   --------------------------------------------------------------- */
+.scroller {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  scroll-snap-type: y mandatory;
+  scroll-timeline: --sheet y;
+  scrollbar-width: none;
+}
+.scroller::-webkit-scrollbar { display: none; }
+.open-area { display: block; height: calc(100% - var(--sheet-peek)); scroll-snap-align: start; }
+.close-area { position: absolute; inset: 0 0 auto; height: calc(100% - var(--sheet-peek)); visibility: hidden; }
+.sheet {
+  margin: 0 var(--home-side) calc(var(--ios-tab-bar) + var(--ios-tab-bottom) + var(--sheet-gap));
+  padding: 0 var(--space-12) var(--space-12);
+  border-radius: var(--radius-sheet);
+  scroll-snap-align: end;
+  scroll-margin-bottom: calc(var(--ios-tab-bar) + var(--ios-tab-bottom) + var(--sheet-gap));
+}
+.grabber {
+  display: block;
+  width: 36px;
+  height: 5px;
+  margin: 0 auto 12px;
+  border-radius: var(--radius-full);
+  background: #1C1B2252;
+  position: relative;
+  top: 5px;
+}
+
+.segments { display: flex; border-radius: var(--radius-full); background: #1C1B220F; }
+.segment {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--ios-tap);
+  border-radius: var(--radius-full);
+  color: var(--color-text-sub);
+}
+.segment .icon { width: 18px; height: 18px; }
+.segment[aria-pressed="true"] { background: var(--color-white); box-shadow: 0 3px 10px #6B3F5E24; font-weight: 700; }
+.segment[aria-pressed="true"], .segment .icon { color: var(--accent-deep); }
+
+.food { width: 56px; height: 56px; }
+.meal-name { display: flex; align-items: center; gap: 6px; font: var(--type-headline); }
+.meal-now {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  height: 76px;
+  margin-top: 10px;
+  padding: 0 var(--space-12) 0 var(--space-12);
+  border-radius: var(--radius-tile);
+  background: var(--tile-fill);
+  box-shadow: var(--tile-shadow);
+}
+.meal-now-main { flex: 1; display: flex; align-items: center; gap: var(--space-12); min-width: 0; min-height: 56px; }
+.meal-now .meal-name { font: var(--type-title); }
+.meal-now-text { flex: 1; min-width: 0; }
+.meal-note { display: block; overflow: hidden; color: var(--color-text-sub); font: var(--type-caption); text-overflow: ellipsis; white-space: nowrap; }
+.meal-kcal { font: var(--type-body); white-space: nowrap; }
+
+.meal-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-8); margin-top: var(--space-8); }
+.meal-tile {
+  display: block;
+  width: 100%;
+  height: 130px;
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--radius-tile);
+  background: var(--tile-fill);
+  box-shadow: var(--tile-shadow);
+  transition: transform var(--motion-release);
+}
+.meal-tile .food { width: 68px; height: 68px; margin: 0 auto 6px; transform: translateX(-2px); }
+.meal-tile-foot { display: flex; align-items: center; justify-content: space-between; }
+.meal-tile .add { width: 36px; height: 36px; }
+.meal-tile .add .icon { width: 20px; height: 20px; }
+
+/* 박스가 올라오는 만큼 캐릭터가 위로 작아지고, 말풍선과 이름표는 사라진다.
+   내려가 있을 때는 나머지 끼니를 숨겨서 하단 탭 글자와 겹치지 않게 한다 */
+@supports (animation-timeline: --sheet) {
+  .scene { animation: scene-small linear both; animation-timeline: --sheet; }
+  .bubble, .scene-name { animation: fade-out linear both; animation-timeline: --sheet; animation-range: 0% 50%; }
+  .meal-tiles { animation: fade-in linear both; animation-timeline: --sheet; animation-range: 10% 75%; }
+  .close-area { animation: show-close linear both; animation-timeline: --sheet; }
+}
+@keyframes scene-small { to { transform: scale(0.66); } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes show-close { 0%, 60% { visibility: hidden; } 61%, 100% { visibility: visible; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .character { animation: none; }
+  .scroller { scroll-behavior: auto; }
+  .add, .meal-tile, .nav-button { transition: none; }
+}
+/* 흐림 효과를 쓸 수 없는 기기에서는 유리를 더 희게 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --glass-fill: #FFFFFFE6; }
+}
+
+/* ---------------------------------------------------------------
+   8. 바깥 페이지 (앱 화면이 아님)
+   휴대폰에서는 두 화면을 옆으로 넘겨 보고, 컴퓨터에서는 나란히 본다
+   --------------------------------------------------------------- */
+.previews { display: flex; overflow: auto hidden; scroll-snap-type: x mandatory; }
+.preview { flex: 0 0 100%; scroll-snap-align: start; }
+.preview figcaption { display: none; }
+
+@media (min-width: 600px) {
+  body { background: #D6CEC8; }
+  .previews { justify-content: safe center; align-items: center; gap: 56px; min-height: 100vh; padding: 24px; scroll-snap-type: none; }
+  .preview { flex: none; width: var(--ios-width); }
+  .preview figcaption { display: block; padding-bottom: 12px; text-align: center; font: var(--type-headline); }
+  .phone { height: var(--ios-height); border-radius: var(--radius-screen); box-shadow: 0 32px 64px #4A342A40; }
+}
+@media (min-width: 600px) and (max-height: 960px) { .preview { zoom: 0.88; } }
+@media (min-width: 600px) and (max-height: 850px) { .preview { zoom: 0.76; } }
+@media (min-width: 600px) and (max-height: 740px) { .preview { zoom: 0.66; } }
