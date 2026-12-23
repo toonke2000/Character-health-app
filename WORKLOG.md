@@ -10,6 +10,13 @@
 ## 기록
 새 기록을 맨 위에 쓴다.
 
+### 2026-12-23 · 안티그래비티 (디자인 레퍼런스 정리)
+- 한 일: 프로젝트 폴더 안에 `design-references/` 폴더를 새로 만들고, 최종 선정한 디자인 레퍼런스 5개(방향 C + 밝은 톤 + 캐릭터 매력)의 보드 이미지, 개별 캡처 5장, 정리 문서를 저장했다.
+- 바꾼 파일: `design-references/design_reference_board.png`(새로 만듦), `design-references/README.md`(새로 만듦), `design-references/captures/01_not_boring.png` ~ `05_woolab.png`(새로 만듦), `WORKLOG.md`. 기준 문서 네 개와 `wireframe-mvp.html`, `AGENTS.md`, `CLAUDE.md`는 고치지 않았다.
+- 확인한 것: 폴더와 이미지 6장(보드 1장 + 개별 캡처 5장), README.md가 정상적으로 생성된 것을 확인했다. 기준 문서 미수정. 앱 없음.
+- 남은 문제: 없음.
+- 다음 할 일: 수호가 수정한 MVP 와이어프레임 화면을 검토하고, 기준 문서를 맞출지 정한다.
+
 ### 2026-12-22 · 클로드 (MVP 와이어프레임 UX 수정)
 - 한 일: UX 검토에서 찾은 문제 21개를 와이어프레임에서 고쳤다. 프레임은 37개에서 49개가 되었다. 고친 곳에는 "수정 N"을 표시했고, 목록은 wireframe-mvp.html의 "검토 뒤 고친 것" 표에 있다.
 - 바꾼 파일: wireframe-mvp.html, WORKLOG.md. 기준 문서 네 개와 AGENTS.md는 고치지 않았다.
