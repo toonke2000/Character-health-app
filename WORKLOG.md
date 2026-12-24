@@ -3,12 +3,23 @@
 ## 현재 상태
 - 상태: 비어 있음
 - 담당 AI: 없음
-- 현재 단계: 1~3순위 인터랙션 프로토타입 구현 및 검증 완료 (prototype/)
+- 현재 단계: prototype 4가지 UX 개선 및 검증 완료 (탭 슬라이드·오버레이 닫기·삭제/수정·먹는 중 게이지 채움)
 
 상태는 "비어 있음" 또는 "작업 중"으로만 적는다.
 
 ## 기록
 새 기록을 맨 위에 쓴다.
+
+### 2026-12-24 · 안티그래비티 (prototype 4가지 UX 개선)
+- 한 일: 수호의 피드백 4가지를 `prototype/`에 반영했다.
+  1. **탭 수평 슬라이드 모션(`식사 / 물 / 운동`)**: 흰 선택 알약(`.log-tabs__pill`)과 3패널 트랙(`.tab-panels-track`)에 탄력 있는 곡선(`cubic-bezier(0.34, 1.38, 0.64, 1)` / `cubic-bezier(0.28, 1.26, 0.44, 1)`)을 적용해 쫀득하게 옆으로 넘어가도록 바꿨다. 비활성 패널은 `inert`와 `aria-hidden`으로 숨기고, `.tab-panels-viewport`를 시트 좌우 끝까지 넓혀 옆 탭 버튼 그림자가 비치지 않게 다듬었다.
+  2. **어두운 배경 눌러 닫기 버그 수정**: `.stage--peek`에 `pointer-events: none`을 추가해 `560px` 시트(`HM-02`, `LG-01`, `LG-04`) 위쪽 가운데 오브 영역을 눌러도 시트가 바로 닫히게 고쳤다.
+  3. **음식·식사 제거 및 수정 기능(`LG-01` 트레이 `×` · `LG-04` `기록 고치기`)**: `LG-01` 담은 음식 카드마다 `44×44px` `×` 빼기 버튼을 추가했다. 기록된 끼니 줄을 누르면 `LG-04`(기록 고치기) 시트가 열려 음식별 `빼기`·`양 바꾸기`(`LG-05` 연동), `음식 더 담기`(`LG-01` 연동·중복 기록 방지), `끼니` 변경, 전체 `삭제`(5초 실행 취소 막대로 복구)가 가능하도록 구현했다.
+  4. **먹는 동안 게이지·숫자 실시간 상승**: `기록하기`를 누르면 `1.6초` 먹기 동작과 동시에 칼로리·게이지·탄단지 막대가 `requestAnimationFrame`으로 부드럽게 차오른다. 먹는 중 `실행 취소`를 누르면 애니메이션을 즉시 멈추고 이전 숫자로 깨끗하게 되돌린다(`prefers-reduced-motion` 시 즉시 반영).
+- 바꾼 파일: `prototype/index.html`, `prototype/style.css`, `prototype/app.js`, `WORKLOG.md`. 기준 문서 네 개, `AGENTS.md`, `CLAUDE.md`, `design.md`, `interaction.md`, `prototype/tokens.css`, `prototype/character/orb.css`, `s01-preview/`, `wireframe-design/`, `wireframe-captures/`는 고치지 않았다.
+- 확인한 것: `node --check prototype/app.js` 통과, `localStorage`/`sessionStorage`/`indexedDB`/`fetch` 호출 0건. 브라우저(`1000×980`·`390×844`)에서 5개 시나리오 전체 통과(탭 `--tab-idx` `0→1→2→0`·`inert` 전환, `HM-02`·`LG-01`·`LG-04` 중앙 어두운 배경 클릭 닫기 및 확장 `504px` 유지, 트레이 `×` 제거 `790→650kcal`, `683ms` 시점 먹는 중 게이지 실시간 상승 `445kcal`/`27.0%`/`탄 61g` → 완료 `650kcal`/`38.5%`/`빈 그릇`, 먹는 중 실행 취소 `864→650kcal` 롤백, `LG-04` 음식 더 담기·빼기·삭제(`0kcal`·`빈 그릇` 숨김)·실행 취소(`650kcal`·`빈 그릇` 복구), `LG-01`·`LG-04` 전체 버튼 `44×44px` 이상, 모바일 `390×844` 가로 넘침 `0px`, 콘솔 오류 `0건`). 스크린샷에서 확인된 `물` 탭 그림자 비침도 수정 후 재검증 완료. 정적 프로토타입(서버 없음, 브라우저 직접 열기).
+- 남은 문제: 물 기록(4순위), 즐겨찾기 토글·`LG-02` 검색(5순위), `localStorage` 유지는 범위 밖이다.
+- 다음 할 일: 수호가 [prototype/index.html](file:///Users/toonke/Desktop/Toonke/Character-health-app/prototype/index.html)을 눌러 4가지 개선점을 확인하고 다음 단계를 정한다.
 
 ### 2026-12-24 · 안티그래비티 (1~3순위 인터랙션 프로토타입 구현)
 - 한 일: `interaction.md` 기준으로 **`prototype/`** 폴더에 서버·로그인·`localStorage` 없이 브라우저 메모리로 동작하는 **1~3순위 인터랙션 프로토타입**을 구현했다(추천 기본값 6가지 모두 적용). `tokens.css`(105변수)와 `character/orb.css`(10변수)를 분리해 그대로 복사했다.

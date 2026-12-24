@@ -114,9 +114,11 @@
   FOODS.forEach(function (f) { FOOD_MAP[f.id] = f; });
 
   var DEFAULT_MEAL_SLOT = 'lunch';
+  var TAB_INDEX = { meal: 0, water: 1, exercise: 2 };
   var recordSeq = 0;
   var draftSeq = 0;
   var eatTimer = null;
+  var eatRaf = null;
   var toastTimer = null;
   var noticeTimer = null;
 
@@ -126,11 +128,17 @@
     return {
       homeSheetMode: 'summary', // 'summary' | 'expanded'
       activeLogTab: 'meal',     // 'meal' | 'water' | 'exercise'
-      activeModal: 'none',      // 'none' | 'LG-01' | 'LG-05' | 'HM-02'
+      activeModal: 'none',      // 'none' | 'LG-01' | 'LG-04' | 'LG-05' | 'HM-02'
       selectedMealSlot: DEFAULT_MEAL_SLOT,
       showSlotPicker: false,
       summaryFocusSlot: DEFAULT_MEAL_SLOT,
       draftItems: [],
+      editSlotOriginal: null,
+      editSlotTarget: null,
+      editItems: [],
+      editHadItems: false,
+      editingReplaceSlot: null,
+      returnModal: 'LG-01',     // 'LG-01' | 'LG-04'
       editingFoodId: null,
       editingDraftId: null,
       portionUnit: 'weight',    // 'weight' | 'serving' | 'package' | 'rough'
@@ -148,7 +156,7 @@
       displayedHasApprox: false,
       displayedMacros: { carb: 0, protein: 0, fat: 0 },
       displayedSub: { sugar: 0, sodiumMg: 0, satFat: 0, cholesterolMg: 0 },
-      undoToast: null,          // { message, targetRecordId }
+      undoToast: null,          // { type: 'add'|'delete', message, targetRecordId?, deletedRecords? }
       noticeText: null,
       reducedMotion: mqReduce ? mqReduce.matches : false
     };
@@ -185,6 +193,8 @@
     detProteinFill: document.getElementById('det-protein-fill'),
     detFat: document.getElementById('det-fat'),
     detFatFill: document.getElementById('det-fat-fill'),
+    logTabs: document.getElementById('log-tabs'),
+    tabPanelsTrack: document.getElementById('tab-panels-track'),
     tabPanelMeal: document.getElementById('tab-panel-meal'),
     tabPanelWater: document.getElementById('tab-panel-water'),
     tabPanelExercise: document.getElementById('tab-panel-exercise'),
@@ -237,6 +247,25 @@
       clearTimeout(eatTimer);
       eatTimer = null;
     }
+  }
+
+  function cancelEatAnim() {
+    if (eatRaf !== null) {
+      cancelAnimationFrame(eatRaf);
+      eatRaf = null;
+    }
+    clearEatTimer();
+    if (els.expandSheet) {
+      els.expandSheet.classList.remove('is-animating-gauge');
+    }
+  }
+
+  function slotRecordMsg(slotId) {
+    return slotId === 'snack' ? '간식을 기록했어요' : (slotMeta(slotId).label + '을 기록했어요');
+  }
+
+  function slotDeleteMsg(slotId) {
+    return slotMeta(slotId).label + ' 기록을 삭제했어요';
   }
 
   function clearToastTimer() {
@@ -469,7 +498,7 @@
     var bodyHtml;
     if (sum) {
       bodyHtml =
-        '<button type="button" class="meal-body" data-action="open-meal-info" aria-label="' + esc(slot.label) + ' 기록 보기">' +
+        '<button type="button" class="meal-body" data-edit-meal="' + slot.id + '" aria-label="' + esc(slot.label) + ' 기록 고치기">' +
           '<span class="meal-text">' +
             '<span class="meal-title-row"><span class="meal-name">' + esc(slot.label) + '</span><svg class="meal-chevron" aria-hidden="true"><use href="#i-chevron"/></svg></span>' +
             '<span class="meal-summary">' + esc(sum.title) + '</span>' +
@@ -503,6 +532,9 @@
     if (isExpanded) {
       els.expandSheet.classList.add(isToastTop ? 'expand-sheet--compact' : 'expand-sheet--expanded');
     }
+    if (eatRaf !== null) {
+      els.expandSheet.classList.add('is-animating-gauge');
+    }
 
     els.sheetSummary.classList.toggle('hidden', isExpanded);
     els.sheetDetail.classList.toggle('hidden', !isExpanded);
@@ -529,14 +561,28 @@
     els.detFat.textContent = fmt(m.fat);
     els.detFatFill.style.setProperty('--fill', macroPct(m.fat, MACRO_GOAL.fat) + '%');
 
-    /* 기록 탭 */
+    /* 기록 탭 (쫀득한 수평 슬라이드) */
+    var tabIdx = TAB_INDEX[state.activeLogTab] || 0;
+    els.logTabs.style.setProperty('--tab-idx', String(tabIdx));
+    els.tabPanelsTrack.style.setProperty('--tab-idx', String(tabIdx));
     var tabButtons = document.querySelectorAll('[data-log-tab]');
     tabButtons.forEach(function (btn) {
       btn.setAttribute('aria-selected', btn.getAttribute('data-log-tab') === state.activeLogTab ? 'true' : 'false');
     });
-    els.tabPanelMeal.classList.toggle('hidden', state.activeLogTab !== 'meal');
-    els.tabPanelWater.classList.toggle('hidden', state.activeLogTab !== 'water');
-    els.tabPanelExercise.classList.toggle('hidden', state.activeLogTab !== 'exercise');
+    var panels = [
+      { key: 'meal', el: els.tabPanelMeal },
+      { key: 'water', el: els.tabPanelWater },
+      { key: 'exercise', el: els.tabPanelExercise }
+    ];
+    panels.forEach(function (p) {
+      var active = p.key === state.activeLogTab;
+      p.el.setAttribute('aria-hidden', active ? 'false' : 'true');
+      if (active) {
+        p.el.removeAttribute('inert');
+      } else {
+        p.el.setAttribute('inert', '');
+      }
+    });
 
     els.tabPanelMeal.innerHTML = MEAL_SLOTS.map(function (s) {
       return renderMealRowHtml(s, { quick: false });
@@ -615,7 +661,10 @@
               '<b>' + esc(f.name) + '</b>' +
               '<small class="tabular">' + esc(amtText) + ' · ' + esc(macroText) + '</small>' +
             '</div>' +
-            '<button type="button" class="btn-sm-secondary btn-sm-secondary--wide" data-edit-draft="' + it.draftId + '">양 바꾸기</button>' +
+            '<div class="picked-card__actions">' +
+              '<button type="button" class="btn-sm-secondary btn-sm-secondary--wide" data-edit-draft="' + it.draftId + '">양 바꾸기</button>' +
+              '<button type="button" class="picked-remove-btn" data-remove-draft="' + it.draftId + '" aria-label="' + esc(f.name) + ' 빼기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>' +
+            '</div>' +
           '</div>'
         );
       }).join('');
@@ -788,7 +837,7 @@
         '<div class="sheet-footer">' +
           extremeHtml +
           '<div class="sheet-actions">' +
-            '<button type="button" class="btn-primary" data-action="commit-detail">목록에 담기</button>' +
+            '<button type="button" class="btn-primary" data-action="commit-detail">' + (state.returnModal === 'LG-04' ? '변경하기' : '목록에 담기') + '</button>' +
           '</div>' +
         '</div>';
     }
@@ -889,6 +938,64 @@
       '</div>';
   }
 
+  function renderLG04() {
+    var origSlot = slotMeta(state.editSlotOriginal || DEFAULT_MEAL_SLOT);
+    var targetSlotId = state.editSlotTarget || state.editSlotOriginal || DEFAULT_MEAL_SLOT;
+
+    var itemsHtml = '';
+    if (state.editItems.length === 0) {
+      itemsHtml = '<p class="edit-empty-note">' + (state.editHadItems ? '모든 음식을 뺐어요. 저장하면 이 끼니 기록이 삭제돼요.' : '메뉴 없이 기록한 식사') + '</p>';
+    } else {
+      itemsHtml = '<ul class="food-list">' + state.editItems.map(function (it) {
+        var f = FOOD_MAP[it.foodId];
+        if (!f) return '';
+        var calc = calcNutrition(f, it.unit, it.amount, it.roughSize);
+        var amtText = formatAmountText(f, it.unit, it.amount, it.roughSize);
+        var kcalText = (calc.isApprox ? '약 ' : '') + fmt(calc.kcal) + 'kcal';
+        return (
+          '<li class="food-row food-row--edit">' +
+            '<div class="food-copy">' +
+              '<b class="tabular">' + esc(f.name + ' · ' + kcalText) + '</b>' +
+              '<small class="tabular">' + esc(amtText) + '</small>' +
+            '</div>' +
+            '<button type="button" class="btn-sm-secondary btn-sm-secondary--wide" data-edit-item="' + it.draftId + '">양 바꾸기</button>' +
+            '<button type="button" class="btn-sm-secondary" data-remove-edit-item="' + it.draftId + '" aria-label="' + esc(f.name) + ' 빼기">빼기</button>' +
+          '</li>'
+        );
+      }).join('') + '</ul>';
+    }
+
+    var slotChoiceHtml =
+      '<div class="choice-group choice-group--tight" role="group" aria-label="끼니 선택">' +
+        MEAL_SLOTS.map(function (s) {
+          var sel = s.id === targetSlotId;
+          return '<button type="button" class="choice-btn' + (sel ? ' choice-btn--selected' : '') + '" data-edit-slot="' + s.id + '" aria-pressed="' + (sel ? 'true' : 'false') + '">' + s.label + '</button>';
+        }).join('') +
+      '</div>';
+
+    els.modalSheet.innerHTML =
+      '<div class="sheet-handle-btn" aria-hidden="true"><span class="sheet-handle-pill"></span></div>' +
+      '<div class="sheet-title-row">' +
+        '<h3>' + esc(origSlot.label) + ' 기록 고치기</h3>' +
+        '<button type="button" class="sheet-icon-btn" data-action="close-modal" aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>' +
+      '</div>' +
+      '<div class="modal-sheet-body">' +
+        '<p class="section-label">먹은 음식</p>' +
+        itemsHtml +
+        '<div class="align-right">' +
+          '<button type="button" class="btn-text" style="padding-right: 0;" data-action="edit-add-food">음식 더 담기</button>' +
+        '</div>' +
+        '<p class="section-label" style="margin-top: 4px;">끼니</p>' +
+        slotChoiceHtml +
+      '</div>' +
+      '<div class="sheet-footer">' +
+        '<div class="sheet-actions">' +
+          '<button type="button" class="btn-square" data-action="delete-meal" aria-label="삭제"><svg aria-hidden="true"><use href="#i-trash"/></svg><span>삭제</span></button>' +
+          '<button type="button" class="btn-primary" data-action="save-edit-meal">저장하기</button>' +
+        '</div>' +
+      '</div>';
+  }
+
   function renderModal() {
     var open = state.activeModal !== 'none';
     els.modalOverlay.classList.toggle('hidden', !open);
@@ -899,6 +1006,7 @@
       return;
     }
     if (state.activeModal === 'LG-01') renderLG01();
+    else if (state.activeModal === 'LG-04') renderLG04();
     else if (state.activeModal === 'LG-05') renderLG05();
     else if (state.activeModal === 'HM-02') renderHM02();
   }
@@ -916,14 +1024,112 @@
   function openLG01(slotId) {
     state.selectedMealSlot = slotId || DEFAULT_MEAL_SLOT;
     state.showSlotPicker = false;
+    state.returnModal = 'LG-01';
+    state.editingReplaceSlot = null;
     state.activeModal = 'LG-01';
     state.characterState = state.draftItems.length > 0 ? 'peekFood' : 'peek';
     render();
   }
 
+  function openLG04(slotId) {
+    var recs = getRecordsBySlot(slotId);
+    if (recs.length === 0) return;
+    var items = [];
+    recs.forEach(function (r) {
+      r.items.forEach(function (it) {
+        items.push({
+          draftId: 'd' + (++draftSeq),
+          foodId: it.foodId,
+          unit: it.unit,
+          amount: it.amount,
+          roughSize: it.roughSize
+        });
+      });
+    });
+    state.editSlotOriginal = slotId;
+    state.editSlotTarget = slotId;
+    state.editItems = items;
+    state.editHadItems = items.length > 0;
+    state.editingReplaceSlot = null;
+    state.returnModal = 'LG-04';
+    state.activeModal = 'LG-04';
+    state.characterState = 'peek';
+    render();
+  }
+
+  function deleteSlotRecords(slotId) {
+    var deleted = getRecordsBySlot(slotId);
+    if (deleted.length === 0) {
+      closeModalDiscard();
+      return;
+    }
+    cancelEatAnim();
+    clearToastTimer();
+    state.todayRecords = state.todayRecords.filter(function (r) { return r.slot !== slotId; });
+    state.activeModal = 'none';
+    state.editSlotOriginal = null;
+    state.editSlotTarget = null;
+    state.editItems = [];
+    state.editHadItems = false;
+    state.editingReplaceSlot = null;
+    state.draftItems = [];
+    state.returnModal = 'LG-01';
+    applyTotalsToDisplayed();
+    state.characterState = 'idle';
+    state.speechText = state.todayRecords.length > 0 ? '같이 먹으니까 좋다!' : '안녕! 오늘도 반가워';
+    state.undoToast = {
+      type: 'delete',
+      message: slotDeleteMsg(slotId),
+      deletedRecords: deleted
+    };
+    render();
+    toastTimer = setTimeout(function () {
+      toastTimer = null;
+      state.undoToast = null;
+      render();
+    }, TOAST_DURATION_MS);
+  }
+
+  function saveEditedMeal() {
+    var origSlot = state.editSlotOriginal;
+    var targetSlot = state.editSlotTarget || origSlot;
+    if (!origSlot) {
+      closeModalDiscard();
+      return;
+    }
+    if (state.editItems.length === 0 && state.editHadItems) {
+      deleteSlotRecords(origSlot);
+      return;
+    }
+    cancelEatAnim();
+    var cloned = state.editItems.map(function (it) {
+      return { foodId: it.foodId, unit: it.unit, amount: it.amount, roughSize: it.roughSize };
+    });
+    state.todayRecords = state.todayRecords.filter(function (r) { return r.slot !== origSlot; });
+    state.todayRecords.push({ id: 'rec-' + (++recordSeq), slot: targetSlot, items: cloned });
+    state.summaryFocusSlot = targetSlot;
+    state.activeModal = 'none';
+    state.editSlotOriginal = null;
+    state.editSlotTarget = null;
+    state.editItems = [];
+    state.editHadItems = false;
+    state.editingReplaceSlot = null;
+    state.returnModal = 'LG-01';
+    applyTotalsToDisplayed();
+    state.characterState = 'idle';
+    render();
+    showNotice('기록을 수정했어요');
+  }
+
   function closeModalDiscard() {
     state.activeModal = 'none';
     state.draftItems = [];
+    state.editSlotOriginal = null;
+    state.editSlotTarget = null;
+    state.editItems = [];
+    state.editHadItems = false;
+    state.editingReplaceSlot = null;
+    state.returnModal = 'LG-01';
     state.editingFoodId = null;
     state.editingDraftId = null;
     state.isKeyboardOpen = false;
@@ -935,9 +1141,10 @@
     render();
   }
 
-  function openLG05ForFood(foodId, existingDraft) {
+  function openLG05ForFood(foodId, existingDraft, returnTo) {
     var food = FOOD_MAP[foodId];
     if (!food) return;
+    state.returnModal = returnTo || 'LG-01';
     state.editingFoodId = foodId;
     state.editingDraftId = existingDraft ? existingDraft.draftId : null;
     if (existingDraft) {
@@ -960,19 +1167,79 @@
     render();
   }
 
+  function applyLiveNumbers(kcalFloat, kcalInt, carbFloat, carbInt, proteinFloat, proteinInt, fatFloat, fatInt, showApprox) {
+    var kcalPct = kcalFloat <= 0 ? 0 : Math.min(100, (kcalFloat / AXIS_MAX) * 100);
+    var cPct = carbFloat <= 0 ? 0 : Math.min(100, (carbFloat / MACRO_GOAL.carb) * 100);
+    var pPct = proteinFloat <= 0 ? 0 : Math.min(100, (proteinFloat / MACRO_GOAL.protein) * 100);
+    var fPct = fatFloat <= 0 ? 0 : Math.min(100, (fatFloat / MACRO_GOAL.fat) * 100);
+    var approxOn = showApprox && kcalInt > 0;
+
+    state.displayedKcal = kcalInt;
+    state.displayedHasApprox = approxOn;
+    state.displayedMacros = { carb: carbInt, protein: proteinInt, fat: fatInt };
+
+    els.sumApprox.classList.toggle('hidden', !approxOn);
+    els.detApprox.classList.toggle('hidden', !approxOn);
+    els.sumKcal.textContent = fmt(kcalInt);
+    els.detKcal.textContent = fmt(kcalInt);
+    els.sumGauge.setAttribute('aria-valuenow', String(kcalInt));
+    els.detGauge.setAttribute('aria-valuenow', String(kcalInt));
+    els.sumGaugeFill.style.setProperty('--fill', kcalPct.toFixed(2) + '%');
+    els.detGaugeFill.style.setProperty('--fill', kcalPct.toFixed(2) + '%');
+    els.sumMacroLine.textContent = '탄 ' + fmt(carbInt) + 'g · 단 ' + fmt(proteinInt) + 'g · 지 ' + fmt(fatInt) + 'g';
+    els.detCarb.textContent = fmt(carbInt);
+    els.detProtein.textContent = fmt(proteinInt);
+    els.detFat.textContent = fmt(fatInt);
+    els.detCarbFill.style.setProperty('--fill', cPct.toFixed(2) + '%');
+    els.detProteinFill.style.setProperty('--fill', pPct.toFixed(2) + '%');
+    els.detFatFill.style.setProperty('--fill', fPct.toFixed(2) + '%');
+  }
+
   function commitMealRecord(items, customSpeech) {
     if (state.isSaving) return;
     state.isSaving = true;
 
-    clearEatTimer();
+    cancelEatAnim();
     clearToastTimer();
 
+    var fromKcal = state.displayedKcal;
+    var fromMacros = {
+      carb: state.displayedMacros.carb,
+      protein: state.displayedMacros.protein,
+      fat: state.displayedMacros.fat
+    };
+
+    var replaceSlot = state.editingReplaceSlot;
     var recordId = 'rec-' + (++recordSeq);
     var cloned = items.map(function (it) {
       return { foodId: it.foodId, unit: it.unit, amount: it.amount, roughSize: it.roughSize };
     });
     var slot = state.selectedMealSlot;
-    var slotLabel = slotMeta(slot).label;
+
+    if (replaceSlot) {
+      state.todayRecords = state.todayRecords.filter(function (r) { return r.slot !== replaceSlot; });
+      state.todayRecords.push({ id: recordId, slot: slot, items: cloned });
+      state.summaryFocusSlot = slot;
+      state.draftItems = [];
+      state.editingReplaceSlot = null;
+      state.editSlotOriginal = null;
+      state.editSlotTarget = null;
+      state.editItems = [];
+      state.editHadItems = false;
+      state.returnModal = 'LG-01';
+      state.editingFoodId = null;
+      state.editingDraftId = null;
+      state.isKeyboardOpen = false;
+      state.extremeConfirmOpen = false;
+      state.showSlotPicker = false;
+      state.activeModal = 'none';
+      applyTotalsToDisplayed();
+      state.characterState = 'idle';
+      state.isSaving = false;
+      render();
+      showNotice('기록을 수정했어요');
+      return;
+    }
 
     state.todayRecords.push({ id: recordId, slot: slot, items: cloned });
     state.summaryFocusSlot = slot;
@@ -987,14 +1254,12 @@
     var firstFoodName = cloned.length > 0 && FOOD_MAP[cloned[0].foodId] ? FOOD_MAP[cloned[0].foodId].name : null;
     state.speechText = customSpeech || (firstFoodName ? (firstFoodName + ' 맛있다!') : '같이 먹으니까 좋다!');
     state.undoToast = {
-      message: slotLabel + '을 기록했어요',
+      type: 'add',
+      message: slotRecordMsg(slot),
       targetRecordId: recordId
     };
-    if (slot === 'breakfast' || slot === 'lunch' || slot === 'dinner') {
-      state.undoToast.message = slotLabel + '을 기록했어요';
-    } else {
-      state.undoToast.message = '간식을 기록했어요';
-    }
+
+    var target = computeTodayTotals();
 
     if (state.reducedMotion) {
       applyTotalsToDisplayed();
@@ -1002,12 +1267,44 @@
       state.isSaving = false;
       render();
     } else {
-      /* 선(先) 반응: displayedKcal은 잠시 보류한 채 먹기 동작 먼저 시작 */
+      /* 캐릭터가 먹는 1.6초 동안 게이지·숫자·탄단지 바가 실시간으로 부드럽게 상승 */
       state.characterState = 'eating';
       state.isSaving = false;
       render();
+
+      var startTime = performance.now();
+      var startDelay = 100;
+      var rampDuration = 1380;
+      els.expandSheet.classList.add('is-animating-gauge');
+
+      function step(now) {
+        var elapsed = now - startTime;
+        var p = Math.max(0, Math.min(1, (elapsed - startDelay) / rampDuration));
+        var eased = 1 - Math.pow(1 - p, 3);
+        var kFloat = fromKcal + (target.kcal - fromKcal) * eased;
+        var cFloat = fromMacros.carb + (target.macros.carb - fromMacros.carb) * eased;
+        var pFloat = fromMacros.protein + (target.macros.protein - fromMacros.protein) * eased;
+        var fFloat = fromMacros.fat + (target.macros.fat - fromMacros.fat) * eased;
+
+        applyLiveNumbers(
+          kFloat, Math.round(kFloat),
+          cFloat, Math.round(cFloat),
+          pFloat, Math.round(pFloat),
+          fFloat, Math.round(fFloat),
+          target.hasApprox
+        );
+
+        if (p < 1) {
+          eatRaf = requestAnimationFrame(step);
+        } else {
+          eatRaf = null;
+        }
+      }
+
+      eatRaf = requestAnimationFrame(step);
+
       eatTimer = setTimeout(function () {
-        eatTimer = null;
+        cancelEatAnim();
         applyTotalsToDisplayed();
         state.characterState = 'idle';
         state.speechText = '같이 먹으니까 좋다!';
@@ -1024,10 +1321,18 @@
 
   function undoLastMeal() {
     if (!state.undoToast) return;
-    var targetId = state.undoToast.targetRecordId;
-    clearEatTimer();
+    var action = state.undoToast;
+    cancelEatAnim();
     clearToastTimer();
-    state.todayRecords = state.todayRecords.filter(function (r) { return r.id !== targetId; });
+
+    if (action.type === 'delete' && action.deletedRecords) {
+      action.deletedRecords.forEach(function (rec) {
+        state.todayRecords.push(rec);
+      });
+    } else if (action.targetRecordId) {
+      state.todayRecords = state.todayRecords.filter(function (r) { return r.id !== action.targetRecordId; });
+    }
+
     state.undoToast = null;
     applyTotalsToDisplayed();
     state.characterState = 'idle';
@@ -1096,28 +1401,29 @@
       roughSize: state.roughSize
     };
 
+    var targetList = state.returnModal === 'LG-04' ? state.editItems : state.draftItems;
     var existingIdx = -1;
-    for (var i = 0; i < state.draftItems.length; i++) {
-      if (state.editingDraftId && state.draftItems[i].draftId === state.editingDraftId) {
+    for (var i = 0; i < targetList.length; i++) {
+      if (state.editingDraftId && targetList[i].draftId === state.editingDraftId) {
         existingIdx = i;
         break;
       }
-      if (!state.editingDraftId && state.draftItems[i].foodId === food.id) {
+      if (!state.editingDraftId && targetList[i].foodId === food.id) {
         existingIdx = i;
         break;
       }
     }
     if (existingIdx >= 0) {
-      state.draftItems[existingIdx] = updated;
+      targetList[existingIdx] = updated;
     } else {
-      state.draftItems.push(updated);
+      targetList.push(updated);
     }
 
     state.editingFoodId = null;
     state.editingDraftId = null;
     state.extremeConfirmOpen = false;
-    state.activeModal = 'LG-01';
-    state.characterState = 'peekFood';
+    state.activeModal = state.returnModal === 'LG-04' ? 'LG-04' : 'LG-01';
+    state.characterState = state.activeModal === 'LG-04' ? 'peek' : 'peekFood';
     render();
   }
 
@@ -1148,7 +1454,7 @@
     showNotice('프로필 화면은 다음 단계에서 열려요');
   });
   document.getElementById('btn-reset').addEventListener('click', function () {
-    clearEatTimer();
+    cancelEatAnim();
     clearToastTimer();
     if (noticeTimer) { clearTimeout(noticeTimer); noticeTimer = null; }
     state = createInitialState();
@@ -1179,15 +1485,67 @@
       return;
     }
 
+    var editMealEl = e.target.closest('[data-edit-meal]');
+    if (editMealEl) {
+      openLG04(editMealEl.getAttribute('data-edit-meal'));
+      return;
+    }
+
+    var removeDraftEl = e.target.closest('[data-remove-draft]');
+    if (removeDraftEl) {
+      var rdid = removeDraftEl.getAttribute('data-remove-draft');
+      state.draftItems = state.draftItems.filter(function (it) { return it.draftId !== rdid; });
+      state.characterState = state.draftItems.length > 0 ? 'peekFood' : 'peek';
+      render();
+      return;
+    }
+
+    var editItemEl = e.target.closest('[data-edit-item]');
+    if (editItemEl) {
+      var eiid = editItemEl.getAttribute('data-edit-item');
+      var editObj = null;
+      for (var m = 0; m < state.editItems.length; m++) {
+        if (state.editItems[m].draftId === eiid) { editObj = state.editItems[m]; break; }
+      }
+      if (editObj) openLG05ForFood(editObj.foodId, editObj, 'LG-04');
+      return;
+    }
+
+    var removeEditItemEl = e.target.closest('[data-remove-edit-item]');
+    if (removeEditItemEl) {
+      var reiid = removeEditItemEl.getAttribute('data-remove-edit-item');
+      state.editItems = state.editItems.filter(function (it) { return it.draftId !== reiid; });
+      render();
+      return;
+    }
+
+    var editSlotEl = e.target.closest('[data-edit-slot]');
+    if (editSlotEl) {
+      state.editSlotTarget = editSlotEl.getAttribute('data-edit-slot');
+      render();
+      return;
+    }
+
     var actionEl = e.target.closest('[data-action]');
     if (actionEl) {
       var act = actionEl.getAttribute('data-action');
-      if (act === 'open-meal-info') {
-        state.activeModal = 'HM-02';
-        state.characterState = 'peek';
-        render();
-      } else if (act === 'close-modal') {
+      if (act === 'close-modal') {
         closeModalDiscard();
+      } else if (act === 'edit-add-food') {
+        state.draftItems = state.editItems.map(function (it) {
+          return { draftId: it.draftId, foodId: it.foodId, unit: it.unit, amount: it.amount, roughSize: it.roughSize };
+        });
+        state.selectedMealSlot = state.editSlotTarget || state.editSlotOriginal || DEFAULT_MEAL_SLOT;
+        state.editingReplaceSlot = state.editSlotOriginal;
+        state.showSlotPicker = false;
+        state.returnModal = 'LG-01';
+        state.activeModal = 'LG-01';
+        state.characterState = state.draftItems.length > 0 ? 'peekFood' : 'peek';
+        render();
+      } else if (act === 'delete-meal') {
+        deleteSlotRecords(state.editSlotOriginal);
+      } else if (act === 'save-edit-meal') {
+        saveEditedMeal();
       } else if (act === 'toggle-slot-picker') {
         state.showSlotPicker = !state.showSlotPicker;
         render();
@@ -1207,8 +1565,8 @@
         state.editingDraftId = null;
         state.isKeyboardOpen = false;
         state.extremeConfirmOpen = false;
-        state.activeModal = 'LG-01';
-        state.characterState = state.draftItems.length > 0 ? 'peekFood' : 'peek';
+        state.activeModal = state.returnModal === 'LG-04' ? 'LG-04' : 'LG-01';
+        state.characterState = state.activeModal === 'LG-04' ? 'peek' : (state.draftItems.length > 0 ? 'peekFood' : 'peek');
         render();
       } else if (act === 'open-keypad') {
         state.keypadBuffer = String(state.portionAmount);
@@ -1259,7 +1617,7 @@
       for (var j = 0; j < state.draftItems.length; j++) {
         if (state.draftItems[j].foodId === dfid) { found = state.draftItems[j]; break; }
       }
-      openLG05ForFood(dfid, found);
+      openLG05ForFood(dfid, found, 'LG-01');
       return;
     }
 
@@ -1270,7 +1628,7 @@
       for (var k = 0; k < state.draftItems.length; k++) {
         if (state.draftItems[k].draftId === did) { draftObj = state.draftItems[k]; break; }
       }
-      if (draftObj) openLG05ForFood(draftObj.foodId, draftObj);
+      if (draftObj) openLG05ForFood(draftObj.foodId, draftObj, 'LG-01');
       return;
     }
 

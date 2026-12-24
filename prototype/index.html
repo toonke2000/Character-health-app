@@ -262,7 +262,8 @@
             <span class="macro-bar" aria-hidden="true"><span id="det-fat-fill" style="--fill: 0%;"></span></span>
           </li>
         </ul>
-        <div class="log-tabs" role="tablist" aria-label="기록 종류">
+        <div id="log-tabs" class="log-tabs" role="tablist" aria-label="기록 종류">
+          <span class="log-tabs__pill" aria-hidden="true"></span>
           <button type="button" class="log-tab" data-log-tab="meal" role="tab" aria-selected="true">
             <svg aria-hidden="true"><use href="#i-tab-meal"/></svg><span>식사</span>
           </button>
@@ -273,24 +274,28 @@
             <svg aria-hidden="true"><use href="#i-tab-move"/></svg><span>운동</span>
           </button>
         </div>
-        <div id="tab-panel-meal" class="meal-list"></div>
-        <div id="tab-panel-water" class="water-panel hidden">
-          <div class="panel-head-row tabular"><span>오늘 마신 물</span><span>0ml</span></div>
-          <button type="button" class="btn-primary btn-primary--compact" data-notice="물 기록은 다음 단계(4순위)에서 열려요">물 200ml 마셨어요</button>
-          <p class="section-label">다른 양으로 기록</p>
-          <div class="choice-group tabular">
-            <button type="button" class="choice-btn" data-notice="물 기록은 다음 단계(4순위)에서 열려요">100ml</button>
-            <button type="button" class="choice-btn" data-notice="물 기록은 다음 단계(4순위)에서 열려요">350ml</button>
-            <button type="button" class="choice-btn" data-notice="물 기록은 다음 단계(4순위)에서 열려요">500ml</button>
-          </div>
-        </div>
-        <div id="tab-panel-exercise" class="exercise-panel hidden">
-          <div class="panel-head-row"><span>어떤 운동을 했나요?</span></div>
-          <div class="exercise-grid">
-            <button type="button" class="exercise-card" data-notice="운동 기록은 다음 단계에서 열려요"><span class="exercise-card__icon" aria-hidden="true"><svg><use href="#i-ex-walk"/></svg></span><span>걷기</span></button>
-            <button type="button" class="exercise-card" data-notice="운동 기록은 다음 단계에서 열려요"><span class="exercise-card__icon" aria-hidden="true"><svg><use href="#i-ex-run"/></svg></span><span>달리기</span></button>
-            <button type="button" class="exercise-card" data-notice="운동 기록은 다음 단계에서 열려요"><span class="exercise-card__icon" aria-hidden="true"><svg><use href="#i-ex-cycle"/></svg></span><span>자전거</span></button>
-            <button type="button" class="exercise-card" data-notice="운동 기록은 다음 단계에서 열려요"><span class="exercise-card__icon" aria-hidden="true"><svg><use href="#i-tab-move"/></svg></span><span>근력</span></button>
+        <div class="tab-panels-viewport">
+          <div id="tab-panels-track" class="tab-panels-track">
+            <div id="tab-panel-meal" class="tab-panel meal-list" aria-hidden="false"></div>
+            <div id="tab-panel-water" class="tab-panel water-panel" aria-hidden="true" inert>
+              <div class="panel-head-row tabular"><span>오늘 마신 물</span><span>0ml</span></div>
+              <button type="button" class="btn-primary btn-primary--compact" data-notice="물 기록은 다음 단계(4순위)에서 열려요">물 200ml 마셨어요</button>
+              <p class="section-label">다른 양으로 기록</p>
+              <div class="choice-group tabular">
+                <button type="button" class="choice-btn" data-notice="물 기록은 다음 단계(4순위)에서 열려요">100ml</button>
+                <button type="button" class="choice-btn" data-notice="물 기록은 다음 단계(4순위)에서 열려요">350ml</button>
+                <button type="button" class="choice-btn" data-notice="물 기록은 다음 단계(4순위)에서 열려요">500ml</button>
+              </div>
+            </div>
+            <div id="tab-panel-exercise" class="tab-panel exercise-panel" aria-hidden="true" inert>
+              <div class="panel-head-row"><span>어떤 운동을 했나요?</span></div>
+              <div class="exercise-grid">
+                <button type="button" class="exercise-card" data-notice="운동 기록은 다음 단계에서 열려요"><span class="exercise-card__icon" aria-hidden="true"><svg><use href="#i-ex-walk"/></svg></span><span>걷기</span></button>
+                <button type="button" class="exercise-card" data-notice="운동 기록은 다음 단계에서 열려요"><span class="exercise-card__icon" aria-hidden="true"><svg><use href="#i-ex-run"/></svg></span><span>달리기</span></button>
+                <button type="button" class="exercise-card" data-notice="운동 기록은 다음 단계에서 열려요"><span class="exercise-card__icon" aria-hidden="true"><svg><use href="#i-ex-cycle"/></svg></span><span>자전거</span></button>
+                <button type="button" class="exercise-card" data-notice="운동 기록은 다음 단계에서 열려요"><span class="exercise-card__icon" aria-hidden="true"><svg><use href="#i-tab-move"/></svg></span><span>근력</span></button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
