@@ -1,0 +1,220 @@
+/* 임시 캐릭터 자리 — 발광 퍼리윙클-블루 3D 오브
+   최종 캐릭터가 확정되면 이 폴더(character/)만 교체한다.
+   먹은 양·칼로리·목표 달성에 따라 색이나 표정이 변하지 않는다. */
+
+:root {
+  --orb-lavender: #D3C3FF;
+  --orb-periwinkle: #8580FB;
+  --orb-indigo: #6366F1;
+  --orb-sky: #65C4FF;
+  --orb-blue: #3B82F6;
+  --size-orb-lg: 148px;
+  --size-orb-md: 128px;
+  --size-orb-sm: 82px;
+  --size-orb-xs: 62px;
+  --size-orb-mini: 40px;
+}
+
+.orb-wrap {
+  position: relative;
+  flex: none;
+  width: var(--size-orb-lg);
+  height: var(--size-orb-lg);
+  aspect-ratio: 1 / 1;
+}
+
+.orb-wrap--md {
+  width: var(--size-orb-md);
+  height: var(--size-orb-md);
+}
+
+.orb-wrap--sm {
+  width: var(--size-orb-sm);
+  height: var(--size-orb-sm);
+}
+
+.orb-wrap--xs {
+  width: var(--size-orb-xs);
+  height: var(--size-orb-xs);
+}
+
+.orb-wrap--mini {
+  width: var(--size-orb-mini);
+  height: var(--size-orb-mini);
+}
+
+.orb-aura {
+  position: absolute;
+  inset: -18px;
+  border-radius: var(--radius-full);
+  background:
+    radial-gradient(circle at 32% 30%, rgba(211, 195, 255, 0.72) 0%, transparent 56%),
+    radial-gradient(circle at 68% 72%, rgba(92, 180, 255, 0.62) 0%, transparent 58%);
+  filter: blur(18px);
+  animation: orb-breathe 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.orb-wrap--sm .orb-aura,
+.orb-wrap--xs .orb-aura {
+  inset: -12px;
+  filter: blur(12px);
+}
+
+.orb-wrap--mini .orb-aura {
+  inset: -6px;
+  filter: blur(7px);
+}
+
+.orb-sphere {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-full);
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 64% 72%, #7CD0FF 0%, #3E8CFF 34%, rgba(59, 130, 246, 0) 64%),
+    radial-gradient(circle at 24% 22%, #E2D6FF 0%, #C8B4FE 36%, rgba(167, 139, 250, 0) 68%),
+    radial-gradient(circle at 54% 48%, #7C73F9 0%, #6A63EC 52%, #8A7DFA 100%);
+  box-shadow:
+    0 18px 40px -10px rgba(79, 70, 229, 0.40),
+    0 6px 18px -4px rgba(56, 189, 248, 0.34),
+    inset 0 0 22px rgba(255, 255, 255, 0.42),
+    inset 8px 10px 22px rgba(235, 228, 255, 0.50);
+  animation: orb-float 4.2s ease-in-out infinite;
+}
+
+.orb-wrap--mini .orb-sphere {
+  box-shadow:
+    0 6px 14px -4px rgba(79, 70, 229, 0.38),
+    inset 0 0 10px rgba(255, 255, 255, 0.45);
+  animation: none;
+}
+
+.orb-sparkle {
+  width: 34%;
+  height: 34%;
+  color: #FFFFFF;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.85));
+}
+
+/* eating/drinking/walking 중 상태 표기용 은은한 유리 링 */
+.orb-action-ring {
+  position: absolute;
+  inset: -7px;
+  border-radius: var(--radius-full);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 0 0 4px rgba(110, 209, 240, 0.20);
+  pointer-events: none;
+}
+
+/* 빈 그릇 / 컵 같은 미니 유리 소품 배지 (오브 우측 하단) */
+.orb-prop {
+  position: absolute;
+  right: -12px;
+  bottom: 4px;
+  z-index: 3;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid #FFFFFF;
+  box-shadow: 0 6px 14px -6px rgba(15, 23, 42, 0.20);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 600 11px/14px var(--font-ui);
+  color: var(--color-ink-secondary);
+  white-space: nowrap;
+}
+
+.orb-prop svg {
+  width: 14px;
+  height: 14px;
+  color: var(--color-accent-solid);
+}
+
+.orb-wrap--sm .orb-prop {
+  right: -46px;
+  bottom: 6px;
+  height: 26px;
+  padding: 0 8px;
+}
+
+/* 보조 시트 위 쳐다보기 상태 작은 배지 */
+.orb-state-pill {
+  position: absolute;
+  right: -58px;
+  top: 6px;
+  z-index: 3;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.90);
+  border: 1px solid #FFFFFF;
+  box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.18);
+  display: inline-flex;
+  align-items: center;
+  font: 600 11px/14px var(--font-ui);
+  color: var(--color-ink-secondary);
+  white-space: nowrap;
+}
+
+.orb-state-pill--left {
+  right: auto;
+  left: -58px;
+}
+
+/* 먹는/마시는/걷는 중 액션 아이콘 배지 */
+.orb-action-badge {
+  position: absolute;
+  right: -6px;
+  bottom: 2px;
+  z-index: 3;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  background: #FFFFFF;
+  border: 1.5px solid var(--color-accent-border);
+  box-shadow: 0 6px 16px -6px rgba(29, 78, 216, 0.30);
+  display: grid;
+  place-items: center;
+  color: var(--color-accent-solid);
+}
+
+.orb-action-badge svg {
+  width: 18px;
+  height: 18px;
+}
+
+.orb-wrap--xs .orb-action-badge {
+  width: 26px;
+  height: 26px;
+  right: -4px;
+  bottom: -2px;
+}
+
+.orb-wrap--xs .orb-action-badge svg {
+  width: 14px;
+  height: 14px;
+}
+
+@keyframes orb-float {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.015); }
+}
+
+@keyframes orb-breathe {
+  0%, 100% { opacity: 0.82; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb-aura,
+  .orb-sphere {
+    animation: none;
+  }
+}
