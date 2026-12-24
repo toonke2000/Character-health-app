@@ -16,7 +16,11 @@
   .btn-square:active,
   .btn-sm-primary:active,
   .btn-sm-secondary:active,
+  .pick-icon-btn:active,
   .choice-btn:active,
+  .unit-pill-btn:active,
+  .capsule-stepper__btn:active,
+  .list-tab:active,
   .exercise-card:active {
     transform: none;
   }
@@ -1109,7 +1113,11 @@ svg {
 .btn-square:active,
 .btn-sm-primary:active,
 .btn-sm-secondary:active,
+.pick-icon-btn:active,
 .choice-btn:active,
+.unit-pill-btn:active,
+.capsule-stepper__btn:active,
+.list-tab:active,
 .exercise-card:active {
   transform: scale(0.97);
 }
@@ -1241,9 +1249,9 @@ svg {
 
 /* 지난번과 같게 카드 (LG-01) */
 .last-meal-card {
-  margin-top: 6px;
-  min-height: 58px;
-  padding: 6px 7px 6px 14px;
+  margin-top: 2px;
+  min-height: 52px;
+  padding: 4px 6px 4px 14px;
   border-radius: var(--radius-tab);
   background: var(--color-accent-soft);
   border: 1px solid var(--color-accent-border);
@@ -1274,8 +1282,8 @@ svg {
 
 /* 검색창 · 입력창 */
 .search-field {
-  margin-top: 8px;
-  height: var(--size-field);
+  margin-top: 6px;
+  height: 44px;
   padding: 0 6px 0 14px;
   border-radius: var(--radius-btn);
   background: #FFFFFF;
@@ -1285,6 +1293,94 @@ svg {
   gap: 8px;
   color: var(--color-ink-muted);
   font: var(--type-body);
+}
+
+/* LG-01 자주 먹는 음식 / 즐겨찾기 2단 탭 */
+.list-tabs {
+  margin-top: 6px;
+  padding: 2px;
+  border-radius: var(--radius-full);
+  background: var(--surface-groove);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  flex: none;
+}
+
+.list-tab {
+  height: var(--size-tap);
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font: 600 13.5px/18px var(--font-ui);
+  color: var(--color-ink-muted);
+  transition: transform var(--motion-press);
+}
+
+.list-tab svg {
+  width: 15px;
+  height: 15px;
+}
+
+.list-tab[aria-selected="true"] {
+  background: #FFFFFF;
+  color: var(--color-accent-solid);
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+/* 심플한 담기(+) / 담음(✓) 원형 아이콘 버튼 */
+.pick-icon-btn {
+  width: var(--size-tap);
+  height: var(--size-tap);
+  flex: none;
+  border-radius: var(--radius-full);
+  background: #F1F5FB;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  color: var(--color-ink-primary);
+  display: grid;
+  place-items: center;
+  transition: transform var(--motion-press);
+}
+
+.pick-icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.pick-icon-btn--added {
+  background: var(--color-accent-solid);
+  border-color: var(--color-accent-solid);
+  color: var(--color-ink-on-accent);
+  box-shadow: 0 4px 12px -4px rgba(29, 78, 216, 0.45);
+}
+
+.food-star-inline {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  color: var(--color-accent-solid);
+  vertical-align: -2px;
+  margin-left: 4px;
+}
+
+.food-name-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.food-name-row b {
+  display: block;
+  font: var(--type-name);
+  font-size: 14px;
+  line-height: 19px;
+  color: var(--color-ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .search-field svg { width: 18px; height: 18px; flex: none; }
@@ -1360,7 +1456,7 @@ svg {
 }
 
 .food-row--compact {
-  height: 48px;
+  height: 47px;
 }
 
 .food-row--tall {
@@ -1400,44 +1496,82 @@ svg {
   text-overflow: ellipsis;
 }
 
-/* 보조 시트 하단 고정 영역 & PickedTray */
+/* 보조 시트 하단 고정 영역 & 뚜렷하게 구분되는 담은 음식 트레이 */
 .sheet-footer {
   flex: none;
   background: var(--surface-sheet-solid);
   border-top: 1px solid var(--surface-hairline);
 }
 
+.sheet-footer--tray {
+  border-top: 1.5px solid var(--surface-tray-border);
+  border-radius: 22px 22px 0 0;
+  background: linear-gradient(180deg, var(--surface-tray-top) 0%, var(--surface-tray) 100%);
+  box-shadow: 0 -10px 26px -14px rgba(29, 78, 216, 0.28);
+  overflow: hidden;
+}
+
 .picked-tray {
-  padding: 8px 20px 6px;
-  background: var(--surface-tray);
-  border-bottom: 1px solid var(--surface-hairline);
+  padding: 10px 16px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .picked-summary {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  height: 22px;
+  height: 24px;
+  padding: 0 4px;
   font: var(--type-label);
-  color: var(--color-ink-secondary);
+  color: var(--color-ink-primary);
 }
 
-.picked-summary span:last-child {
+.picked-label-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.picked-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-solid);
+  color: var(--color-ink-on-accent);
+  font: 700 12px/14px var(--font-ui);
+}
+
+.picked-total {
+  font: 700 13.5px/18px var(--font-ui);
   color: var(--color-accent-solid);
 }
 
-.picked-row {
-  height: 52px;
+.picked-card {
+  height: 54px;
+  padding: 5px 6px 5px 12px;
+  border-radius: var(--radius-btn);
+  background: #FFFFFF;
+  border: 1px solid rgba(29, 78, 216, 0.14);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
   display: flex;
   align-items: center;
-  gap: 10px;
-  border-top: 1px solid var(--surface-hairline);
+  gap: 8px;
 }
 
 .sheet-actions {
   display: flex;
   gap: 8px;
-  padding: 10px 20px 28px;
+  padding: 8px 18px 24px;
+}
+
+.sheet-footer--tray .sheet-actions {
+  padding: 2px 16px 24px;
 }
 
 /* 선택 버튼 (UnitTabs, RoughPicker, MealPicker) */
@@ -1529,6 +1663,274 @@ svg {
 .hint-row strong {
   font: 700 14px/20px var(--font-ui);
   color: var(--color-ink-primary);
+}
+
+/* ---------------------------------------------------------------
+   LG-05 음식 상세 · 양 정하기 (인아웃 참고, Nature 블루 톤 적용)
+   점수·평가·경고색 없이 중립적으로 영양 정보만 보여 준다.
+   --------------------------------------------------------------- */
+.fav-toggle-btn {
+  width: var(--size-tap);
+  height: var(--size-tap);
+  flex: none;
+  border-radius: var(--radius-full);
+  display: grid;
+  place-items: center;
+  color: var(--color-ink-muted);
+}
+
+.fav-toggle-btn--on {
+  color: var(--color-accent-solid);
+}
+
+.fav-toggle-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.macro-bubbles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 4px;
+  height: 84px;
+}
+
+.macro-bubbles--compact {
+  margin-top: 2px;
+  height: 70px;
+}
+
+.macro-bubble {
+  width: 84px;
+  height: 84px;
+  border-radius: var(--radius-full);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 6px 16px -8px rgba(15, 23, 42, 0.14);
+  flex: none;
+}
+
+.macro-bubbles--compact .macro-bubble {
+  width: 70px;
+  height: 70px;
+  gap: 1px;
+}
+
+.macro-bubble + .macro-bubble {
+  margin-left: -10px;
+}
+
+.macro-bubble--carb {
+  background: var(--surface-bubble-carb);
+  z-index: 1;
+}
+
+.macro-bubble--protein {
+  background: var(--surface-bubble-protein);
+  z-index: 2;
+  box-shadow: 0 8px 20px -8px rgba(29, 78, 216, 0.24);
+}
+
+.macro-bubble--fat {
+  background: var(--surface-bubble-fat);
+  z-index: 1;
+}
+
+.macro-bubble__label {
+  font: 500 11.5px/14px var(--font-ui);
+  color: var(--color-ink-muted);
+}
+
+.macro-bubble__val {
+  font: 700 15px/18px var(--font-ui);
+  color: var(--color-ink-primary);
+  white-space: nowrap;
+}
+
+.macro-bubble--protein .macro-bubble__val {
+  color: var(--color-accent-solid);
+}
+
+.macro-bubble__val--unknown {
+  font: 600 12px/15px var(--font-ui);
+  color: var(--color-ink-muted);
+}
+
+.macro-bubbles--compact .macro-bubble__val {
+  font-size: 13.5px;
+  line-height: 16px;
+}
+
+.detail-kcal-bar {
+  margin-top: 2px;
+  min-height: var(--size-tap);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.detail-kcal-bar--compact {
+  min-height: 36px;
+}
+
+.detail-kcal-group {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.detail-kcal-num {
+  font: 700 22px/26px var(--font-ui);
+  letter-spacing: -0.02em;
+  color: var(--color-ink-primary);
+  white-space: nowrap;
+}
+
+.detail-kcal-base {
+  font: 500 13px/18px var(--font-ui);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.detail-kcal-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: var(--size-tap);
+  padding: 0 2px 0 8px;
+  margin-right: -2px;
+  font: 600 13px/18px var(--font-ui);
+  color: var(--color-accent-solid);
+  white-space: nowrap;
+  flex: none;
+}
+
+.detail-kcal-link svg {
+  width: 12px;
+  height: 12px;
+}
+
+.unit-pill {
+  margin-top: 4px;
+  padding: 2px;
+  height: 48px;
+  border-radius: var(--radius-full);
+  background: var(--surface-groove);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+.unit-pill--sub {
+  margin-top: 6px;
+}
+
+.unit-pill-btn {
+  height: var(--size-tap);
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 500 13.5px/18px var(--font-ui);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+  transition: transform var(--motion-press);
+}
+
+.unit-pill-btn--selected {
+  background: #FFFFFF;
+  color: var(--color-accent-solid);
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.capsule-stepper {
+  margin-top: 8px;
+  height: 50px;
+  padding: 0 4px;
+  border-radius: var(--radius-full);
+  background: #F3F7FD;
+  border: 1px solid var(--color-accent-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.capsule-stepper--focused {
+  background: #FFFFFF;
+  border: 2px solid var(--color-accent-solid);
+  box-shadow: 0 0 0 3px var(--color-accent-soft-alpha);
+}
+
+.capsule-stepper__btn {
+  width: var(--size-tap);
+  height: var(--size-tap);
+  flex: none;
+  border-radius: var(--radius-full);
+  background: #FFFFFF;
+  border: 1px solid rgba(29, 78, 216, 0.14);
+  color: var(--color-accent-solid);
+  display: grid;
+  place-items: center;
+  transition: transform var(--motion-press);
+}
+
+.capsule-stepper__btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.capsule-stepper__val {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  font: 700 22px/26px var(--font-ui);
+  color: var(--color-ink-primary);
+}
+
+.capsule-stepper__val small {
+  font: 500 14px/18px var(--font-ui);
+  color: var(--color-ink-muted);
+}
+
+.hint-text--detail {
+  margin-top: 5px;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 17px;
+}
+
+.nutrition-detail-box {
+  margin-top: 8px;
+  padding: 7px 14px;
+  border-radius: var(--radius-tab);
+  background: var(--surface-nutrition-box);
+  border: 1px solid var(--surface-hairline);
+}
+
+.nutrition-detail-box .nutrition-table {
+  margin-top: 0;
+  column-gap: 18px;
+}
+
+.nutrition-detail-box .nutrition-table p {
+  height: 25px;
+  font-size: 12.5px;
+}
+
+.nutrition-detail-box .nutrition-table p:nth-last-child(-n+2) {
+  border-bottom: 0;
 }
 
 /* 영양성분 표 (NutritionTable — 당류·나트륨 높아도 색 변화 없음) */

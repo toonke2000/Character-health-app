@@ -39,7 +39,13 @@
   --surface-hairline: rgba(15, 23, 42, 0.075);
   --surface-groove: rgba(15, 23, 42, 0.055);
   --surface-icon-chip: rgba(15, 23, 42, 0.045);
-  --surface-tray: #F6F8FC;
+  --surface-tray: #E6F0FF;
+  --surface-tray-top: #EDF5FF;
+  --surface-tray-border: rgba(29, 78, 216, 0.24);
+  --surface-nutrition-box: #F8FAFE;
+  --surface-bubble-carb: #EDF4FF;
+  --surface-bubble-protein: #DDF3FD;
+  --surface-bubble-fat: #EAE8FF;
   --surface-control: rgba(15, 23, 42, 0.22);
   --surface-overlay: rgba(11, 19, 43, 0.24);
   --surface-keyboard: #E5E9F0;
