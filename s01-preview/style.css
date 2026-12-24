@@ -104,6 +104,12 @@
   .orb-sphere {
     animation: none;
   }
+  .icon-btn-glass:active,
+  .sheet-action-label:active,
+  .plus-btn:active,
+  .nav-item:active {
+    transform: none;
+  }
 }
 
 *,
@@ -200,10 +206,10 @@ svg {
 }
 
 /* ---------------------------------------------------------------
-   데스크톱 비교 래퍼 (3대 나란히: A-1 요약 · A-2 확장 · B 4칸 기본 노출)
+   데스크톱 비교 래퍼 (A안 2화면: A-1 요약 · A-2 확장)
    --------------------------------------------------------------- */
 .preview-page {
-  max-width: 1320px;
+  max-width: 960px;
   margin: 0 auto;
   padding: 36px 24px 56px;
 }
@@ -241,7 +247,7 @@ svg {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 28px;
+  gap: 40px;
   align-items: flex-start;
 }
 
@@ -1080,72 +1086,6 @@ button.meal-body {
   border-radius: var(--r-full);
   background: var(--ink-primary);
   pointer-events: none;
-}
-
-/* ---------------------------------------------------------------
-   B안 전용: 4칸 · 탭 바로 노출 (structure.md 기록 속도 유지)
-   --------------------------------------------------------------- */
-.stage--compact {
-  height: 210px;
-  padding-bottom: 0;
-  justify-content: center;
-}
-
-.stage--compact .stage-bubble {
-  height: 30px;
-  margin-bottom: 10px;
-  padding: 0 13px;
-}
-
-.stage--compact .orb-wrap {
-  width: 112px;
-  height: 112px;
-}
-
-.stage--compact .orb-aura {
-  inset: -14px;
-  filter: blur(14px);
-}
-
-.stage--compact .stage-name {
-  margin-top: 10px;
-}
-
-.fixed-sheet {
-  position: absolute;
-  left: var(--sheet-side);
-  right: var(--sheet-side);
-  bottom: var(--sheet-bottom);
-  height: 444px;
-  z-index: 10;
-  padding: 14px 18px 8px;
-  border-radius: var(--r-sheet);
-  background: var(--sheet-bg);
-  border: 1px solid var(--sheet-border);
-  box-shadow: var(--sheet-shadow);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  display: flex;
-  flex-direction: column;
-}
-
-.fixed-sheet .macro-strip {
-  margin-top: 10px;
-  padding: 9px 0;
-}
-
-.fixed-sheet .log-tabs {
-  margin-top: 8px;
-}
-
-.fixed-sheet .meal-list {
-  margin-top: 4px;
-}
-
-.fixed-sheet .meal-row {
-  flex: 1;
-  height: auto;
-  min-height: 56px;
 }
 
 /* 모바일 브라우저에서 직접 열 때 (390px 화면 안 보임 버그 수정) */
