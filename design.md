@@ -1,23 +1,35 @@
 # 디자인 규칙 — 캐릭터 헬스케어 앱
 
-2026-12-23 작성. 콘셉트는 **‘맑은 유리 위의 말랑한 장난감’**이다. 아직 화면에는 적용하지 않았다.
+2026-12-24 개정. 실제 구현·검증된 기준 시안 **`s01-preview/index.html`, `s01-preview/style.css`(커밋 `2a527e2`)**을 분석해 확정된 디자인 토큰과 재사용 가능한 컴포넌트를 정리한 문서다.
+
+콘셉트는 **‘맑은 자연광 블루 위의 깨끗한 화이트 확장 시트’**다.
 
 ## 이 문서를 읽는 법
 
-**디자인 토큰**은 색이나 크기에 붙인 이름이다. 화면을 만들 때 `#FF9F5A` 대신 `--color-meal-face`라고 쓰면, 나중에 값 한 곳만 고쳐도 모든 화면이 함께 바뀐다.
-
-값마다 어디서 왔는지 표시했다.
+**디자인 토큰**은 색·글자·간격·모서리·그림자에 붙인 표준 이름이다. 코드에서는 `#1D4ED8` 대신 `--color-accent-solid`처럼 토큰 이름으로 참조해, 브랜드 톤이 바뀔 때 `tokens.css` 한 곳만 수정하면 전체 화면이 함께 바뀌게 한다.
 
 | 표시 | 뜻 |
 | --- | --- |
-| 확정 | 수호가 보낸 디자인 콘셉트(2026-12-23), `structure.md`, `reference.md`, `AGENTS.md`에 있는 값 |
-| 와이어 | `wireframe-mvp.html`에만 있는 값. 수호가 아직 확인하지 않았다 |
-| 임시 | `PRD.md` 10장의 임시값을 그대로 이어 쓴 것 |
-| 🆕 제안 | 이 문서에서 처음 정한 값. 수호의 승인이 필요하다 |
+| **확정** | `s01-preview/`에 실제 구현되어 검증된 값 및 `AGENTS.md` 필수 규칙 |
+| **와이어** | `wireframe.html`·`wireframe-mvp.html`에서 이어받은 보조 시트 규격 |
+| **🆕 제안** | 아직 구현되지 않은 보조 화면(시트·표·토스트)용으로 이 문서에서 제안하는 값. 수호 승인 전 |
 
-- 크기와 간격은 모두 px이고, 기준 화면은 390×844다.
-- 투명한 색은 8자리 HEX로 쓴다. 뒤의 두 자리가 불투명도다. 예: `#FFFFFFD9`는 흰색 85%.
-- 이 문서는 `wireframe-mvp.html`의 49개 화면에 나오는 요소를 다룬다. 물과 운동은 색만 정해 두고, 돌아보기·캐릭터 방·온보딩·PC 바깥 화면은 다루지 않는다.
+- 기준 화면은 **iOS `390 × 844`**, 단위는 `px`다.
+- 현재 화면(`s01-preview/`)의 디자인은 이 문서 작성 과정에서 수정하지 않았다.
+
+### 이전 버전(2026-12-23)에서 바뀐 핵심
+
+| 항목 | 이전 (2026-12-23 초안) | 현재 확정 (`s01-preview/`) |
+| --- | --- | --- |
+| 콘셉트 | 맑은 유리 위의 말랑한 장난감 | 맑은 자연광 블루 위의 깨끗한 화이트 확장 시트 |
+| 배경 톤 | 크림(`#FFF9F1`) → 연하늘(`#EEF5FF`) | Nature 아쿠아 민트 · 시안 · 애저 블루 · 은은한 라벤더 멀티스톱 |
+| 포인트 색 | 식사 살구 `#FF9F5A` / 물 하늘 / 운동 연두 | **파랑 단일 통일** (`#4BC0E8` · `#3B82F6` · `#2563EB` · `#1D4ED8` · `#E8F2FF`). 주황색 제거 |
+| 제목·숫자 글꼴 | `Jua` + `Pretendard` 혼용 | **`Pretendard` 단일 산세리프** (애플 시스템 글꼴 폴백) |
+| 캐릭터 빈 화면 | 회색 도형 + 바닥면 + 빈 그릇 | **발광 퍼리윙클-블루 3D 오브** + 4각 반짝임 선 아이콘 (임시, 추후 `character/` 교체) |
+| 홈 기록 구조 | 캐릭터 무대 → 칼로리 카드 → 탭 → 끼니 4칸 고정 | **상단 오브 무대 → 하단 확장 시트**(기본 요약 1줄 → 위로 올려 상세 4줄) |
+| 상·하단 크롬 | 일반 직사각형 바 | **공식 iOS 상단(Dynamic Island) + 떠 있는 순백 무테두리 알약 탭바 + Home Indicator** |
+| 아이콘 | 채움형 면 아이콘 | **1.7px 라운드 선형 기하학 아이콘** (하단 활성 탭 `홈`만 채움형) |
+| 칼로리 게이지 | 회보라 막대, `8px` | **눈금 없는 연속 빈 트랙** `9px`, 아쿠아→블루 그라데이션 채움 + 목표 범위 띠(양옆 `1.5px` 흰 선) |
 
 ---
 
@@ -25,686 +37,434 @@
 
 | 번호 | 원칙 | 화면에서 지키는 방법 |
 | --- | --- | --- |
-| 1 | **읽는 것은 평평하게, 누르는 것은 도톰하게** | 카드·표·목록에는 옆면을 넣지 않는다. 옆면이 있으면 누를 수 있다는 뜻이다 |
-| 2 | **주인공은 캐릭터 하나** | 캐릭터 156px보다 눈에 띄는 요소를 두지 않는다. 칼로리 숫자는 22px을 넘기지 않는다 |
-| 3 | **색은 종류만 알려 준다** | 살구는 식사, 하늘은 물, 연두는 운동이다. 많이 먹어도 색, 문구, 캐릭터 반응이 같다 |
-| 4 | **한 화면에 강조 버튼은 하나** | 색을 채운 버튼은 지금 가장 먼저 누를 것 하나에만 쓴다. 나머지는 흰 버튼이다 |
-| 5 | **맑아도 또렷하게** | 글자 대비 4.5:1 이상, 누르는 영역 44×44 이상, 유리의 흰색은 80% 이상 |
-| 6 | **값은 토큰으로만** | 색과 톤은 `tokens.css`, 캐릭터는 `character/` 폴더만 바꾸면 전체가 바뀐다 |
+| 1 | **박스 안의 박스 금지** | 정보마다 흰 카드를 씌우지 않는다. 하나의 시트(`rgba(255,255,255,0.94)`) 안에서 **얇은 구분선(hairline)**으로만 나눈다 |
+| 2 | **요약 먼저, 상세는 올렸을 때** | 기본 화면에서는 캐릭터 무대를 넓게 열고(`430px`) 요약과 현재 끼니 1줄만 보여 준다. 위로 올리면 전체 영양·탭·4줄이 확장되고, 오브는 작아져(`82×82px`) 계속 보인다 |
+| 3 | **배경은 맑은 자연광, 시트는 깨끗한 흰색** | 색과 그라데이션은 배경과 게이지·강조 버튼에만 쓴다. 숫자와 목록을 읽는 시트·하단 탭바는 깨끗한 흰색으로 유지한다 |
+| 4 | **파랑 단일 포인트, 평가 색 배제** | 주황색과 빨간 경고색을 쓰지 않는다. 많이 먹거나 목표를 넘어도 색·문구·오브 반응이 달라지지 않는다 |
+| 5 | **단순한 기하학 선 아이콘** | 음식 그림·이모지형 아이콘을 쓰지 않는다. `1.7px` 단색 선형 아이콘으로 통일한다 |
+| 6 | **접근성 & 교체 가능한 구조** | 모든 글자 대비 **4.5:1 이상**, 모든 누르는 영역 **44×44px 이상**. 톤은 `tokens.css`, 캐릭터는 `character/` 폴더만 바꾸면 전체에 적용되게 분리한다 |
 
 **쓰지 않는 것 (확정)**
 
-- 남음, 초과, 과다, 음식 점수, 달성률. 목표를 넘었을 때의 빨간색, 경고, 슬픈 표정
-- 빈 끼니 칸의 `미기록`이나 `0kcal`. 맨 위 합계의 `0 / 1,230 kcal`는 확정한 화면이라 그대로 둔다
-- 길게 눌러 기록하기, 화면을 덮는 축하 효과, 무거운 실제 3D
-- 탄단지를 세 가지 색으로 나누기, 끼니 네 줄을 카드 네 개로 나누기
-- 레퍼런스의 글꼴, 그림, 색 조합, 문구를 그대로 가져오기
+- 목표 초과·부족·과다·음식 점수·달성률 표현, 빨간색 경고, 슬픈 표정
+- 빈 끼니 칸의 `미기록`·`0kcal`
+- 카드 안에 카드를 중첩하는 레이아웃(AI Slop 느낌)
+- 이모지형 음식 그림 아이콘(계란후라이·냄비·도넛 등)
+- 총 칼로리 게이지의 네모 눈금 분할선
+- 캐릭터를 감싸는 주황 반원 게이지
+- 주황색 포인트 버튼 및 주황색 하단 활성 탭
 
 ---
 
-## 2. Color
+## 2. Color System
 
-### 바탕과 글자
+실제 구현 파일 `s01-preview/style.css`에서 추출한 값이다.
 
-| 토큰 | 값 | 쓰는 곳 | 구분 |
-| --- | --- | --- | --- |
-| `--color-bg-top` | `#FFF9F1` | 화면 바탕의 위쪽 크림 | 확정 |
-| `--color-bg-bottom` | `#EEF5FF` | 화면 바탕의 아래쪽 연하늘 | 확정 |
-| `--color-text` | `#1C1B22` | 본문, 숫자, 버튼 글자, 알림 막대 바탕 | 확정 |
-| `--color-text-sub` | `#5E5C6B` | 기준량, 단위, 안내 한 줄 | 임시 |
-| `--color-on-dark` | `#FFFFFF` | 알림 막대 위 글자 | 🆕 제안 |
+### Nature 멀티스톱 배경
+
+`Nature — Weather App`의 `Air Quality`(아쿠아→애저), `River Level`(연민트), `Wind`(은은한 라벤더)에서 영감을 받은 공기감 그라데이션이다.
+
+| 토큰 (표준안) | 현재 `s01-preview` 변수 | 값 | 쓰는 곳 | 구분 |
+| --- | --- | --- | --- | --- |
+| `--color-bg-page` | `--bg-page` | `#E6EFFA` | 데스크톱 쇼케이스 바깥 배경 | 확정 |
+| `--color-nature-ice` | `--nature-ice` | `#F3F8FF` | 모바일 화면 상단 베이스 | 확정 |
+| `--color-nature-mint` | `--nature-mint` | `#BCEEE4` | 하단 왼쪽 방사형 민트 광채 | 확정 |
+| `--color-nature-aqua` | `--nature-aqua` | `#6ED1F0` | 상단 왼쪽 방사형 아쿠아 광채 | 확정 |
+| `--color-nature-azure` | `--nature-azure` | `#5C9BF6` | 하단 오른쪽 방사형 애저 광채 | 확정 |
+| `--color-nature-blue` | `--nature-blue` | `#467AF0` | 깊은 블루 베이스 참조 토큰 | 확정 |
+| `--color-nature-lavender` | `--nature-lavender` | `#C6B9FA` | 상단 오른쪽 방사형 라벤더 광채 | 확정 |
+
+선형 베이스 그라데이션:
+`linear-gradient(180deg, #F3F8FF 0%, #DFEDFF 28%, #C4E3FC 58%, #BFD5FC 82%, #D5E4FF 100%)`
+
+### 글자 색
+
+| 토큰 (표준안) | 현재 `s01-preview` 변수 | 값 | 쓰는 곳 | 구분 |
+| --- | --- | --- | --- | --- |
+| `--color-ink-primary` | `--ink-primary` | `#0B132B` | 날짜, 큰 칼로리 숫자, 끼니 이름, 말풍선, Home Indicator | 확정 |
+| `--color-ink-secondary` | `--ink-secondary` | `#1E293B` | 캐릭터 이름표, 기본 아이콘, 보조 제목 | 확정 |
+| `--color-ink-muted` | `--ink-muted` | `#475569` | 목표 숫자, 단위, 요약, 비선택 탭 | 확정 |
+| `--color-ink-on-accent` | `--ink-on-accent` | `#FFFFFF` | 강조 `+` 버튼, 토스트 글자 | 확정 |
 
 ### 면과 선
 
-| 토큰 | 값 | 쓰는 곳 | 구분 |
+| 토큰 (표준안) | 현재 `s01-preview` 변수 | 값 | 쓰는 곳 | 구분 |
+| --- | --- | --- | --- | --- |
+| `--surface-sheet` | `--sheet-bg` | `rgba(255, 255, 255, 0.94)` | 하단 확장 시트, 보조 시트 | 확정 |
+| `--surface-sheet-border` | `--sheet-border` | `rgba(255, 255, 255, 0.98)` | 시트 `1px` 외곽 테두리 | 확정 |
+| `--surface-tabbar` | `--tabbar-bg` | `#FFFFFF` | 떠 있는 순백 무테두리 하단 탭바 | 확정 |
+| `--surface-hairline` | `--glass-hairline` | `rgba(15, 23, 42, 0.075)` | 끼니 줄 구분선, 탄단지 세로선, 시트 구분선 | 확정 |
+| `--surface-groove` | `--glass-groove` | `rgba(15, 23, 42, 0.055)` | 세그먼트 탭 바(`식사·물·운동`) 홈 배경 | 확정 |
+| `--surface-bubble` | 인라인 값 | `rgba(255, 255, 255, 0.86)` | 캐릭터 말풍선 | 확정 |
+| `--surface-icon-chip` | 인라인 값 | `rgba(15, 23, 42, 0.045)` | 기본 끼니 아이콘 원형 바탕, 기본 `+` 버튼 바탕 | 확정 |
+| `--surface-overlay` | 신규 | `rgba(11, 19, 43, 0.25)` | 보조 시트 뒤 배경 어둡게 막기 | 🆕 제안 |
+
+### 통일된 블루 포인트 & 게이지
+
+| 토큰 (표준안) | 현재 `s01-preview` 변수 | 값 | 쓰는 곳 | 구분 |
+| --- | --- | --- | --- | --- |
+| `--color-accent-aqua` | `--accent-aqua` | `#4BC0E8` | 총 칼로리 게이지 시작색 | 확정 |
+| `--color-accent-top` | `--accent-top` | `#3B82F6` | 강조 `+` 버튼 그라데이션 시작색 | 확정 |
+| `--color-accent-royal` | 신규 | `#2563EB` | 텍스트가 들어가는 큰 강조 버튼 시작색 (`5.2:1` 대비 보장) | 🆕 제안 |
+| `--color-accent-solid` | `--accent-solid` | `#1D4ED8` | 활성 탭 글자·아이콘, 탄단지 바, 버튼 끝색 | 확정 |
+| `--color-accent-soft` | `--accent-soft` | `#E8F2FF` | 활성 하단 탭(`홈`), `자세히/접기` 알약, 활성 끼니 아이콘 원 | 확정 |
+| `--color-accent-soft-alpha` | `--accent-soft-alpha` | `rgba(29, 78, 216, 0.10)` | 반투명 블루 강조 바탕 | 확정 |
+| `--color-accent-border` | `--accent-border` | `rgba(29, 78, 216, 0.18)` | 활성 요소 옅은 테두리 | 확정 |
+| `--color-gauge-track` | `--gauge-track` | `rgba(15, 23, 42, 0.08)` | 빈 게이지 트랙 | 확정 |
+| `--color-gauge-zone` | `--gauge-zone` | `rgba(29, 78, 216, 0.16)` | 목표 범위 띠 (`1,200~1,350 kcal`) | 확정 |
+| `--color-toast-action` | 신규 | `#7CD0FF` | 어두운 알림 막대(`#0B132B`) 위 `실행 취소` | 🆕 제안 |
+
+### 임시 발광 오브 전용 색 (추후 `character/` 폴더로 분리)
+
+| 토큰 (표준안) | 현재 `s01-preview` 변수 | 값 | 쓰는 곳 |
 | --- | --- | --- | --- |
-| `--color-glass` | `#FFFFFFD9` (85%) | 칼로리 칸, 말풍선, 기록 탭 | 80% 이상은 확정, 85%는 🆕 제안 |
-| `--color-glass-border` | `#FFFFFF` | 유리 카드의 1px 테두리 | 확정 |
-| `--color-surface` | `#FFFFFF` | 끼니 카드, 입력칸, 흰 버튼 | 확정 |
-| `--color-sheet` | `#FFFFFFF2` (95%) | 하단 시트, 하단 탭 | 시트는 확정, 하단 탭은 🆕 제안 |
-| `--color-surface-sub` | `#F6F5F8` | 담은 음식 칸의 바탕 | 값은 임시, 쓰는 곳은 🆕 제안 |
-| `--color-line` | `#E4E1EA` | 목록과 표의 구분선 | 🆕 제안 |
-| `--color-control` | `#8A8798` | 입력칸·흰 버튼의 테두리와 옆면, 시트 손잡이 | 임시. 버튼에 쓰는 것은 🆕 제안 |
-| `--color-overlay` | `#1C1B2240` (25%) | 시트 뒤를 어둡게 하는 막. 캐릭터는 덮지 않는다 | 25%는 와이어 |
-| `--color-floor` | `#F7EDDF` | 캐릭터 무대의 바닥 | 🆕 제안 |
+| `--orb-lavender` | `--orb-lavender` | `#D3C3FF` | 오브 왼쪽 위 외곽 빛 |
+| `--orb-periwinkle` | `--orb-periwinkle` | `#8580FB` | 오브 중심 퍼리윙클 톤 |
+| `--orb-indigo` | `--orb-indigo` | `#6366F1` | 오브 그림자·광채 톤 |
+| `--orb-sky` | `--orb-sky` | `#65C4FF` | 오브 오른쪽 아래 발광 하이라이트 |
+| `--orb-blue` | `--orb-blue` | `#3B82F6` | 오브 하단 블루 확산 |
 
-### 기록 종류의 색
+> 오브 색은 앱 전체 토큰(`tokens.css`)과 분리해, 실제 캐릭터가 확정되면 `character/` 폴더만 교체한다.
 
-| 종류 | 버튼 면 | 옆면·작은 글자 | 옅은 바탕 |
+### 글자 명도 대비 실측표 (WCAG 4.5:1 기준)
+
+| 글자 | 바탕 | 실측 대비 | 판정 |
 | --- | --- | --- | --- |
-| 식사 `meal` | `#FF9F5A` | `#B4470F` | `#FFF1E8` |
-| 물 `water` | `#6FC0FF` | `#1667B7` | `#E9F3FD` |
-| 운동 `move` | `#7FD48A` | `#28753A` | `#EAF6EC` |
-| 구분 | 확정 | 확정 | 임시 |
+| `#0B132B` (ink-primary) | `#FFFFFF` (시트/탭바) | **18.4 : 1** | 통과 |
+| `#0B132B` (ink-primary) | `#DFEDFF` (상단 하늘 배경) | **15.5 : 1** | 통과 |
+| `#0B132B` (ink-primary) | `#C4E3FC` (중단 하늘 배경) | **13.8 : 1** | 통과 |
+| `#1E293B` (ink-secondary) | `#C4E3FC` (이름표 배경) | **11.0 : 1** | 통과 |
+| `#1E293B` (ink-secondary) | `#FFFFFF` (시트/탭바) | **14.6 : 1** | 통과 |
+| `#475569` (ink-muted) | `#FFFFFF` (시트/탭바) | **7.6 : 1** | 통과 |
+| `#475569` (ink-muted) | `#F3F8FF` (상단 아이스 배경) | **7.1 : 1** | 통과 |
+| `#1D4ED8` (accent-solid) | `#FFFFFF` (`식사` 활성 탭) | **6.7 : 1** | 통과 |
+| `#1D4ED8` (accent-solid) | `#E8F2FF` (`홈` 활성 탭, `자세히/접기`) | **5.9 : 1** | 통과 |
+| `#FFFFFF` (ink-on-accent) | `#1D4ED8` (강조 `+` 끝색) | **6.7 : 1** | 통과 |
+| `#FFFFFF` (ink-on-accent) | `#2563EB` (큰 강조 버튼 시작색) | **5.2 : 1** | 통과 |
+| `#FFFFFF` (ink-on-accent) | `#0B132B` (알림 막대 🆕) | **18.4 : 1** | 통과 |
+| `#FFFFFF` (ink-on-accent) | `#3B82F6` (`--accent-top` 단색) | **3.7 : 1** | **주의** |
 
-- 토큰 이름은 `--color-meal-face`, `--color-meal-deep`, `--color-meal-soft`처럼 종류와 쓰임을 붙인다.
-- 버튼 면 위의 글자는 항상 `--color-text`다. 흰 글자를 올리면 대비가 2:1 안팎이라 읽기 어렵다.
-- 버튼 면 색은 글자에 쓰지 않는다. 색 글자가 필요하면 옆면 색을 쓴다. 알림 막대의 `실행 취소`만 예외다.
-- 컴포넌트는 `--accent-face`, `--accent-deep`, `--accent-soft`를 쓴다. 물 탭에서는 이 세 이름이 물 색을 가리키므로 같은 버튼을 다시 만들지 않아도 된다.
+> **중요:** `#3B82F6` 위 흰 글자는 `3.7:1`이다. 아이콘만 있는 `44×44` `+` 버튼에서는 그라데이션 중심~하단이 진해 문제없지만, **`기록하기`처럼 글자가 들어가는 큰 강조 버튼**에는 반드시 `linear-gradient(145deg, #2563EB 0%, #1D4ED8 100%)`을 사용한다.
 
-### 게이지
+### 향후 화면 확장 시 Nature 그라데이션 적용 원칙 🆕 제안
 
-| 토큰 | 값 | 쓰는 곳 | 구분 |
-| --- | --- | --- | --- |
-| `--color-gauge-track` | `#F0EEF4` | 막대의 빈 바탕 | 🆕 제안 |
-| `--color-gauge-fill` | `#5E5C6B` | 먹은 양. 칼로리·탄·단·지 모두 같은 색 | 한 색은 확정, 색값은 🆕 제안 |
-| `--color-gauge-zone` | `#8A8798` | 칼로리 막대의 목표 범위 띠 | 🆕 제안 |
-
-목표 범위 띠의 양옆에는 `#FFFFFF` 1px 선을 둔다. 먹은 양이 띠를 덮어도 범위가 보인다.
-
-### 글자 대비 검사
-
-투명한 면은 뒤 바탕과 섞인 색으로 계산했다. 기준은 4.5:1이다.
-
-| 글자 | 바탕 | 대비 |
-| --- | --- | --- |
-| `#1C1B22` | 크림 / 연하늘 | 16.3 / 15.6 |
-| `#1C1B22` | 살구 / 하늘 / 연두 버튼 면 | 8.4 / 8.7 / 9.5 |
-| `#5E5C6B` | 크림 / 연하늘 / 무대 바닥 | 6.2 / 6.0 / 5.6 |
-| `#5E5C6B` | 유리 카드 / 하단 시트 | 6.5 / 5.9 |
-| `#B4470F` | 흰색 / 식사 옅은 바탕 | 5.5 / 4.9 |
-| `#1667B7` | 흰색 / 물 옅은 바탕 | 5.7 / 5.1 |
-| `#28753A` | 흰색 / 운동 옅은 바탕 | 5.7 / 5.1 |
-| `#FFFFFF` | 알림 막대 `#1C1B22` | 17.1 |
-
-`PRD.md`의 `notice`(목표 경고)와 `danger`(탈퇴·결제 오류)는 이번 화면에 쓸 곳이 없어 넣지 않았다. 저장 실패와 삭제에도 빨간색을 쓰지 않는다.
+- **홈 화면**: `Air Quality`·`River Level`·`Wind`의 맑은 블루·아쿠아·라벤더 공기감만 배경에 쓰고, 시트·탭바는 깨끗한 흰색으로 둔다.
+- **돌아보기(`RV-01`)·추억 카드**: 앰버·라벤더·민트·자홍 등 `Nature`의 다채로운 그라데이션은 홈에 섞지 않고, 돌아보기 요약 카드나 추억 카드처럼 독립된 화면에 **한두 장씩만** 사용한다.
 
 ---
 
 ## 3. Typography
 
-| 토큰 | 글꼴 | 값 | 쓰는 곳 | 구분 |
-| --- | --- | --- | --- | --- |
-| `--font-round` | Jua (주아) | 굵기 400 하나 | 제목, 큰 숫자, 말풍선 | 확정 (우선 시험) |
-| `--font-body` | Pretendard | 굵기 400, 600, 700 | 본문, 표, 버튼, 목록 | 확정 |
+단일 산세리프 체계 **`Pretendard`**를 쓴다. (`"Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`)
 
-| 토큰 | 크기/줄 높이 | 굵기 | 글꼴 | 쓰는 곳 |
-| --- | --- | --- | --- | --- |
-| `--type-display` | 28/36 | 400 | 둥근 | 이번 49개 화면에는 없음. 온보딩용으로 남겨 둠 |
-| `--type-number` | 22/30 | 400 | 둥근 | 오늘 칼로리, 양 숫자, 영양성분의 칼로리 |
-| `--type-title` | 17/24 | 400 | 둥근 | 날짜, 시트 제목, `목록에 없는 음식이에요` |
-| `--type-bubble` | 15/20 | 400 | 둥근 | 말풍선 |
-| `--type-button` | 17/24 | 600 | 본문 | 높이 52 버튼 |
-| `--type-body` | 15/22 | 400 | 본문 | 문장, 입력칸, 선택 버튼 |
-| `--type-name` | 15/20 | 600 | 본문 | 끼니 이름, 음식 이름 |
-| `--type-caption` | 13/18 | 400 | 본문 | 기준량, 안내 한 줄, 영양성분 표, 이름표 |
-| `--type-label` | 13/18 | 600 | 본문 | `최근 먹은 음식` 같은 구역 이름, 작은 버튼 |
-| `--type-tab` | 12/16 | 400 (선택 700) | 본문 | 하단 탭만 |
-
-크기 5단계(28·22·17·15·13)와 하단 탭 12는 **확정**이다. 줄 높이 15/20과 12/16은 **와이어**, 토큰 이름과 글꼴을 나눈 자리는 **🆕 제안**이다.
+| 토큰 (표준안) | 현재 `s01-preview` 변수 | 굵기 / 크기 / 줄 높이 | 자간 | 쓰는 곳 | 구분 |
+| --- | --- | --- | --- | --- | --- |
+| `--type-hero` | `--text-hero` | `700 / 30px / 34px` | `-0.03em` | 시트 상단 칼로리 숫자 (`990`) | 확정 |
+| `--type-title` | `--text-date` | `600 / 17px / 22px` | `-0.02em` | 헤더 날짜, 시트 제목 | 확정 |
+| `--type-ios-time` | `--text-ios-time` | `600 / 16px / 20px` | `-0.01em` | iOS 상태바 시간 | 확정 |
+| `--type-name` | `--text-name` | `600 / 15px / 20px` | `0` | 끼니 이름, 음식 이름 | 확정 |
+| `--type-body` | `--text-body` | `500 / 14px / 20px` | `0` | 세그먼트 탭, 목표 kcal, 일반 문장 | 확정 |
+| `--type-caption` | `--text-caption` | `400 / 13px / 18px` | `0` | 목표 범위, 영양소 이름/단위, 음식 요약, 말풍선·이름표(600) | 확정 |
+| `--type-label` | `--text-label` | `600 / 13px / 18px` | `0` | `자세히 / 접기` 알약, 끼니 칼로리, 구역 이름 | 확정 |
+| `--type-tab` | `--text-tab` | `500 / 12px / 14px` (선택 `700`) | `0` | 하단 탭 라벨만 예외 | 확정 |
 
 **규칙**
 
-- 13px보다 작은 글자를 쓰지 않는다. 하단 탭의 12px만 예외다.
-- 숫자는 크게, 단위는 작게 쓴다. `990`은 22px 둥근 글꼴, `/ 1,230 kcal`은 15px 본문 글꼴에 보조색이다.
-- Jua를 억지로 굵게 만들지 않는다. 굵기가 하나뿐이라 가짜 굵기는 획이 뭉친다.
-- 긴 음식 이름은 한 줄로 자르고 끝에 `…`를 붙인다.
-
-**Jua 파일을 열고 22px로 그려 확인한 것**
-
-- `−` `·` `‘` `’` `›` 글자가 없다. 글꼴 목록에서 Jua 뒤에 Pretendard를 두어 대신 나오게 한다. `−` 버튼은 글자 대신 아이콘을 쓴다.
-- 숫자마다 너비가 다르다(1은 0.41em, 4는 0.63em). 칼로리가 올라갈 때 옆 글자가 흔들리므로, **움직이는 동안에는 숫자 한 자리의 너비를 0.64em으로 고정**한다. 🆕 제안
-- 쉼표가 짧아서 `1,990`이 `1.990`처럼 보일 수 있다. 숫자의 쉼표만 Pretendard로 나오게 한다. 글꼴을 불러올 때 Jua의 범위에서 쉼표(`U+002C`)를 빼면 된다. 🆕 제안
-- 표의 숫자는 Pretendard의 고정 너비 숫자(`font-variant-numeric: tabular-nums`)를 쓴다. 🆕 제안
+- 본문 최소 크기는 `13px`, 하단 탭만 `12px` 예외다.
+- 모든 숫자(시간, 칼로리, 탄단지, 목표 범위)는 `font-variant-numeric: tabular-nums`(`.tabular`)를 적용해 숫자가 바뀔 때 흔들리지 않게 한다.
+- 숫자와 단위를 시각적으로 분리한다: `약`은 `600 14px` muted, `990`은 `700 30px` primary, `/ 1,230 kcal`은 `500 14px` muted.
+- 긴 음식 요약은 `white-space: nowrap; overflow: hidden; text-overflow: ellipsis;`로 한 줄로 자른다.
 
 ---
 
-## 4. Layout & Grid
+## 4. Layout, iOS Shell & Expandable Sheet
 
-기준 화면 390×844. 좌우 여백 20, 내용 너비 350이다. **(확정)**
+### 공식 iOS 모바일 프레임 (`390 × 844`, 확정)
 
-### 홈의 세로 배치
+- `.phone`: `width: 390px`, `height: 844px`, `border-radius: 52px` (`max-width: 439px` 실제 모바일 브라우저에서는 `border-radius: 0`, `width: 100%`).
+- **상태바 (`.status-bar`)**: `top: 0`, `height: 54px`. 중앙 `Dynamic Island`(`120 × 34px`, `top: 11px`), 왼쪽 시간, 오른쪽 신호·Wi-Fi·배터리.
+- **헤더 (`.home-header`)**: `top: 54px`, `height: 44px`, `padding: 0 16px 0 20px`. 왼쪽 날짜, 오른쪽 원형 글라스 프로필 버튼(`44 × 44px`).
+- **하단 떠 있는 탭바 영역 (`.bottom-nav-wrap`)**: `bottom: 0`, `height: 94px` (`padding: 12px 20px 22px`).
+  - `.bottom-nav`: `height: 60px`, `border-radius: 999px`, `padding: 4px`. 순백 무테두리.
+  - `.home-indicator`: `136 × 5px`, `bottom: 8px`, 중앙 정렬.
 
-영역의 순서와 높이는 **확정**이다. 카드가 놓이는 안쪽 배치는 **🆕 제안**이다.
+### 홈 화면 2상태 구조 (확정)
 
-| 영역 | 높이 | 안쪽 배치 |
-| --- | --- | --- |
-| 상태바 | 47 | 기기 표시 |
-| 헤더 | 52 | 좌우 20 |
-| 캐릭터 무대 | 224 | 화면 너비 전체 |
-| 칼로리 칸 | 112 | 위 4 + 카드 100 + 아래 8 |
-| 기록 탭 | 48 | 너비 350 |
-| 기록 칸 | 278 | 위 8 + 끼니 카드 256 + 아래 14 |
-| 하단 탭 | 83 | 버튼 영역 49 + 기기 아래 여백 34 |
-| **합계** | **844** | |
+시트는 화면 좌우 `12px` 띄우고(`width: 366px`), 하단 탭바 위 `10px`(`bottom: 92px`)에 floating rounded card(`border-radius: 30px`)로 자리한다.
 
-### 하단 시트
+| 상태 | 무대 (`.stage`) | 오브 (`.orb-wrap`) | 말풍선 (`.stage-bubble`) | 시트 (`.expand-sheet`) | 시트 안에 보이는 것 |
+| --- | --- | --- | --- | --- | --- |
+| **기본 · 요약** | `top: 98px`, **`height: 430px`** | **`148 × 148px`** | 보임 (`margin-bottom: 24px`) | **`height: 212px`** | 손잡이, `약 990 / 1,230 kcal`, `자세히 ⌃`, 연속 게이지, 탄·단·지 한 줄 요약, 현재 시간대 끼니 1줄(`저녁 +`) |
+| **확장 · 상세** | `top: 98px`, **`height: 150px`** | **`82 × 82px`** (정원 유지) | 숨김 (`opacity: 0; height: 0`) | **`height: 504px`** | 손잡이, `약 990 / 1,230 kcal`, `접기 ⌄`, 목표 범위, 연속 게이지, 3열 오픈 탄단지, `식사·물·운동` 탭, 끼니 4줄 전체 |
 
-| 종류 | 높이 | 쓰는 곳 | 구분 |
+- `s01-preview/`에서는 JavaScript 없이 `<input type="checkbox" class="sheet-toggle">` + `<label for="sheet-toggle-*">`로 손잡이 및 `자세히 / 접기` 클릭 시 시트가 부드럽게 열리고 닫힌다.
+- 실제 앱(React/TS)에서는 터치 드래그(위/아래 스와이프)와 클릭 모두 지원하고, 기기 `prefers-reduced-motion`을 따른다.
+
+### 보조 시트 규격 (와이어)
+
+| 시트 | 높이 | 좌우 여백 | 용도 |
 | --- | --- | --- | --- |
-| 기본 | 560 | 식사 기록, 양 정하기, 기록 고치기, 오늘 숫자 | 확정 |
-| 전체 | 797 | 음식 찾기, 영양성분 적기 | 확정 |
-| 전체 | 797 | 기록 고치기에서 시간을 고를 때 | 와이어 |
-| 낮음 | 300 | 운동 기록 (이번 범위 아님) | 확정 |
+| 기본 입력 시트 | `560px` | `20px` | 식사 기록(`LG-01`), 양 정하기(`LG-05`), 기록 고치기(`LG-04`), 오늘 숫자(`HM-02`) |
+| 전체 높이 시트 | `797px` | `20px` | 음식 찾기·영양성분 직접 적기(`LG-02`) |
+| 낮은 시트 | `300px` | `20px` | 운동 시간 고르기(`LG-03`) |
 
-- 시트의 좌우 안쪽 여백은 20이다. 시트 위에 시트를 올리지 않는다.
-- 시트를 열면 말풍선과 이름표를 숨기고, 캐릭터의 발끝을 시트 위 8에 둔다. (확정)
+### `z-index` 레이어 계층
 
-### 칸 나누기
+| 레이어 | 토큰 (표준안) | 값 | 실제 구현 (`s01-preview`) |
+| --- | --- | --- | --- |
+| 캐릭터 무대 | `--layer-stage` | `5` | `.stage` (`z-index: 5`) |
+| 확장 시트 | `--layer-sheet` | `10` | `.expand-sheet` (`z-index: 10`) |
+| 헤더 | `--layer-header` | `14` | `.home-header` (`z-index: 14`) |
+| 상단 상태바 | `--layer-status` | `15` | `.status-bar` (`z-index: 15`) |
+| 하단 탭바 | `--layer-nav` | `20` | `.bottom-nav-wrap` (`z-index: 20`) |
+| 보조 모달 딤 막 🆕 | `--layer-overlay` | `30` | MVP 보조 시트용 |
+| 보조 모달 시트 🆕 | `--layer-modal` | `40` | MVP 보조 시트용 |
+| 알림 막대(Toast) 🆕 | `--layer-toast` | `50` | 실행 취소 막대용 |
 
-| 배치 | 칸 | 칸 사이 | 쓰는 곳 | 구분 |
+---
+
+## 5. Spacing, Radius, Shadow & Motion
+
+### 간격 (확정)
+
+| 토큰 (표준안) | 값 | 쓰는 곳 |
+| --- | --- | --- |
+| `--space-4` | `4px` | 탭바 안쪽 패딩, 미세 간격 |
+| `--space-8` | `8px` | 게이지·캡션 사이, 요소 사이 |
+| `--space-12` | `12px` | 끼니 줄 좌우 요소 간격, 시트 좌우 바깥 여백, 하단 탭바 위 여백 |
+| `--space-16` | `16px` | 헤더 오른쪽, 세그먼트 탭 바 내부 |
+| `--space-20` | `20px` | 헤더 왼쪽, 요약 시트 안쪽 좌우 여백, 하단 탭바 좌우 바깥 여백 |
+| `--space-24` | `24px` | 말풍선-오브 사이(기본), 영양성분 표 2열 간격 |
+
+### 모서리 (확정)
+
+| 토큰 (표준안) | 현재 변수 | 값 | 쓰는 곳 |
+| --- | --- | --- | --- |
+| `--radius-sm` | `--r-sm` | `12px` | 끼니 줄 클릭 영역 |
+| `--radius-btn` | `--r-btn` | `14px` | `+` 버튼, 세그먼트 선택 알약 |
+| `--radius-tab` | `--r-tab` | `16px` | 세그먼트 탭 홈(`식사·물·운동`) |
+| `--radius-sheet` | `--r-sheet` | `30px` | 확장 하단 시트 |
+| `--radius-phone` | `--r-phone` | `52px` | 데스크톱 미리보기 iOS 프레임 |
+| `--radius-full` | `--r-full` | `999px` | 탭바, Dynamic Island, 말풍선, 오브, 게이지, 알약 버튼, 아이콘 원 |
+
+### 그림자 & 유리 흐림 (확정)
+
+| 토큰 (표준안) | 현재 변수 | 값 | 쓰는 곳 |
+| --- | --- | --- | --- |
+| `--shadow-sheet` | `--sheet-shadow` | `0 18px 42px -14px rgba(15, 23, 42, 0.22), 0 2px 10px rgba(15, 23, 42, 0.05)` | 확장 하단 시트 |
+| `--shadow-tabbar` | `--tabbar-shadow` | `0 10px 26px -10px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04)` | 순백 떠 있는 하단 탭바 |
+| `--shadow-accent-glow` | `--accent-glow` | `0 8px 20px -5px rgba(29, 78, 216, 0.45)` | 강조 `+` 버튼, 주요 블루 버튼 |
+| `--shadow-bubble` | 인라인 값 | `0 8px 20px -8px rgba(30, 58, 138, 0.18), inset 0 1px 0 #FFFFFF` | 캐릭터 말풍선 |
+| `--glass-blur` | `--glass-blur` | `blur(24px) saturate(150%)` | 시트·말풍선·헤더 프로필 버튼 |
+
+### 움직임 & 접근성 (확정)
+
+| 토큰 (표준안) | 값 | 쓰는 곳 |
+| --- | --- | --- |
+| `--motion-sheet` | `0.42s cubic-bezier(0.22, 1, 0.36, 1)` | 시트 확장·축소, 오브 크기 전환 |
+| `--motion-press` | `0.14s cubic-bezier(0.22, 1, 0.36, 1)` | 버튼 눌림(`scale(0.93 ~ 0.95)`) |
+| `orb-float` / `orb-breathe` | `4.2s ease-in-out infinite` | 발광 오브 부유 및 광채 호흡 |
+
+- `@media (prefers-reduced-motion: reduce)`에서는 `--motion-sheet`, `--motion-press`를 `0s`로 두고 오브 애니메이션(`orb-aura`, `orb-sphere`)을 정지한다.
+- 모든 키보드 포커스 요소에 `outline: 2px solid var(--color-ink-primary); outline-offset: 2px;`를 제공한다. 시트 손잡이는 내부 `.sheet-handle-pill`에만 `outline-offset: 4px`를 그려 상단 전체가 네모로 둘러싸이지 않게 한다.
+
+---
+
+## 6. Reusable Components
+
+`s01-preview/`에 구현된 컴포넌트 10종과, 앞으로 이어질 MVP 보조 화면에서 같은 언어로 확장할 컴포넌트 3종(🆕)을 정리했다.
+
+| 컴포넌트 | 구현 클래스 (`s01-preview`) | 크기 / 핵심 구조 | 상태 · 변형 | 사용 토큰 |
 | --- | --- | --- | --- | --- |
-| 1칸 | 너비 전체 | | 목록 줄, 큰 버튼 | 확정 |
-| 2칸 | 같은 너비 | 24 | 영양성분 표 | 와이어 |
-| 2칸 | 같은 너비 | 8 | 확인할 때의 버튼 두 개, 양과 칼로리 입력칸 | 와이어 |
-| 3칸 | 같은 너비 | 16 | 홈의 탄·단·지 | 와이어 |
-| 3~4칸 | 같은 너비 | 8 | 단위, 눈대중, 끼니 고르기 | 와이어 |
+| **1. `IosStatusBar`** | `.status-bar` | `390 × 54px`. 시간 + `Dynamic Island`(`120×34`) + 신호·Wi-Fi·배터리 | 고정(`aria-hidden`) | `--type-ios-time`, `--color-ink-primary` |
+| **2. `HomeHeader`** | `.home-header`, `.icon-btn-glass` | `390 × 44px`. 날짜(`h2`) + 원형 유리 프로필 버튼(`44×44`) | 기본 / 눌림(`scale 0.94`) | `--type-title`, `--glass-blur` |
+| **3. `CompanionStage` & `CompanionOrb`** | `.stage`, `.stage-bubble`, `.orb-wrap`, `.orb-aura`, `.orb-sphere`, `.stage-name` | 기본 `430px`(오브 `148×148`) / 확장 `150px`(오브 `82×82`). **`flex: none; aspect-ratio: 1/1;`, `.orb-sphere`는 `position: absolute; inset: 0;`** 로 어떤 높이에서도 정원을 유지 | 기본(말풍선 표시) / 확장(말풍선 숨김, 오브 축소) | `--orb-*`, `--motion-sheet` |
+| **4. `ExpandableSheet`** | `.expand-sheet`, `.sheet-handle-btn`, `.sheet-action-label`, `.sheet-summary`, `.sheet-detail` | `bottom: 92px`, 좌우 `12px`, `radius: 30px`. **손잡이 `<label>`은 `height: 44px`(`padding: 11px 0 28.5px; margin-bottom: -16px`)** 로 44px 터치 보장 | 요약(`212px`) / 상세(`504px`) | `--surface-sheet`, `--shadow-sheet`, `--motion-sheet` |
+| **5. `KcalReadout` & `SmoothGauge`** | `.sheet-top-row`, `.kcal-readout`, `.smooth-gauge` | 숫자 `30px` + `약` `14px` + 목표 `14px`. 게이지 `9px` 연속 트랙 + 목표 범위 띠(`--zone-start`, `--zone-width`, 양옆 `1.5px` 흰 경계선) | 빈(`0%`) / 진행(`58.7%`) / 범위 넘음(막대 끝 멈춤, 색 고정) | `--type-hero`, `--color-gauge-track`, `--color-gauge-zone`, `--color-accent-aqua`, `--color-accent-solid` |
+| **6. `MacroStrip`** | `.macro-strip`, `.macro-col`, `.macro-bar` | 3열 균등 오픈 그리드. **개별 박스 없음**, 세로 `hairline`으로만 구분. 각 열: 라벨 `13px` → `146/154g` (`tabular-nums`) → `4px` 단색 바 | `0%` ~ `100%` | `--surface-hairline`, `--color-accent-solid`, `--color-gauge-track` |
+| **7. `SegmentedTabs`** | `.log-tabs`, `.log-tab` | 홈(`--surface-groove`, `padding: 2px`, `radius: 16px`), 각 버튼 `height: 44px`, `radius: 14px` | 미선택(muted) / 선택(순백 `#FFFFFF` 알약 + `#1D4ED8` 굵기 `700`) | `--surface-groove`, `--color-accent-solid` |
+| **8. `MealRow` & `MealIcon`** | `.meal-list`, `.meal-row`, `.meal-icon`, `.meal-body` | 줄 높이 `58px`(요약 `60px`), 줄 사이 `hairline`. 아이콘 원 `34×34` + `18×18` 선형 아이콘(`1.7px`) | 빈 끼니(이름+`+`만) / 기록 있음(`›`+요약+칼로리) / 현재 끼니(파랑 아이콘 원 + 강조 `+`) | `--surface-hairline`, `--color-accent-soft`, `--color-accent-solid` |
+| **9. `PlusButton`** | `.plus-btn`, `.plus-btn--accent` | `44 × 44px`, `radius: 14px`, 중앙 `+` `18×18`(`stroke-width: 2.1`) | 기본(연회색 투명 버튼) / 강조(블루 그라데이션 + 글로우) / 눌림(`scale 0.93`) | `--color-accent-top`, `--color-accent-solid`, `--shadow-accent-glow` |
+| **10. `FloatingBottomNav`** | `.bottom-nav-wrap`, `.bottom-nav`, `.nav-item`, `.home-indicator` | 순백 무테두리 알약 `height: 60px`, `padding: 4px`, 각 탭 `height: 52px`. 아래 `Home Indicator`(`136×5px`) | 비선택(`#475569`) / 선택(`#E8F2FF` 바탕 + `#1D4ED8` 굵기 `700`, `홈` 채움형) | `--surface-tabbar`, `--shadow-tabbar`, `--color-accent-soft`, `--color-accent-solid` |
+| **11. `PrimaryButton` 🆕** | (향후 구현) | 높이 `52px`, 너비 전체, `radius: 16px`. **큰 글자 버튼은 `#2563EB → #1D4ED8` 사용**(흰 글자 대비 `5.2:1+`) | 기본 / 눌림(`scale 0.97`) / 저장 중 | `--color-accent-royal`, `--color-accent-solid`, `--shadow-accent-glow` |
+| **12. `FormField` & `NutritionTable` 🆕** | (향후 구현) | 검색·입력창 `height: 48px`, `radius: 14px`, `hairline` 테두리. 영양성분 2열 오픈 표(`gap: 24px`, 줄 높이 `28px`, `tabular-nums`, 모르는 값은 `정보 없음`) | 기본 / 포커스(`#1D4ED8` `2px`) | `--surface-hairline`, `--color-accent-solid`, `--color-ink-muted` |
+| **13. `UndoToast` 🆕** | (향후 구현) | `350 × 52px`, 하단 탭바 위 `12px`, `radius: 16px`, 바탕 `#0B132B` + 흰 글자 + `실행 취소` `#7CD0FF` | 5초 표시 후 사라짐 | `--color-ink-primary`, `--color-toast-action` |
 
-**겹치는 순서 🆕 제안:** 화면 0 → 어두운 막 10 → 캐릭터 20 → 시트 30 → 알림 막대 40
+### 재사용 가능한 HTML 패턴 예시
 
----
+```html
+<!-- 1. 연속 게이지 (목표 범위 띠 + 양옆 흰 경계선) -->
+<div class="smooth-gauge" role="progressbar" aria-label="오늘 칼로리"
+     aria-valuenow="990" aria-valuemin="0" aria-valuemax="1688">
+  <span class="smooth-gauge__zone" style="--zone-start: 71.1%; --zone-width: 8.9%;"></span>
+  <span class="smooth-gauge__fill" style="--fill: 58.7%;"></span>
+  <span class="smooth-gauge__marks" style="--zone-start: 71.1%; --zone-width: 8.9%;"></span>
+</div>
 
-## 5. Spacing
-
-간격은 7단계만 쓴다. 값은 **임시**(PRD)이고, 카드 사이 8과 카드 안쪽 16은 **확정**이다.
-
-| 토큰 | 값 | 쓰는 곳 |
-| --- | --- | --- |
-| `--space-4` | 4 | 숫자와 단위 사이, 막대 위아래 |
-| `--space-8` | 8 | 카드 사이, 버튼 사이 |
-| `--space-12` | 12 | 아이콘과 글자 사이, 구역 이름 위, 아래 고정 버튼 위 |
-| `--space-16` | 16 | 카드 안쪽 좌우, 입력칸 안쪽, 탄·단·지 사이 |
-| `--space-20` | 20 | 화면과 시트의 좌우 |
-| `--space-24` | 24 | 영양성분 표의 두 칸 사이, 빈 상태 위 |
-| `--space-32` | 32 | 큰 구역 사이. 이번 화면에는 없음 |
-
-**예외**
-
-- 칼로리 카드의 위아래 안쪽 여백은 16 대신 12다. 확정한 높이 112 안에 넣기 위해서다. 🆕 제안
-- 기록 칸 아래의 14는 278에서 남는 자리다. 토큰으로 만들지 않는다.
-- 아래 고정 버튼 밑의 34는 기기 여백이다. `--size-safe-bottom`을 쓴다.
-
----
-
-## 6. Border & Radius
-
-### 모서리
-
-면이 클수록 둥글다.
-
-| 토큰 | 값 | 쓰는 곳 | 구분 |
-| --- | --- | --- | --- |
-| `--radius-small` | 12 | 높이 44 버튼과 선택 버튼 | 🆕 제안 |
-| `--radius-inner` | 14 | 기록 탭 안의 선택된 칸 (바깥 16 − 여백 2) | 🆕 제안 |
-| `--radius-button` | 16 | 높이 52 버튼, 끼니의 `+` | 확정 |
-| `--radius-button` | 16 | 입력칸, 말풍선, 기록 탭, 알림 막대, 지난번과 같게 | 🆕 제안 |
-| `--radius-card` | 20 | 칼로리 카드, 끼니 카드 | 확정 |
-| `--radius-sheet` | 28 | 시트의 위쪽 두 모서리만 | 확정 |
-| `--radius-full` | 999 | 게이지, 시트 손잡이, 둥근 아이콘 바탕 | 임시 |
-
-### 선
-
-| 토큰 | 값 | 쓰는 곳 | 구분 |
-| --- | --- | --- | --- |
-| `--border-glass` | 1px `#FFFFFF` | 유리 카드 | 확정 |
-| `--border-line` | 1px `#E4E1EA` | 목록과 표의 줄 사이. 마지막 줄에는 없음 | 🆕 제안 |
-| `--border-control` | 1px `#8A8798` | 입력칸, 흰 버튼 | 🆕 제안 |
-| `--border-selected` | 2px 옆면 색 | 선택된 버튼, 적고 있는 입력칸 | 🆕 제안 |
-| `--focus-ring` | 2px `#1C1B22`, 2px 띄움 | 키보드로 이동했을 때 모든 버튼 | 🆕 제안 |
-
-테두리는 정해진 높이 **안쪽**에 그린다. 테두리 때문에 높이가 늘어나면 홈이 844를 넘는다.
+<!-- 2. 강조 + 버튼 (지금 시간대 빈 끼니) -->
+<button type="button" class="plus-btn plus-btn--accent" aria-label="저녁에 음식 담기">
+  <svg aria-hidden="true"><use href="#i-plus"/></svg>
+</button>
+```
 
 ---
 
-## 7. Shadow
+## 7. Icon & Character Guidelines
 
-그림자는 두 종류다. **퍼지는 그림자**는 떠 있다는 뜻이고, **옆면**은 누를 수 있다는 뜻이다. 빛은 항상 왼쪽 위에서 온다.
+### 아이콘 규칙 (확정)
 
-| 토큰 | 값 | 쓰는 곳 | 구분 |
-| --- | --- | --- | --- |
-| `--shadow-card` | `0 8px 24px #1C1B2214` | 유리 카드, 끼니 카드, 말풍선 | 옅은 그림자는 확정, 값은 🆕 제안 |
-| `--shadow-sheet` | `0 -8px 32px #1C1B221F` | 하단 시트 | 🆕 제안 |
-| `--shadow-float` | `0 8px 24px #1C1B2233` | 알림 막대 | 🆕 제안 |
-| `--edge-main` | `0 4px 0` 옆면 색 | 강조 버튼, 지금 끼니의 `+` | 확정 |
-| `--edge-main-pressed` | `0 1px 0` 옆면 색 | 강조 버튼을 눌렀을 때 | 확정 (3px 눌림) |
-| `--edge-small` | `0 2px 0` 옆면 색 | 흰 버튼, 높이 44 버튼 | 🆕 제안 |
-| `--edge-small-pressed` | `0 1px 0` 옆면 색 | 위 버튼을 눌렀을 때 | 🆕 제안 |
-| `--shine` | `inset 0 2px 0 #FFFFFF66` | 강조 버튼 위쪽의 빛 | 🆕 제안 |
-| `--glass-blur` | `blur(12px)` | 유리 카드와 시트의 뒤 흐림 | 흐림은 확정, 12px은 🆕 제안 |
+- 모든 아이콘은 HTML 상단 `<svg class="svg-sprite" aria-hidden="true">` 안의 `<symbol>`로 한 번만 정의하고 `<use href="#id"/>`로 재사용한다.
+- 스타일: **`fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;`**
+  - `+` 아이콘만 `stroke-width: 2.1`
+  - 하단 탭 활성 아이콘(`홈`)만 단색 채움형으로 구분
+- 끼니 아이콘 매핑 (음식 그림 금지):
+  - 아침 `#i-breakfast`: 수평선 위 반원 해(일출)
+  - 점심 `#i-lunch`: 정원 해와 짧은 빛선
+  - 저녁 `#i-dinner`: 초승달
+  - 간식 `#i-snack`: 4각 반짝임 별
+- 접근성: 장식 아이콘은 `aria-hidden="true"`, 아이콘만 있는 버튼은 반드시 `aria-label`을 적는다(예: `저녁에 음식 담기`).
 
-- 옆면은 버튼 높이에 **포함하지 않는다.** 52 버튼은 면이 52이고 그 아래에 옆면 4가 더 그려진다. 버튼 아래에는 8 이상을 비운다.
-- 흐림 효과를 쓸 수 없는 기기에서는 유리와 시트를 불투명한 `#FFFFFF`로 바꾼다. 🆕 제안
-- 카드 안에 카드를 넣지 않는다. 그림자가 겹치면 탁해진다.
+### 캐릭터 규칙 (임시 → 추후 교체)
 
----
-
-## 8. Components
-
-이름은 `structure.md` 7장을 따른다. 뒤에 `*`가 붙은 이름은 이 문서에서 새로 붙였다. **크기는 확정하거나 와이어프레임에 있는 값이고, 색·모서리·그림자를 어디에 쓰는지는 따로 적지 않으면 🆕 제안이다.**
-
-### 8-1. 버튼 `Button`
-
-| 종류 | 크기 | 면 | 글자 | 모서리 | 옆면 | 쓰는 곳 |
-| --- | --- | --- | --- | --- | --- | --- |
-| 강조 | 높이 52, 너비 전체 | `--accent-face` | `--type-button` | 16 | 4 | 기록하기, 이 양으로 담기, 저장하기, 다시 적기 |
-| 약함 | 높이 52 | `--color-surface` | `--type-button` | 16 | 2 | 저장 안 함, 한 번 더 물을 때의 이 양으로 담기 |
-| 네모 | 52×52 | `--color-surface` | `--type-label` | 16 | 2 | 삭제 |
-| 작은 강조 | 92×44 | `--accent-face` | `--type-body`, 굵기 600 | 12 | 2 | 지난번과 같게의 바로 기록 |
-| 작은 흰색 | 52×44, 긴 글자는 76×44 | `--color-surface` | `--type-label` | 12 | 2 | 담기, 빼기, 양 바꾸기, 다시 시도 |
-| 글자 | 높이 44, 좌우 8 | 없음 | `--type-body`, 밑줄 | | 없음 | 끼니 바꾸기, 음식 더 담기, 영양성분 적기 |
-| 약한 글자 | 높이 52, 너비 전체 | 없음 | `--type-body`, 밑줄 | | 없음 | 음식 없이 먹었다고 기록하기 |
-
-흰 버튼에는 `--border-control`을 두른다. 옆면도 같은 색이다.
-
-**상태**
-
-| 상태 | 모습 |
-| --- | --- |
-| 기본 | 위 표와 같다 |
-| 누르는 중 | 강조 버튼은 3px 내려가고 옆면이 4에서 1로 준다. 옆면이 2인 버튼은 1px 내려간다. 0.12초 |
-| 손을 뗌 | 살짝 튕기며 0.2초 동안 돌아온다. 🆕 제안 |
-| 저장하는 중 | 눌린 모습 그대로 멈추고 다시 눌러도 받지 않는다. 🆕 제안 |
-| 키보드로 선택 | `--focus-ring` |
-
-- 흐린 비활성 버튼은 만들지 않는다. 누를 수 없는 버튼은 숨긴다. 🆕 제안
-- 물과 운동 탭에서도 같은 버튼을 쓴다. 색 이름표만 `data-kind="water"`로 바꾼다.
-
-### 8-2. 선택 버튼 `UnitTabs`, `RoughPicker`, `MealPicker*`
-
-그램·인분·눈대중, 조금·보통·많이, 아침·점심·저녁·간식에 쓴다. 높이 44, 사이 8, 같은 너비, 모서리 12다.
-
-| 상태 | 면 | 테두리 | 글자 | 옆면 |
-| --- | --- | --- | --- | --- |
-| 미선택 | `--color-surface` | `--border-control` | `--type-body` | 2 |
-| 선택 | `--accent-soft` | `--border-selected` | 굵기 600, `--accent-deep` | 없음, 1px 내려감 |
-
-**선택은 ‘눌려 있는 장난감 버튼’처럼 보인다.** 색 외에 테두리 두께, 글자 굵기, 높이도 함께 바뀌어 색을 구분하기 어려운 사람도 알 수 있다. 음식을 담은 뒤의 `담음`도 이 모습이다.
-
-### 8-3. 캐릭터 무대 `CharacterStage`
-
-높이 224, 너비 390. 카드로 감싸지 않는다.
-
-| 요소 | 크기와 위치 | 스타일 |
-| --- | --- | --- |
-| 배경 빛 | 무대 위쪽 가운데 | 흰색이 옅게 번짐, `--stage-glow` |
-| 바닥 | 위에서 152부터 높이 72 | `--color-floor` |
-| 말풍선 | 위 6, 높이 34, 좌우 안쪽 14, 가운데 | `--color-glass`, 흰 테두리, 모서리 16, `--type-bubble` |
-| 캐릭터 | 156×156, 위 42, 가운데 | `character/` 폴더의 그림 |
-| 발밑 그림자 | 104×8 타원, 위 194 | `#1C1B2224` |
-| 소품 | 40×40, 위 158, 왼쪽에서 285 | 항상 하나, 누를 수 없음 |
-| 이름표 | 위 199, 가운데 | `--type-caption`, `--color-text` |
-
-말풍선은 읽는 것이라 옆면을 넣지 않는다. 꼬리는 너비 10, 높이 6이다.
-
-### 8-4. 칼로리 카드 `CalorieCard`
-
-350×100, `--color-glass`, 모서리 20, 안쪽 위아래 12·좌우 16. 카드 전체를 누르면 오늘 숫자가 열린다.
-
-| 순서 | 요소 | 높이 | 스타일 |
-| --- | --- | --- | --- |
-| 1 | `약 990` `/ 1,230 kcal` `자세히` | 30 | `--type-number` / `--type-body` 보조색 / `--type-caption` |
-| 2 | 칼로리 막대 | 8 (위 4, 아래 8) | 아래 `Gauge` |
-| 3 | 탄·단·지 숫자 | 18 | 이름은 `--color-text`, 값은 보조색, `--type-caption` |
-| 4 | 탄·단·지 막대 | 4 (위 4) | 범위 띠 없음 |
-
-이 카드는 누를 수 있지만 평평하다. 옆면 대신 `자세히`가 누를 수 있다는 것을 알려 준다.
-
-### 8-5. 게이지 `Gauge*`
-
-| 종류 | 높이 | 쓰는 곳 |
-| --- | --- | --- |
-| 큰 막대 | 8 | 칼로리, 오늘 숫자의 탄수화물·단백질·지방 |
-| 작은 막대 | 4 | 홈의 탄·단·지 |
-
-- 모서리는 `--radius-full`, 색은 2장의 게이지 토큰을 쓴다.
-- 목표 범위 띠의 위치는 `reference.md` 1번의 계산을 따른다. 목표 1,230이면 왼쪽 71.1%, 너비 8.9%다.
-- 끝까지 차면 멈추고 숫자만 올라간다. 색은 바뀌지 않는다.
-
-### 8-6. 기록 탭 `LogTabs`
-
-350×48, `--color-glass`, 모서리 16, 안쪽 여백 2. 한 칸의 높이는 44다.
-
-| 상태 | 모습 |
-| --- | --- |
-| 미선택 | 바탕 없음, 아이콘 20, `--type-body`, `--color-text-sub` |
-| 선택 | 그 종류의 `soft` 바탕, 2px `deep` 테두리, 굵기 700, `deep` 글자, 모서리 14 |
-
-### 8-7. 끼니 카드 `MealSlot`
-
-350×256, `--color-surface`, 모서리 20, 그림자 `--shadow-card`. **카드 하나 안에 64 높이의 네 줄**을 둔다. (확정) 줄 사이는 `--border-line`, 좌우 안쪽 여백은 16이다.
-
-한 줄의 순서: 아이콘 32 → 12 → 끼니 이름과 음식 → 12 → 칼로리 → 12 → `+` 44×44
-
-| 상태 | 모습 |
-| --- | --- |
-| 비어 있음 | 끼니 이름과 흰 `+`(옆면 2)만 |
-| 지금 끼니 | `+`만 강조 버튼(살구, 옆면 4) |
-| 기록 있음 | 이름 옆 `›`, 아래에 `제육덮밥 외 1개`, 오른쪽에 `약 990kcal`. 흰 `+` |
-| 칼로리를 모름 | 칼로리 자리에 `정보 없음`. 일부만 모르면 `650kcal` 아래에 `정보 없음 1개` |
-| 저장 실패 | `저장하지 못했어요`를 보조색으로 쓰고 `다시 시도` 76×44. 빨간색을 쓰지 않는다 |
-
-### 8-8. 하단 시트 `BottomSheet`
-
-`--color-sheet`, 위쪽 모서리 28, 좌우 안쪽 20, `--shadow-sheet`
-
-| 요소 | 크기 | 스타일 |
-| --- | --- | --- |
-| 손잡이 | 36×4, 위아래 8 | `--color-control`, 모서리 999 |
-| 제목 줄 | 높이 44, 사이 8 | `--type-title`. 뒤로·닫기는 44×44 |
-| 본문 | 나머지 높이 | 넘치면 본문만 밀어서 본다 |
-| 아래 고정 | 위 12, 좌우 20, 아래 34. 버튼까지 98 | 흰 바탕, 위에 `--border-line` |
-| 확인 문장 | 고정 버튼 위 12 | `--type-body`, 굵기 600. 예: `고친 내용을 저장할까요?` |
-
-뒤로·닫기 버튼은 44×44 영역 안에 아이콘 24만 두고 옆면을 넣지 않는다.
-
-### 8-9. 음식 목록과 담은 음식
-
-| 이름 | 크기 | 스타일 |
-| --- | --- | --- |
-| `SectionLabel*` | 높이 32 (위 12, 아래 2) | `--type-label` |
-| `FoodRow` | 높이 56, 버튼 앞 12 | 음식 이름 `--type-name`, 기준량 `--type-caption` 보조색, 오른쪽 담기. 카드로 감싸지 않고 줄로만 나눈다 |
-| `LastMeal*` (지난번과 같게) | 높이 56, 왼쪽 안쪽 16, 버튼 오른쪽 6 | `--accent-soft`, 모서리 16, 옆면 없음. 안의 `바로 기록`만 도톰하다 |
-| `PickedFood` (담은 음식 한 줄) | 높이 56, 버튼 사이 8 | 양 바꾸기 76×44, 빼기 52×44 |
-| `PickedTray*` (담은 음식 칸) | 위 8, 좌우 20, 아래 12 | `--color-surface-sub`, 위에 `--border-line`. 세 개부터 높이 160 안에서 밀어서 본다 |
-| 담은 음식의 눈대중 | 줄 높이 48, 버튼 높이 44, 사이 8 | 앞에 `눈대중`(`--type-caption`, 보조색), 이어서 `RoughPicker`. 고르기 전에는 모두 미선택 |
-| 기록 고치기의 음식 줄 | 높이 64 | `PickedFood`와 같은 버튼 |
-| 이미 기록한 음식 안내 | 위 2, 아래 4 | `--type-caption`, 보조색 |
-
-### 8-10. 입력
-
-| 이름 | 크기 | 기본 | 적는 중 |
-| --- | --- | --- | --- |
-| `SearchField*` | 높이 48, 좌우 안쪽 16 | 흰 바탕, `--border-control`, 안내 글자는 보조색 | `--border-selected`, 오른쪽에 `지우기`(누르는 높이 44) |
-| `TextField*` | 높이 48, 좌우 안쪽 12, 이름은 위 32 | 같음. 단위는 오른쪽에 보조색 | `--border-selected` |
-| `AmountStepper` | 높이 52, − 52 / 숫자 / + 52, 사이 8 | −와 +는 흰 네모 버튼, 숫자 칸은 옆면 없이 테두리만, `--type-number` | 숫자 칸에 `--border-selected` |
-| 키보드 위 `완료` | 높이 44, 오른쪽 20 | 글자 버튼, 굵기 600 | |
-
-입력칸은 옆면이 없다. 모서리는 모두 16이다.
-
-### 8-11. 영양성분 표 `NutritionTable`
-
-| 요소 | 크기 | 스타일 |
-| --- | --- | --- |
-| 제목 줄 | 위 바깥 12, 안쪽 8, 줄 높이 30 | `영양성분`은 `--type-name`, `400g 기준`은 `--type-caption` 보조색, 칼로리 숫자는 `--type-number`, `kcal`은 `--type-body` |
-| 표 | 두 칸, 사이 24, 줄 높이 28 | `--type-caption`, 고정 너비 숫자, 줄마다 `--border-line` |
-| 모르는 값 | | `정보 없음`, 보조색 |
-
-카드로 감싸지 않는다. 나트륨이나 당류가 많아도 색을 바꾸지 않는다. 표의 줄 높이는 와이어프레임의 27에 선 1을 더한 값이다.
-
-### 8-12. 알림 막대와 하단 탭
-
-| 이름 | 크기 | 스타일 |
-| --- | --- | --- |
-| `UndoToast` | 350×52, 하단 탭 위 12, 왼쪽 안쪽 16 | `--color-text` 바탕, 흰 글자, 모서리 16, `--shadow-float`. `실행 취소`는 높이 44, 굵기 600, `#FF9F5A`. 5초 뒤 사라짐 |
-| `BottomTabs*` | 390×83, 3칸, 누르는 높이 49 | `--color-sheet`, 위에 `--border-line`. 아이콘 24와 `--type-tab`. 선택은 `--color-text`와 굵기 700, 나머지는 보조색 |
-
-### 8-13. 움직임
-
-| 토큰 | 값 | 쓰는 곳 | 구분 |
-| --- | --- | --- | --- |
-| `--motion-press` | 0.12초 | 버튼 누름 | 임시 |
-| `--motion-release` | 0.2초, 살짝 튕김 | 버튼에서 손을 뗌 | 🆕 제안 |
-| `--motion-sheet` | 0.28초 | 시트 열고 닫기 | 시간은 확정 |
-| `--motion-toast` | 0.2초 | 알림 막대 | 임시 |
-
-기기에서 ‘동작 줄이기’를 켰으면 움직임 없이 바로 바뀐다.
+- 현재 `s01-preview/`의 발광 퍼리윙클-블루 오브(`#i-orb-sparkle` 포함)는 **캐릭터 확정 전 임시 빈 화면**이다.
+- 추후 캐릭터를 확정하면 `character/` 폴더의 SVG만 교체해 기본 `148×148px` / 확장 `82×82px` 무대에 그대로 올린다.
+- 먹은 양·칼로리·목표 달성에 따라 캐릭터 표정이나 색이 바뀌지 않는다.
 
 ---
 
-## 9. Image & Icon
+## 8. 재사용 가능한 디자인 토큰 (`tokens.css` 표준안)
 
-### 캐릭터와 소품
-
-| 항목 | 규칙 | 구분 |
-| --- | --- | --- |
-| 형식 | 부품으로 나눈 2D 그림(SVG). `character/` 폴더에만 둔다 | 확정 |
-| 빛 | 왼쪽 위 한 방향. 왼쪽 위는 밝고 오른쪽 아래는 어둡다 | 한 방향은 확정, 왼쪽 위는 🆕 제안 |
-| 명암 | 밝은 면·기본 면·어두운 면 3단계. 검은 외곽선은 쓰지 않는다 | 🆕 제안 |
-| 캐릭터 | 156×156. 발끝을 그림 칸의 맨 아래에 맞춘다 | 크기는 확정 |
-| 소품 | 40×40. 빈 그릇·컵·운동화·자전거 헬멧·덤벨 | 확정 |
-| 얼굴 | 40×40. 음식 찾기의 제목 줄 | 확정 |
-| 임시 캐릭터 | 몸 `#C9C7D1`, 밝은 면 `#E4E1EA`, 어두운 면 `#A9A6B5`, 눈과 입 `#1C1B22` | 회색은 확정, 색값은 🆕 제안 |
-
-캐릭터의 생김새는 아직 정하지 않았다. 임시 캐릭터의 색은 `character/` 폴더 안에 두고 앱의 토큰에는 넣지 않는다.
-
-### 아이콘 🆕 제안
-
-| 쓰는 곳 | 그림 크기 | 누르는 영역 | 모양 |
-| --- | --- | --- | --- |
-| 프로필, 뒤로, 닫기 | 24 | 44×44 | 선 2px, 끝이 둥긂 |
-| `+`, `−` | 20 | 44×44 또는 52×52 | 선 3px, 끝이 둥긂 |
-| 하단 탭 | 24 | 칸 전체 | 단순한 면 |
-| 식사·물·운동 탭 | 20 | 칸 전체 | 단순한 면 |
-| 끼니 (아침·점심·저녁·간식) | 20, 지름 32 원 안 | 줄 전체 | `--color-meal-deep` 면, 바탕은 `--color-meal-soft` |
-
-- 작은 아이콘은 평평한 한 가지 색이다. 입체는 캐릭터와 소품에만 쓴다.
-- 뜻이 헷갈릴 수 있는 `삭제`, `담기`, `빼기`는 아이콘 대신 글자로 쓴다.
-- 아이콘만 있는 버튼에는 화면 읽기용 이름을 넣는다. 예: `점심에 음식 담기`
-- 소품과 끼니 아이콘은 장식이므로 화면 읽기에서 건너뛴다.
-- 음식 사진과 음식별 그림은 넣지 않는다. 와이어프레임에 자리가 없다.
-
----
-
-## 디자인 토큰 (CSS 변수)
-
-앱을 만들 때 `tokens.css`에 그대로 옮길 내용이다. 지금은 문서에만 있고 파일은 만들지 않았다. `🆕`는 승인이 필요한 값, `임시`는 PRD의 임시값이다. 표시가 없으면 확정이거나 와이어프레임의 값이다.
+향후 앱(React + TypeScript + Vite)의 `tokens.css`에 그대로 옮겨 쓸 표준 토큰 블록이다. 현재 `s01-preview/style.css`의 실제 구현값과 1:1로 일치한다.
 
 ```css
 :root {
-  /* 바탕과 글자 */
-  --color-bg-top: #FFF9F1;
-  --color-bg-bottom: #EEF5FF;
-  --gradient-bg: linear-gradient(180deg, var(--color-bg-top) 0%, var(--color-bg-bottom) 100%);
-  --stage-glow: radial-gradient(120% 80% at 50% 0%, #FFFFFF 0%, #FFFFFF00 70%); /* 🆕 */
-  --color-text: #1C1B22;
-  --color-text-sub: #5E5C6B;        /* 임시 */
-  --color-on-dark: #FFFFFF;         /* 🆕 */
+  /* 1. Nature 멀티스톱 배경 */
+  --color-bg-page: #E6EFFA;
+  --color-nature-ice: #F3F8FF;
+  --color-nature-mint: #BCEEE4;
+  --color-nature-aqua: #6ED1F0;
+  --color-nature-azure: #5C9BF6;
+  --color-nature-blue: #467AF0;
+  --color-nature-lavender: #C6B9FA;
 
-  /* 면과 선 */
-  --color-glass: #FFFFFFD9;         /* 🆕 85%. 80% 아래로 내리지 않는다 */
-  --color-glass-border: #FFFFFF;
-  --color-surface: #FFFFFF;
-  --color-surface-sub: #F6F5F8;     /* 임시 */
-  --color-sheet: #FFFFFFF2;
-  --color-line: #E4E1EA;            /* 🆕 */
-  --color-control: #8A8798;         /* 임시 */
-  --color-overlay: #1C1B2240;
-  --color-floor: #F7EDDF;           /* 🆕 */
+  /* 2. 글자 색 (4.5:1 이상) */
+  --color-ink-primary: #0B132B;
+  --color-ink-secondary: #1E293B;
+  --color-ink-muted: #475569;
+  --color-ink-on-accent: #FFFFFF;
 
-  /* 기록 종류 */
-  --color-meal-face: #FF9F5A;
-  --color-meal-deep: #B4470F;
-  --color-meal-soft: #FFF1E8;       /* 임시 */
-  --color-water-face: #6FC0FF;
-  --color-water-deep: #1667B7;
-  --color-water-soft: #E9F3FD;      /* 임시 */
-  --color-move-face: #7FD48A;
-  --color-move-deep: #28753A;
-  --color-move-soft: #EAF6EC;       /* 임시 */
+  /* 3. 통일 블루 포인트 & 게이지 */
+  --color-accent-aqua: #4BC0E8;
+  --color-accent-top: #3B82F6;       /* 아이콘 전용 그라데이션 시작색 */
+  --color-accent-royal: #2563EB;     /* 🆕 글자 있는 강조 버튼 시작색 (5.2:1) */
+  --color-accent-solid: #1D4ED8;     /* 글자·아이콘·막대 기본 강조 (6.7:1) */
+  --color-accent-soft: #E8F2FF;
+  --color-accent-soft-alpha: rgba(29, 78, 216, 0.10);
+  --color-accent-border: rgba(29, 78, 216, 0.18);
+  --color-gauge-track: rgba(15, 23, 42, 0.08);
+  --color-gauge-zone: rgba(29, 78, 216, 0.16);
+  --color-toast-action: #7CD0FF;     /* 🆕 */
 
-  /* 게이지 */
-  --color-gauge-track: #F0EEF4;     /* 🆕 */
-  --color-gauge-fill: #5E5C6B;      /* 🆕 */
-  --color-gauge-zone: #8A8798;      /* 🆕 */
+  /* 4. 표면 & 선 */
+  --surface-sheet: rgba(255, 255, 255, 0.94);
+  --surface-sheet-border: rgba(255, 255, 255, 0.98);
+  --surface-tabbar: #FFFFFF;
+  --surface-bubble: rgba(255, 255, 255, 0.86);
+  --surface-hairline: rgba(15, 23, 42, 0.075);
+  --surface-groove: rgba(15, 23, 42, 0.055);
+  --surface-icon-chip: rgba(15, 23, 42, 0.045);
+  --surface-overlay: rgba(11, 19, 43, 0.25); /* 🆕 */
 
-  /* 글자: 굵기 크기/줄높이 글꼴 */
-  --font-body: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
-  --font-round: "Jua", var(--font-body);
-  --type-display: 400 28px/36px var(--font-round);
-  --type-number: 400 22px/30px var(--font-round);
-  --type-title: 400 17px/24px var(--font-round);
-  --type-bubble: 400 15px/20px var(--font-round);
-  --type-button: 600 17px/24px var(--font-body);
-  --type-body: 400 15px/22px var(--font-body);
-  --type-name: 600 15px/20px var(--font-body);
-  --type-caption: 400 13px/18px var(--font-body);
-  --type-label: 600 13px/18px var(--font-body);
-  --type-tab: 400 12px/16px var(--font-body);
+  /* 5. 합성 그라데이션 & 유리 */
+  --gradient-accent: linear-gradient(145deg, var(--color-accent-top) 0%, var(--color-accent-solid) 100%);
+  --gradient-accent-text: linear-gradient(145deg, var(--color-accent-royal) 0%, var(--color-accent-solid) 100%); /* 🆕 */
+  --gradient-gauge: linear-gradient(90deg, var(--color-accent-aqua) 0%, var(--color-accent-solid) 100%);
+  --glass-blur: blur(24px) saturate(150%);
 
-  /* 간격 (임시, 8과 16은 확정) */
+  /* 6. 타이포그래피 (Pretendard 단일 체계) */
+  --font-ui: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --type-hero: 700 30px/34px var(--font-ui);
+  --type-title: 600 17px/22px var(--font-ui);
+  --type-ios-time: 600 16px/20px var(--font-ui);
+  --type-name: 600 15px/20px var(--font-ui);
+  --type-body: 500 14px/20px var(--font-ui);
+  --type-caption: 400 13px/18px var(--font-ui);
+  --type-label: 600 13px/18px var(--font-ui);
+  --type-tab: 500 12px/14px var(--font-ui);
+
+  /* 7. 간격 & 크기 */
   --space-4: 4px;
   --space-8: 8px;
   --space-12: 12px;
   --space-16: 16px;
   --space-20: 20px;
   --space-24: 24px;
-  --space-32: 32px;
-
-  /* 크기 */
   --size-tap: 44px;
-  --size-field: 48px;
-  --size-button: 52px;
-  --size-row: 56px;
-  --size-meal-row: 64px;
-  --size-character: 156px;
-  --size-prop: 40px;
-  --size-meal-icon: 32px;
-  --size-icon: 24px;                /* 🆕 */
-  --size-icon-small: 20px;          /* 🆕 */
-  --size-gauge: 8px;
-  --size-gauge-small: 4px;
-  --size-sheet: 560px;
-  --size-sheet-full: 797px;
-  --size-sheet-low: 300px;
-  --size-safe-bottom: 34px;
+  --size-meal-icon: 34px;
+  --size-meal-row: 58px;
+  --size-gauge: 9px;
+  --size-gauge-sm: 4px;
+  --size-orb-lg: 148px;
+  --size-orb-sm: 82px;
+  --size-sheet-collapsed: 212px;
+  --size-sheet-expanded: 504px;
+  --size-sheet-side: 12px;
+  --size-sheet-bottom: 92px;
 
-  /* 모서리 */
-  --radius-small: 12px;             /* 🆕 */
-  --radius-inner: 14px;             /* 🆕 */
-  --radius-button: 16px;
-  --radius-card: 20px;
-  --radius-sheet: 28px;
-  --radius-full: 999px;             /* 임시 */
+  /* 8. iOS 규격 */
+  --ios-phone-w: 390px;
+  --ios-phone-h: 844px;
+  --ios-island-w: 120px;
+  --ios-island-h: 34px;
+  --ios-island-top: 11px;
+  --ios-tabbar-h: 60px;
+  --ios-tabbar-side: 20px;
+  --ios-tabbar-bottom: 22px;
+  --ios-indicator-w: 136px;
+  --ios-indicator-h: 5px;
+  --ios-indicator-bottom: 8px;
 
-  /* 선 */
-  --border-glass: 1px solid var(--color-glass-border);
-  --border-line: 1px solid var(--color-line);          /* 🆕 */
-  --border-control: 1px solid var(--color-control);    /* 🆕 */
-  --focus-ring: 2px solid var(--color-text);           /* 🆕 */
-  --focus-offset: 2px;                                 /* 🆕 */
+  /* 9. 모서리 */
+  --radius-sm: 12px;
+  --radius-btn: 14px;
+  --radius-tab: 16px;
+  --radius-sheet: 30px;
+  --radius-phone: 52px;
+  --radius-full: 999px;
 
-  /* 그림자와 유리 */
-  --shadow-card: 0 8px 24px #1C1B2214;                 /* 🆕 */
-  --shadow-sheet: 0 -8px 32px #1C1B221F;               /* 🆕 */
-  --shadow-float: 0 8px 24px #1C1B2233;                /* 🆕 */
-  --shadow-foot: #1C1B2224;                            /* 🆕 발밑 그림자 색 */
-  --shine: inset 0 2px 0 #FFFFFF66;                    /* 🆕 */
-  --glass-blur: blur(12px);                            /* 🆕 */
+  /* 10. 그림자 */
+  --shadow-sheet: 0 18px 42px -14px rgba(15, 23, 42, 0.22), 0 2px 10px rgba(15, 23, 42, 0.05);
+  --shadow-tabbar: 0 10px 26px -10px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --shadow-accent-glow: 0 8px 20px -5px rgba(29, 78, 216, 0.45);
+  --shadow-bubble: 0 8px 20px -8px rgba(30, 58, 138, 0.18), inset 0 1px 0 #FFFFFF;
 
-  /* 누르는 깊이 */
-  --press-main: 3px;
-  --press-small: 1px;                                  /* 🆕 */
-
-  /* 움직임 */
-  --motion-press: 0.12s ease-out;                      /* 임시 */
-  --motion-release: 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); /* 🆕 */
-  --motion-sheet: 0.28s ease-out;
-  --motion-toast: 0.2s ease-out;                       /* 임시 */
-
-  /* 겹치는 순서 🆕 */
-  --layer-overlay: 10;
-  --layer-character: 20;
-  --layer-sheet: 30;
-  --layer-toast: 40;
-}
-
-/* 지금 기록하는 종류의 색. 기본은 식사 */
-:root,
-[data-kind="meal"] {
-  --accent-face: var(--color-meal-face);
-  --accent-deep: var(--color-meal-deep);
-  --accent-soft: var(--color-meal-soft);
-}
-[data-kind="water"] {
-  --accent-face: var(--color-water-face);
-  --accent-deep: var(--color-water-deep);
-  --accent-soft: var(--color-water-soft);
-}
-[data-kind="move"] {
-  --accent-face: var(--color-move-face);
-  --accent-deep: var(--color-move-deep);
-  --accent-soft: var(--color-move-soft);
-}
-
-/* 종류의 색을 따라가는 선과 옆면. 위의 색이 바뀌는 자리마다 다시 계산한다 */
-:root,
-[data-kind] {
-  --border-selected: 2px solid var(--accent-deep);     /* 🆕 */
-  --edge-main: 0 4px 0 var(--accent-deep);
-  --edge-main-pressed: 0 1px 0 var(--accent-deep);
-  --edge-small: 0 2px 0 var(--accent-deep);            /* 🆕 */
-  --edge-small-pressed: 0 1px 0 var(--accent-deep);    /* 🆕 */
-  --edge-white: 0 2px 0 var(--color-control);          /* 🆕 흰 버튼 */
-  --edge-white-pressed: 0 1px 0 var(--color-control);  /* 🆕 흰 버튼 */
-}
-
-/* 흐림 효과를 쓸 수 없는 기기 🆕 */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root {
-    --color-glass: #FFFFFF;
-    --color-sheet: #FFFFFF;
-  }
-}
-
-/* 기기에서 ‘동작 줄이기’를 켰을 때 */
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --motion-press: 0s;
-    --motion-release: 0s;
-    --motion-sheet: 0s;
-    --motion-toast: 0s;
-    --press-main: 0px;
-    --press-small: 0px;
-  }
+  /* 11. 모션 & 아이콘 & 레이어 */
+  --icon-stroke: 1.7;
+  --motion-sheet: 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-press: 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+  --layer-stage: 5;
+  --layer-sheet: 10;
+  --layer-header: 14;
+  --layer-status: 15;
+  --layer-nav: 20;
+  --layer-overlay: 30; /* 🆕 */
+  --layer-modal: 40;   /* 🆕 */
+  --layer-toast: 50;   /* 🆕 */
 }
 ```
 
-높이와 크기도 위의 `--size-` 토큰을 쓴다. 이 문서의 표에 적힌 52, 44 같은 숫자는 토큰의 값을 읽기 쉽게 풀어 쓴 것이다.
-
-**쓰는 예: 강조 버튼**
-
-```css
-.button-main {
-  height: var(--size-button);
-  border: 0;
-  border-radius: var(--radius-button);
-  background: var(--accent-face);
-  color: var(--color-text);
-  font: var(--type-button);
-  box-shadow: var(--shine), var(--edge-main);
-  transition: transform var(--motion-release), box-shadow var(--motion-release);
-}
-.button-main:active {
-  transform: translateY(var(--press-main));
-  box-shadow: var(--shine), var(--edge-main-pressed);
-  transition: transform var(--motion-press), box-shadow var(--motion-press);
-}
-.button-main:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-offset);
-}
-```
+> **주의:** `s01-preview/style.css`는 현재 화면을 건드리지 않기 위해 기존 변수명(`--ink-primary`, `--r-sheet`, `--sheet-bg` 등)을 그대로 두고 있다. 나중에 실제 앱 코드(`tokens.css`)를 만들 때 위 표준 이름으로 일괄 적용한다.
 
 ---
 
-## 수호가 정할 것
+## 9. 기준 문서와의 차이점 및 남은 결정 사항
 
-`🆕 제안`은 아래 여섯 묶음이다. 번호로 답하면 된다.
+이 작업에서는 기준 문서(`PRD.md`, `structure.md`, `reference.md`, `wireframe.html`)를 수정하지 않았다. 실제 앱을 구현하기 전에 수호와 아래 항목을 확인해야 한다.
 
-| 번호 | 정할 것 | 이 문서의 제안 |
-| --- | --- | --- |
-| 1 | 막대의 색 | 칼로리와 탄·단·지 모두 회보라 `#5E5C6B` |
-| 2 | 보조 버튼의 모습 | 흰 면에 회색 테두리와 옆면 2px. 색을 채운 버튼은 화면에 하나만 |
-| 3 | 선택한 버튼의 모습 | 눌려 있는 모양. 옅은 바탕과 2px 진한 테두리 |
-| 4 | 홈의 카드 배치 | 확정한 높이 안에서 칼로리 카드 100, 끼니 카드 256 |
-| 5 | 아이콘 모양 | 버튼은 둥근 선, 탭과 끼니는 단순한 면 |
-| 6 | 나머지 세부 값 | 유리 85%, 흐림 12, 그림자, 바닥색, 작은 모서리 12·14 등 |
-
-## 기준 문서와 다른 점
-
-이 문서 때문에 기준 문서를 고치지는 않았다. 맞추려면 수호의 허락이 필요하다.
-
-| 항목 | 기준 문서 | 이 문서 |
-| --- | --- | --- |
-| 화면 색 | `PRD.md` 10장: 바탕 `#F6F5F8`, 주요 버튼 `#1C1B22` | 크림에서 연하늘로 번지는 바탕, 살구 버튼 (콘셉트에서 확정) |
-| 모서리 | `PRD.md` 10장: 버튼 14, 카드 16, 시트 24 | 16, 20, 28 (콘셉트에서 확정) |
-| 제목 글꼴 | `PRD.md` 10장: Pretendard, 굵기 700 | Jua, 굵기 400 (콘셉트에서 확정) |
-| 사진 버튼 | `structure.md`: 식사 시트에 52×52 | 없음. `wireframe-mvp.html`의 결정 10을 따름 (승인 전). 되살리면 `네모` 버튼을 쓴다 |
-| 음식 없이 기록하기 | `structure.md`: 테두리만 있는 버튼 | 밑줄 글자 버튼. `wireframe-mvp.html`을 따름 (확인 전) |
-| 담은 음식 | `structure.md`: 양 바꾸기만 | 빼기와 눈대중도 있음. `wireframe-mvp.html`을 따름 (확인 전) |
-
-## 화면을 만들 때 확인할 것
-
-- [ ] Jua가 화면에서 읽기 좋은지, 쉼표가 또렷한지, 숫자가 올라갈 때 흔들리지 않는지
-- [ ] 오래된 휴대폰에서 유리의 흐림 효과가 느려지지 않는지
-- [ ] 글자를 200%로 키워도 잘리지 않는지. 높이가 정해진 줄은 내용에 따라 늘어나게 만든다
+| 항목 | 기존 기준 문서 | 현재 확정 시안 (`s01-preview/` · 본 문서) | 필요한 조치 |
+| --- | --- | --- | --- |
+| 홈 끼니 4칸 노출 | `structure.md`: 아침·점심·저녁·간식 4칸이 스크롤 없이 항상 보임 | 기본 요약 시트에는 현재 끼니 1줄만 보이고, 위로 올리면 4칸 모두 보임 | 수호 승인 시 `structure.md` 수정 |
+| 브랜드 색 · 글꼴 | `PRD.md` 10장: 무채색 + 살구/하늘/연두 3색, Pretendard 700 | Nature 블루 그라데이션 + 파랑 단일 통일, `Pretendard` 단일 체계 | 수호 승인 시 `PRD.md` 10장 정리 |
+| 캐릭터 생김새 | `PRD.md`·`structure.md`: 미정(회색 임시 캐릭터) | 발광 퍼리윙클-블루 3D 오브(임시 빈 화면) | 최종 캐릭터 확정 후 `character/` 폴더에만 반영 |
+| 물·운동 탭 색 | `PRD.md` 10장: 물 파랑 / 운동 초록 구분 | 홈은 파랑 단일 통일, 탭 전환 시 색 구분 여부는 미결정 | 추후 물·운동 화면 시안에서 확정 |
+| `s01-preview/` 코드 정리 | 현재 `style.css` 내 단축 변수명 사용 | 8장 표준 `tokens.css` 구조 정의 완료 | 다음 코드 리팩토링/앱 생성 단계에서 분리 적용 |
