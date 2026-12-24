@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>S01 진한 파랑 글라스 미리보기 (iOS)</title>
+  <title>S01 미리보기 — 발광 오브 · Nature 그라데이션 · 확장 시트</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <!-- 공식 iOS 상태바 및 단순 기하학 선(1.7px) 아이콘 스프라이트 -->
+  <!-- 재사용 아이콘 스프라이트 -->
   <svg class="svg-sprite" aria-hidden="true">
     <!-- 공식 iOS 상태바 아이콘 -->
     <symbol id="ios-signal" viewBox="0 0 18 12">
@@ -29,6 +29,12 @@
       <path d="M24.5 4.4v4.2a2.1 2.1 0 0 0 0-4.2z" fill="currentColor" opacity="0.42"/>
     </symbol>
 
+    <!-- 오브 중앙 4각 반짝임 선 아이콘 (첨부 이미지 1) -->
+    <symbol id="i-orb-sparkle" viewBox="0 0 48 48">
+      <path d="M24 7.5c1.8 9.2 7.3 14.7 16.5 16.5-9.2 1.8-14.7 7.3-16.5 16.5-1.8-9.2-7.3-14.7-16.5-16.5C16.7 22.2 22.2 16.7 24 7.5z"
+            fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+    </symbol>
+
     <!-- 공통 UI 아이콘 -->
     <symbol id="i-profile" viewBox="0 0 24 24">
       <circle class="stroke-icon" cx="12" cy="8.5" r="3.6"/>
@@ -36,6 +42,12 @@
     </symbol>
     <symbol id="i-chevron" viewBox="0 0 12 12">
       <path class="stroke-icon" d="M4.5 2.5L8 6l-3.5 3.5"/>
+    </symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 12 12">
+      <path class="stroke-icon" d="M2.5 7.5L6 4l3.5 3.5"/>
+    </symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 12 12">
+      <path class="stroke-icon" d="M2.5 4.5L6 8l3.5-3.5"/>
     </symbol>
     <symbol id="i-plus" viewBox="0 0 20 20">
       <path class="stroke-plus" d="M10 4.5v11M4.5 10h11"/>
@@ -52,7 +64,7 @@
       <path class="stroke-icon" d="M3 10h14M5.5 7v6M14.5 7v6M3 8.5v3M17 8.5v3"/>
     </symbol>
 
-    <!-- 단순화한 끼니 아이콘 (아침·점심·저녁·간식) -->
+    <!-- 단순 선형 끼니 아이콘 -->
     <symbol id="i-breakfast" viewBox="0 0 20 20">
       <path class="stroke-icon" d="M3 13.5h14M6 13.5a4 4 0 0 1 8 0M10 4.5v2M5.2 6.8l1.2 1.2M14.8 6.8l-1.2 1.2"/>
     </symbol>
@@ -85,21 +97,23 @@
 
   <div class="preview-page">
     <header class="preview-header">
-      <span class="preview-eyebrow">S01 Cobalt Glass · iOS UI</span>
-      <h1>진한 파랑 글라스 홈 미리보기</h1>
-      <p>공식 iOS 상·하단 바(Dynamic Island · Liquid Glass 탭바), 매끈한 연속 게이지, 깊은 코발트 블루 톤을 적용했습니다.</p>
+      <span class="preview-eyebrow">S01 Nature Blue · Expandable Sheet</span>
+      <h1>발광 오브 &amp; 확장 시트 미리보기</h1>
+      <p>시트 위 손잡이나 ‘자세히 / 접기’ 버튼을 누르면 JavaScript 없이도 부드럽게 위아래로 열리고 닫힙니다.</p>
     </header>
 
     <div class="frames">
 
-      <!-- 01. 기록 전 (12:40) -->
+      <!-- 01. 기본 · 요약 시트 상태 -->
       <figure class="frame-item">
-        <figcaption class="frame-caption">01 · 기록 전 <span>12:40 · 점심 강조</span></figcaption>
+        <figcaption class="frame-caption">01 · 기본 (요약 시트) <span>손잡이 클릭 시 위로 확장</span></figcaption>
 
         <div class="phone">
-          <!-- 공식 iOS 상태바 (54px) -->
+          <input type="checkbox" id="sheet-toggle-1" class="sheet-toggle" aria-label="요약 시트 펼치기">
+
+          <!-- 공식 iOS 상태바 -->
           <div class="status-bar" aria-hidden="true">
-            <span class="status-time tabular">12:40</span>
+            <span class="status-time tabular">18:20</span>
             <span class="dynamic-island"></span>
             <span class="status-icons">
               <svg class="ios-signal"><use href="#ios-signal"/></svg>
@@ -108,7 +122,7 @@
             </span>
           </div>
 
-          <!-- 헤더 (44px) -->
+          <!-- 헤더 -->
           <header class="home-header">
             <h2 class="home-date">12월 22일 화요일</h2>
             <button type="button" class="icon-btn-glass" aria-label="프로필">
@@ -116,118 +130,149 @@
             </button>
           </header>
 
-          <!-- 상단 통합 칼로리 · 영양성분 글라스 카드 (156px) -->
-          <section class="summary-section" aria-label="오늘 칼로리와 영양">
-            <div class="summary-card glass-panel">
-              <div class="summary-top">
+          <!-- 캐릭터 무대: 발광 퍼리윙클-블루 3D 오브 -->
+          <section class="stage" aria-label="캐릭터 영역">
+            <p class="stage-bubble">같이 먹으니까 좋다!</p>
+            <div class="orb-wrap" role="img" aria-label="캐릭터가 들어갈 발광 오브 자리">
+              <span class="orb-aura" aria-hidden="true"></span>
+              <span class="orb-sphere">
+                <svg class="orb-sparkle" aria-hidden="true"><use href="#i-orb-sparkle"/></svg>
+              </span>
+            </div>
+            <p class="stage-name">몽이 · 6일째 함께</p>
+          </section>
+
+          <!-- 확장 가능한 하단 시트 -->
+          <section class="expand-sheet" aria-label="오늘 요약 및 기록">
+            <label for="sheet-toggle-1" class="sheet-handle-btn" title="위로 올려 자세히 보기">
+              <span class="sheet-handle-pill" aria-hidden="true"></span>
+              <span class="sr-only">시트 올리기 또는 내리기</span>
+            </label>
+
+            <!-- 기본: 요약 뷰 -->
+            <div class="sheet-summary">
+              <div class="sheet-top-row">
                 <div class="kcal-readout">
-                  <span class="kcal-num tabular">0</span>
+                  <span class="kcal-approx">약</span>
+                  <span class="kcal-num tabular">990</span>
                   <span class="kcal-goal tabular">/ 1,230 kcal</span>
                 </div>
-                <button type="button" class="detail-link" aria-label="오늘 숫자 자세히 보기">
+                <label for="sheet-toggle-1" class="sheet-action-label">
                   <span>자세히</span>
-                  <svg aria-hidden="true"><use href="#i-chevron"/></svg>
-                </button>
+                  <svg aria-hidden="true"><use href="#i-chevron-up"/></svg>
+                </label>
               </div>
 
-              <div class="smooth-gauge" role="progressbar" aria-label="오늘 칼로리" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1688" aria-valuetext="0 / 1,230 kcal">
+              <div class="smooth-gauge summary-gauge" role="progressbar" aria-label="오늘 칼로리" aria-valuenow="990" aria-valuemin="0" aria-valuemax="1688" aria-valuetext="약 990 / 1,230 kcal">
                 <span class="smooth-gauge__zone" style="--zone-start: 71.1%; --zone-width: 8.9%;"></span>
-                <span class="smooth-gauge__fill" style="--fill: 0%;"></span>
+                <span class="smooth-gauge__fill" style="--fill: 58.7%;"></span>
+                <span class="smooth-gauge__marks" style="--zone-start: 71.1%; --zone-width: 8.9%;"></span>
+              </div>
+
+              <p class="summary-macro-line tabular">탄 146g · 단 39g · 지 27g</p>
+
+              <div class="sheet-divider" aria-hidden="true"></div>
+
+              <div class="meal-row meal-row--quick">
+                <span class="meal-icon meal-icon--active" aria-hidden="true"><svg><use href="#i-dinner"/></svg></span>
+                <div class="meal-body">
+                  <span class="meal-name">저녁</span>
+                </div>
+                <button type="button" class="plus-btn plus-btn--accent" aria-label="저녁에 음식 담기">
+                  <svg aria-hidden="true"><use href="#i-plus"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- 확장: 상세 뷰 -->
+            <div class="sheet-detail">
+              <div class="sheet-top-row">
+                <div class="kcal-readout">
+                  <span class="kcal-approx">약</span>
+                  <span class="kcal-num tabular">990</span>
+                  <span class="kcal-goal tabular">/ 1,230 kcal</span>
+                </div>
+                <label for="sheet-toggle-1" class="sheet-action-label">
+                  <span>접기</span>
+                  <svg aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                </label>
+              </div>
+              <p class="detail-range tabular">목표 범위 1,200~1,350 kcal</p>
+
+              <div class="smooth-gauge detail-gauge" role="progressbar" aria-label="오늘 칼로리 상세" aria-valuenow="990" aria-valuemin="0" aria-valuemax="1688" aria-valuetext="약 990 / 1,230 kcal">
+                <span class="smooth-gauge__zone" style="--zone-start: 71.1%; --zone-width: 8.9%;"></span>
+                <span class="smooth-gauge__fill" style="--fill: 58.7%;"></span>
                 <span class="smooth-gauge__marks" style="--zone-start: 71.1%; --zone-width: 8.9%;"></span>
               </div>
 
               <ul class="macro-strip">
                 <li class="macro-col">
                   <span class="macro-label">탄수화물</span>
-                  <span class="macro-num-row tabular">
-                    <span class="macro-current">0</span>
-                    <span class="macro-target">/154g</span>
-                  </span>
-                  <span class="macro-bar" aria-hidden="true"><span style="--fill: 0%;"></span></span>
+                  <span class="macro-num-row tabular"><span class="macro-current">146</span><span class="macro-target">/154g</span></span>
+                  <span class="macro-bar" aria-hidden="true"><span style="--fill: 95%;"></span></span>
                 </li>
                 <li class="macro-col">
                   <span class="macro-label">단백질</span>
-                  <span class="macro-num-row tabular">
-                    <span class="macro-current">0</span>
-                    <span class="macro-target">/62g</span>
-                  </span>
-                  <span class="macro-bar" aria-hidden="true"><span style="--fill: 0%;"></span></span>
+                  <span class="macro-num-row tabular"><span class="macro-current">39</span><span class="macro-target">/62g</span></span>
+                  <span class="macro-bar" aria-hidden="true"><span style="--fill: 63%;"></span></span>
                 </li>
                 <li class="macro-col">
                   <span class="macro-label">지방</span>
-                  <span class="macro-num-row tabular">
-                    <span class="macro-current">0</span>
-                    <span class="macro-target">/41g</span>
-                  </span>
-                  <span class="macro-bar" aria-hidden="true"><span style="--fill: 0%;"></span></span>
+                  <span class="macro-num-row tabular"><span class="macro-current">27</span><span class="macro-target">/41g</span></span>
+                  <span class="macro-bar" aria-hidden="true"><span style="--fill: 66%;"></span></span>
                 </li>
               </ul>
-            </div>
-          </section>
 
-          <!-- 캐릭터 무대 (190px) -->
-          <section class="character-stage" aria-label="캐릭터 영역">
-            <p class="stage-bubble">안녕! 오늘도 반가워</p>
-            <div class="stage-slot" aria-label="캐릭터 자리 (추후 확정)">
-              <span>캐릭터 자리</span>
-            </div>
-            <p class="stage-name">몽이 · 5일째 함께</p>
-          </section>
-
-          <!-- 통합 끼니 기록 글라스 프레임 (306px) -->
-          <section class="log-section" aria-label="식사 기록">
-            <div class="log-glass-frame glass-panel">
-              <div class="log-tabs-wrap">
-                <div class="log-tabs" role="tablist" aria-label="기록 종류">
-                  <button type="button" class="log-tab" role="tab" aria-selected="true">
-                    <svg aria-hidden="true"><use href="#i-tab-meal"/></svg>
-                    <span>식사</span>
-                  </button>
-                  <button type="button" class="log-tab" role="tab" aria-selected="false">
-                    <svg aria-hidden="true"><use href="#i-tab-water"/></svg>
-                    <span>물</span>
-                  </button>
-                  <button type="button" class="log-tab" role="tab" aria-selected="false">
-                    <svg aria-hidden="true"><use href="#i-tab-move"/></svg>
-                    <span>운동</span>
-                  </button>
-                </div>
+              <div class="log-tabs" role="tablist" aria-label="기록 종류">
+                <button type="button" class="log-tab" role="tab" aria-selected="true">
+                  <svg aria-hidden="true"><use href="#i-tab-meal"/></svg>
+                  <span>식사</span>
+                </button>
+                <button type="button" class="log-tab" role="tab" aria-selected="false">
+                  <svg aria-hidden="true"><use href="#i-tab-water"/></svg>
+                  <span>물</span>
+                </button>
+                <button type="button" class="log-tab" role="tab" aria-selected="false">
+                  <svg aria-hidden="true"><use href="#i-tab-move"/></svg>
+                  <span>운동</span>
+                </button>
               </div>
 
               <ul class="meal-list">
                 <li class="meal-row">
                   <span class="meal-icon" aria-hidden="true"><svg><use href="#i-breakfast"/></svg></span>
                   <div class="meal-body"><span class="meal-name">아침</span></div>
-                  <button type="button" class="plus-btn" aria-label="아침에 음식 담기">
-                    <svg aria-hidden="true"><use href="#i-plus"/></svg>
-                  </button>
+                  <button type="button" class="plus-btn" aria-label="아침에 음식 담기"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
                 </li>
                 <li class="meal-row">
-                  <span class="meal-icon meal-icon--active" aria-hidden="true"><svg><use href="#i-lunch"/></svg></span>
-                  <div class="meal-body"><span class="meal-name">점심</span></div>
-                  <button type="button" class="plus-btn plus-btn--accent" aria-label="점심에 음식 담기">
-                    <svg aria-hidden="true"><use href="#i-plus"/></svg>
+                  <span class="meal-icon" aria-hidden="true"><svg><use href="#i-lunch"/></svg></span>
+                  <button type="button" class="meal-body" aria-label="점심 기록 고치기, 제육덮밥 외 1개, 약 990kcal">
+                    <span class="meal-text">
+                      <span class="meal-title-row">
+                        <span class="meal-name">점심</span>
+                        <svg class="meal-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+                      </span>
+                      <span class="meal-summary">제육덮밥 외 1개</span>
+                    </span>
+                    <span class="meal-kcal tabular">약 990kcal</span>
                   </button>
+                  <button type="button" class="plus-btn" aria-label="점심에 음식 더 담기"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
                 </li>
                 <li class="meal-row">
-                  <span class="meal-icon" aria-hidden="true"><svg><use href="#i-dinner"/></svg></span>
+                  <span class="meal-icon meal-icon--active" aria-hidden="true"><svg><use href="#i-dinner"/></svg></span>
                   <div class="meal-body"><span class="meal-name">저녁</span></div>
-                  <button type="button" class="plus-btn" aria-label="저녁에 음식 담기">
-                    <svg aria-hidden="true"><use href="#i-plus"/></svg>
-                  </button>
+                  <button type="button" class="plus-btn plus-btn--accent" aria-label="저녁에 음식 담기"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
                 </li>
                 <li class="meal-row">
                   <span class="meal-icon" aria-hidden="true"><svg><use href="#i-snack"/></svg></span>
                   <div class="meal-body"><span class="meal-name">간식</span></div>
-                  <button type="button" class="plus-btn" aria-label="간식에 음식 담기">
-                    <svg aria-hidden="true"><use href="#i-plus"/></svg>
-                  </button>
+                  <button type="button" class="plus-btn" aria-label="간식에 음식 담기"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
                 </li>
               </ul>
             </div>
           </section>
 
-          <!-- 공식 iOS 떠 있는 Liquid Glass 하단 탭바 (94px) -->
+          <!-- 공식 iOS 떠 있는 순백 하단 탭바 (파랑 통일) -->
           <div class="bottom-nav-wrap">
             <nav class="bottom-nav" aria-label="주요 메뉴">
               <button type="button" class="nav-item" aria-current="page">
@@ -248,12 +293,14 @@
         </div>
       </figure>
 
-      <!-- 02. 점심 기록 후 (18:20) -->
+      <!-- 02. 확장 · 상세 시트 상태 -->
       <figure class="frame-item">
-        <figcaption class="frame-caption">02 · 점심 기록 후 <span>18:20 · 저녁 강조</span></figcaption>
+        <figcaption class="frame-caption">02 · 확장 (상세 시트) <span>위로 올려 전체 영양·끼니 보기</span></figcaption>
 
         <div class="phone">
-          <!-- 공식 iOS 상태바 (54px) -->
+          <input type="checkbox" id="sheet-toggle-2" class="sheet-toggle" checked aria-label="상세 시트 접기">
+
+          <!-- 공식 iOS 상태바 -->
           <div class="status-bar" aria-hidden="true">
             <span class="status-time tabular">18:20</span>
             <span class="dynamic-island"></span>
@@ -264,7 +311,7 @@
             </span>
           </div>
 
-          <!-- 헤더 (44px) -->
+          <!-- 헤더 -->
           <header class="home-header">
             <h2 class="home-date">12월 22일 화요일</h2>
             <button type="button" class="icon-btn-glass" aria-label="프로필">
@@ -272,22 +319,76 @@
             </button>
           </header>
 
-          <!-- 상단 통합 칼로리 · 영양성분 글라스 카드 (156px) -->
-          <section class="summary-section" aria-label="오늘 칼로리와 영양">
-            <div class="summary-card glass-panel">
-              <div class="summary-top">
+          <!-- 캐릭터 무대: 확장 시 작아지며 상단 공간에 머문다 -->
+          <section class="stage" aria-label="캐릭터 영역">
+            <p class="stage-bubble">같이 먹으니까 좋다!</p>
+            <div class="orb-wrap" role="img" aria-label="캐릭터가 들어갈 발광 오브 자리">
+              <span class="orb-aura" aria-hidden="true"></span>
+              <span class="orb-sphere">
+                <svg class="orb-sparkle" aria-hidden="true"><use href="#i-orb-sparkle"/></svg>
+              </span>
+            </div>
+            <p class="stage-name">몽이 · 6일째 함께</p>
+          </section>
+
+          <!-- 확장 가능한 하단 시트 -->
+          <section class="expand-sheet" aria-label="오늘 요약 및 기록">
+            <label for="sheet-toggle-2" class="sheet-handle-btn" title="아래로 내려 요약 보기">
+              <span class="sheet-handle-pill" aria-hidden="true"></span>
+              <span class="sr-only">시트 올리기 또는 내리기</span>
+            </label>
+
+            <!-- 요약 뷰 -->
+            <div class="sheet-summary">
+              <div class="sheet-top-row">
                 <div class="kcal-readout">
                   <span class="kcal-approx">약</span>
                   <span class="kcal-num tabular">990</span>
                   <span class="kcal-goal tabular">/ 1,230 kcal</span>
                 </div>
-                <button type="button" class="detail-link" aria-label="오늘 숫자 자세히 보기">
+                <label for="sheet-toggle-2" class="sheet-action-label">
                   <span>자세히</span>
-                  <svg aria-hidden="true"><use href="#i-chevron"/></svg>
-                </button>
+                  <svg aria-hidden="true"><use href="#i-chevron-up"/></svg>
+                </label>
               </div>
 
-              <div class="smooth-gauge" role="progressbar" aria-label="오늘 칼로리" aria-valuenow="990" aria-valuemin="0" aria-valuemax="1688" aria-valuetext="약 990 / 1,230 kcal">
+              <div class="smooth-gauge summary-gauge" role="progressbar" aria-label="오늘 칼로리" aria-valuenow="990" aria-valuemin="0" aria-valuemax="1688" aria-valuetext="약 990 / 1,230 kcal">
+                <span class="smooth-gauge__zone" style="--zone-start: 71.1%; --zone-width: 8.9%;"></span>
+                <span class="smooth-gauge__fill" style="--fill: 58.7%;"></span>
+                <span class="smooth-gauge__marks" style="--zone-start: 71.1%; --zone-width: 8.9%;"></span>
+              </div>
+
+              <p class="summary-macro-line tabular">탄 146g · 단 39g · 지 27g</p>
+
+              <div class="sheet-divider" aria-hidden="true"></div>
+
+              <div class="meal-row meal-row--quick">
+                <span class="meal-icon meal-icon--active" aria-hidden="true"><svg><use href="#i-dinner"/></svg></span>
+                <div class="meal-body">
+                  <span class="meal-name">저녁</span>
+                </div>
+                <button type="button" class="plus-btn plus-btn--accent" aria-label="저녁에 음식 담기">
+                  <svg aria-hidden="true"><use href="#i-plus"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- 확장: 상세 뷰 -->
+            <div class="sheet-detail">
+              <div class="sheet-top-row">
+                <div class="kcal-readout">
+                  <span class="kcal-approx">약</span>
+                  <span class="kcal-num tabular">990</span>
+                  <span class="kcal-goal tabular">/ 1,230 kcal</span>
+                </div>
+                <label for="sheet-toggle-2" class="sheet-action-label">
+                  <span>접기</span>
+                  <svg aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                </label>
+              </div>
+              <p class="detail-range tabular">목표 범위 1,200~1,350 kcal</p>
+
+              <div class="smooth-gauge detail-gauge" role="progressbar" aria-label="오늘 칼로리 상세" aria-valuenow="990" aria-valuemin="0" aria-valuemax="1688" aria-valuetext="약 990 / 1,230 kcal">
                 <span class="smooth-gauge__zone" style="--zone-start: 71.1%; --zone-width: 8.9%;"></span>
                 <span class="smooth-gauge__fill" style="--fill: 58.7%;"></span>
                 <span class="smooth-gauge__marks" style="--zone-start: 71.1%; --zone-width: 8.9%;"></span>
@@ -296,68 +397,41 @@
               <ul class="macro-strip">
                 <li class="macro-col">
                   <span class="macro-label">탄수화물</span>
-                  <span class="macro-num-row tabular">
-                    <span class="macro-current">146</span>
-                    <span class="macro-target">/154g</span>
-                  </span>
+                  <span class="macro-num-row tabular"><span class="macro-current">146</span><span class="macro-target">/154g</span></span>
                   <span class="macro-bar" aria-hidden="true"><span style="--fill: 95%;"></span></span>
                 </li>
                 <li class="macro-col">
                   <span class="macro-label">단백질</span>
-                  <span class="macro-num-row tabular">
-                    <span class="macro-current">39</span>
-                    <span class="macro-target">/62g</span>
-                  </span>
+                  <span class="macro-num-row tabular"><span class="macro-current">39</span><span class="macro-target">/62g</span></span>
                   <span class="macro-bar" aria-hidden="true"><span style="--fill: 63%;"></span></span>
                 </li>
                 <li class="macro-col">
                   <span class="macro-label">지방</span>
-                  <span class="macro-num-row tabular">
-                    <span class="macro-current">27</span>
-                    <span class="macro-target">/41g</span>
-                  </span>
+                  <span class="macro-num-row tabular"><span class="macro-current">27</span><span class="macro-target">/41g</span></span>
                   <span class="macro-bar" aria-hidden="true"><span style="--fill: 66%;"></span></span>
                 </li>
               </ul>
-            </div>
-          </section>
 
-          <!-- 캐릭터 무대 (190px) -->
-          <section class="character-stage" aria-label="캐릭터 영역">
-            <p class="stage-bubble">같이 먹으니까 좋다!</p>
-            <div class="stage-slot" aria-label="캐릭터 자리 (추후 확정)">
-              <span>캐릭터 자리</span>
-            </div>
-            <p class="stage-name">몽이 · 6일째 함께</p>
-          </section>
-
-          <!-- 통합 끼니 기록 글라스 프레임 (306px) -->
-          <section class="log-section" aria-label="식사 기록">
-            <div class="log-glass-frame glass-panel">
-              <div class="log-tabs-wrap">
-                <div class="log-tabs" role="tablist" aria-label="기록 종류">
-                  <button type="button" class="log-tab" role="tab" aria-selected="true">
-                    <svg aria-hidden="true"><use href="#i-tab-meal"/></svg>
-                    <span>식사</span>
-                  </button>
-                  <button type="button" class="log-tab" role="tab" aria-selected="false">
-                    <svg aria-hidden="true"><use href="#i-tab-water"/></svg>
-                    <span>물</span>
-                  </button>
-                  <button type="button" class="log-tab" role="tab" aria-selected="false">
-                    <svg aria-hidden="true"><use href="#i-tab-move"/></svg>
-                    <span>운동</span>
-                  </button>
-                </div>
+              <div class="log-tabs" role="tablist" aria-label="기록 종류">
+                <button type="button" class="log-tab" role="tab" aria-selected="true">
+                  <svg aria-hidden="true"><use href="#i-tab-meal"/></svg>
+                  <span>식사</span>
+                </button>
+                <button type="button" class="log-tab" role="tab" aria-selected="false">
+                  <svg aria-hidden="true"><use href="#i-tab-water"/></svg>
+                  <span>물</span>
+                </button>
+                <button type="button" class="log-tab" role="tab" aria-selected="false">
+                  <svg aria-hidden="true"><use href="#i-tab-move"/></svg>
+                  <span>운동</span>
+                </button>
               </div>
 
               <ul class="meal-list">
                 <li class="meal-row">
                   <span class="meal-icon" aria-hidden="true"><svg><use href="#i-breakfast"/></svg></span>
                   <div class="meal-body"><span class="meal-name">아침</span></div>
-                  <button type="button" class="plus-btn" aria-label="아침에 음식 담기">
-                    <svg aria-hidden="true"><use href="#i-plus"/></svg>
-                  </button>
+                  <button type="button" class="plus-btn" aria-label="아침에 음식 담기"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
                 </li>
                 <li class="meal-row">
                   <span class="meal-icon" aria-hidden="true"><svg><use href="#i-lunch"/></svg></span>
@@ -371,29 +445,23 @@
                     </span>
                     <span class="meal-kcal tabular">약 990kcal</span>
                   </button>
-                  <button type="button" class="plus-btn" aria-label="점심에 음식 더 담기">
-                    <svg aria-hidden="true"><use href="#i-plus"/></svg>
-                  </button>
+                  <button type="button" class="plus-btn" aria-label="점심에 음식 더 담기"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
                 </li>
                 <li class="meal-row">
                   <span class="meal-icon meal-icon--active" aria-hidden="true"><svg><use href="#i-dinner"/></svg></span>
                   <div class="meal-body"><span class="meal-name">저녁</span></div>
-                  <button type="button" class="plus-btn plus-btn--accent" aria-label="저녁에 음식 담기">
-                    <svg aria-hidden="true"><use href="#i-plus"/></svg>
-                  </button>
+                  <button type="button" class="plus-btn plus-btn--accent" aria-label="저녁에 음식 담기"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
                 </li>
                 <li class="meal-row">
                   <span class="meal-icon" aria-hidden="true"><svg><use href="#i-snack"/></svg></span>
                   <div class="meal-body"><span class="meal-name">간식</span></div>
-                  <button type="button" class="plus-btn" aria-label="간식에 음식 담기">
-                    <svg aria-hidden="true"><use href="#i-plus"/></svg>
-                  </button>
+                  <button type="button" class="plus-btn" aria-label="간식에 음식 담기"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
                 </li>
               </ul>
             </div>
           </section>
 
-          <!-- 공식 iOS 떠 있는 Liquid Glass 하단 탭바 (94px) -->
+          <!-- 공식 iOS 떠 있는 순백 하단 탭바 (파랑 통일) -->
           <div class="bottom-nav-wrap">
             <nav class="bottom-nav" aria-label="주요 메뉴">
               <button type="button" class="nav-item" aria-current="page">
