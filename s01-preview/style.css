@@ -200,10 +200,10 @@ svg {
 }
 
 /* ---------------------------------------------------------------
-   데스크톱 비교 래퍼
+   데스크톱 비교 래퍼 (3대 나란히: A-1 요약 · A-2 확장 · B 4칸 기본 노출)
    --------------------------------------------------------------- */
 .preview-page {
-  max-width: 960px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: 36px 24px 56px;
 }
@@ -241,7 +241,7 @@ svg {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 40px;
+  gap: 28px;
   align-items: flex-start;
 }
 
@@ -751,15 +751,43 @@ svg {
   margin: 12px 0 6px;
 }
 
-/* 확장 시트: 목표 범위 · 3열 오픈 탄단지 */
-.detail-range {
+/* 확장 시트: 목표 범위 + 오늘 숫자 입구(HM-02) · 3열 오픈 탄단지 */
+.detail-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
   margin-top: 2px;
+}
+
+.detail-range {
   font: var(--text-caption);
   color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.today-num-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: var(--tap);
+  padding: 0 4px 0 8px;
+  margin: -8px -4px -8px 0;
+  font: 600 13px/18px var(--font-ui);
+  color: var(--accent-solid);
+  white-space: nowrap;
+  flex: none;
+  border-radius: var(--r-sm);
+}
+
+.today-num-link svg {
+  width: 12px;
+  height: 12px;
 }
 
 .detail-gauge {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .macro-strip {
@@ -1054,7 +1082,73 @@ button.meal-body {
   pointer-events: none;
 }
 
-/* 모바일 브라우저에서 직접 열 때 */
+/* ---------------------------------------------------------------
+   B안 전용: 4칸 · 탭 바로 노출 (structure.md 기록 속도 유지)
+   --------------------------------------------------------------- */
+.stage--compact {
+  height: 210px;
+  padding-bottom: 0;
+  justify-content: center;
+}
+
+.stage--compact .stage-bubble {
+  height: 30px;
+  margin-bottom: 10px;
+  padding: 0 13px;
+}
+
+.stage--compact .orb-wrap {
+  width: 112px;
+  height: 112px;
+}
+
+.stage--compact .orb-aura {
+  inset: -14px;
+  filter: blur(14px);
+}
+
+.stage--compact .stage-name {
+  margin-top: 10px;
+}
+
+.fixed-sheet {
+  position: absolute;
+  left: var(--sheet-side);
+  right: var(--sheet-side);
+  bottom: var(--sheet-bottom);
+  height: 444px;
+  z-index: 10;
+  padding: 14px 18px 8px;
+  border-radius: var(--r-sheet);
+  background: var(--sheet-bg);
+  border: 1px solid var(--sheet-border);
+  box-shadow: var(--sheet-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  display: flex;
+  flex-direction: column;
+}
+
+.fixed-sheet .macro-strip {
+  margin-top: 10px;
+  padding: 9px 0;
+}
+
+.fixed-sheet .log-tabs {
+  margin-top: 8px;
+}
+
+.fixed-sheet .meal-list {
+  margin-top: 4px;
+}
+
+.fixed-sheet .meal-row {
+  flex: 1;
+  height: auto;
+  min-height: 56px;
+}
+
+/* 모바일 브라우저에서 직접 열 때 (390px 화면 안 보임 버그 수정) */
 @media (max-width: 439px) {
   .preview-page {
     padding: 0;
@@ -1065,10 +1159,17 @@ button.meal-body {
     display: none;
   }
   .frames {
+    flex-direction: column;
+    align-items: stretch;
     gap: 24px;
+  }
+  .frame-item {
+    width: 100%;
   }
   .phone {
     width: 100%;
+    max-width: var(--phone-w);
+    margin: 0 auto;
     border-radius: 0;
     box-shadow: none;
   }
