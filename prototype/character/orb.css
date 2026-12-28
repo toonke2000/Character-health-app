@@ -3,20 +3,21 @@
    먹은 양·칼로리·목표 달성에 따라 색이나 표정이 변하지 않는다. */
 
 :root {
-  /* 무광 면 4단계 (1 가장 어두운 중심 → 4 밝은 끝부분) */
-  --char-matte-1: #21195A;
-  --char-matte-2: #2D226E;
-  --char-matte-3: #3D2D86;
-  --char-matte-4: #50389C;
+  /* 무광 면 3단계 (1 가장 어두운 중심 → 3 가장자리 쪽) */
+  --char-matte-1: #2F1868;
+  --char-matte-2: #3A1D7A;
+  --char-matte-3: #4A268E;
   /* 가장자리·끝부분 발광 */
-  --char-rim-wide: rgba(132, 88, 255, 0.86);
-  --char-rim-near: rgba(238, 188, 255, 0.96);
-  --char-ember-core: #F6CCFF;
-  --char-ember-mid: #B878FF;
+  --char-rim-wide: rgba(138, 62, 255, 0.88);
+  --char-rim-near: rgba(222, 134, 255, 0.92);
+  --char-rim-under: rgba(222, 84, 255, 0.94);   /* 오른쪽 옆구리·아랫면에 두껍게 번지는 빛 */
+  --char-lit: rgba(255, 186, 250, 0.62);        /* 빛을 바로 받는 각진 밑면 */
+  --char-ember-core: #EFA6FF;
+  --char-ember-mid: #A852FF;
   /* 네온 선 표정 */
-  --char-neon-line: #FFFFFF;
-  --char-neon-near: #E3C8FF;
-  --char-neon-wide: #A874FF;
+  --char-neon-line: #FFF4FF;
+  --char-neon-near: #F3B4FF;
+  --char-neon-wide: #B45CFF;
   /* 몸 바깥으로 퍼지는 빛 */
   --char-aura-violet: rgba(146, 104, 255, 0.50);
   --char-aura-pink: rgba(222, 160, 255, 0.46);
@@ -123,12 +124,13 @@
 .char-facet-1 { fill: var(--char-matte-1); }
 .char-facet-2 { fill: var(--char-matte-2); }
 .char-facet-3 { fill: var(--char-matte-3); }
-.char-facet-4 { fill: var(--char-matte-4); }
+.char-lit { fill: var(--char-lit); }
 
 /* 발광 색 (모양은 character.js의 필터·그라데이션) */
 .char-ember-core { stop-color: var(--char-ember-core); }
 .char-ember-mid { stop-color: var(--char-ember-mid); }
 .char-rim-wide { flood-color: var(--char-rim-wide); }
+.char-rim-under { flood-color: var(--char-rim-under); }
 .char-rim-near { flood-color: var(--char-rim-near); }
 .char-neon-wide { flood-color: var(--char-neon-wide); }
 .char-neon-near { flood-color: var(--char-neon-near); }
@@ -136,7 +138,7 @@
 /* 손으로 그은 듯한 네온 선 표정. 작은 크기에서는 선을 굵게 해 또렷하게 유지한다 */
 .char-line {
   stroke: var(--char-neon-line);
-  stroke-width: 4.4;
+  stroke-width: 4;
   stroke-linecap: round;
   stroke-linejoin: round;
 }

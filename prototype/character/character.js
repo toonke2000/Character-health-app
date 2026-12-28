@@ -5,39 +5,29 @@
 (function () {
   'use strict';
 
-  /* 실루엣 꼭짓점: [가로, 세로, 모서리 둥글기]. 둥글기가 작을수록 뾰족하다. */
-  var HEAD = [
-    [36, 6, 3], [61, 25, 6], [81, 20, 7], [100, 25, 6], [126, 7, 3],
-    [129, 40, 6], [136, 62, 8], [123, 85, 8], [99, 96, 8], [63, 96, 8],
-    [38, 84, 8], [25, 61, 8], [33, 39, 6]
-  ];
-  /* 어깨 → 짧은 오른팔 → 허리 → 왼쪽으로 휘어 끝이 뾰족한 꼬리 → 짧은 왼팔 */
-  var BODY = [
-    [60, 80, 4], [102, 80, 4], [119, 97, 5], [142, 98, 5], [139, 112, 5],
-    [118, 120, 6], [115, 139, 9], [99, 158, 11], [71, 169, 12], [42, 166, 10],
-    [21, 146, 2], [44, 148, 8], [54, 140, 8], [49, 120, 6], [27, 119, 5],
-    [20, 107, 5], [44, 98, 5]
+  /* 실루엣 꼭짓점: [가로, 세로, 모서리 둥글기]. 둥글기가 작을수록 뾰족하다.
+     머리와 몸이 나뉘지 않은 한 덩어리: 귀 → 든 오른팔 → 옆구리 → 왼쪽으로 휜 꼬리 → 왼팔 */
+  var SHAPE = [
+    [43, 5, 1.5], [71, 32, 4], [87, 31, 4], [119, 8, 1.5], [127, 40, 6],
+    [128, 66, 6], [149, 55, 4], [156, 63, 4], [134, 98, 8], [134, 120, 9],
+    [121, 146, 10], [94, 166, 8], [62, 171, 9], [9, 152, 1.5], [36, 137, 9],
+    [40, 118, 9], [36, 105, 8], [5, 82, 4], [9, 72, 4], [34, 71, 7],
+    [32, 58, 7], [35, 38, 6]
   ];
 
-  /* 로폴리 면: [밝기 단계 1(어두움)~4(밝음), 꼭짓점들]. 실루엣 밖은 잘려 나간다. */
-  var HEAD_FACETS = [
-    [4, '37,3 63,25 50,36'], [3, '37,3 50,36 32,42'],
-    [3, '126,4 99,25 113,36'], [4, '126,4 113,36 130,42'],
-    [3, '63,25 81,20 80,42 50,36'], [2, '81,20 99,25 113,36 80,42'],
-    [2, '32,42 50,36 48,62 26,61'], [1, '50,36 80,42 48,62'],
-    [1, '80,42 113,36 114,61'], [2, '113,36 130,42 135,62 114,61'],
-    [1, '80,42 114,61 82,77 48,62'],
-    [3, '26,61 48,62 40,86'], [2, '48,62 82,77 64,97 40,86'],
-    [1, '82,77 98,97 64,97'], [2, '114,61 122,86 98,97 82,77'],
-    [3, '114,61 135,62 122,86']
+  /* 로폴리 면: [종류, 꼭짓점들]. 실루엣 밖은 잘려 나간다.
+     1~3은 무광 면(어두움 → 밝음), LIT_PLANES는 아래에서 빛을 받는 면 */
+  var PLANES = [
+    [3, '43,3 71,32 34,44'], [2, '43,3 71,32 56,40'],
+    [3, '119,6 87,31 128,44'], [2, '119,6 87,31 104,40'],
+    [1, '56,40 104,40 118,70 82,104 44,70'],
+    [3, '30,44 56,40 44,70 30,76'], [2, '130,44 104,40 118,70 130,74'],
+    [2, '44,70 82,104 46,122 34,100'], [1, '118,70 134,98 112,128 82,104'],
+    [2, '82,104 112,128 78,150 46,122'], [3, '46,122 78,150 60,160 6,152 36,136']
   ];
-  var BODY_FACETS = [
-    [1, '60,78 102,78 82,108'], [2, '60,78 82,108 47,96'], [2, '102,78 115,95 82,108'],
-    [3, '47,96 54,119 18,106'], [4, '18,106 54,119 26,120'], [1, '47,96 82,108 54,119'],
-    [3, '115,95 144,96 114,119'], [4, '144,96 139,112 114,119'], [1, '115,95 114,119 82,108'],
-    [2, '54,119 82,108 86,136 58,142'], [1, '82,108 114,119 112,139 86,136'],
-    [3, '112,139 96,159 86,136'], [2, '86,136 96,159 70,170 58,142'],
-    [3, '58,142 70,170 41,167 45,149'], [4, '45,149 41,167 18,145']
+  var LIT_PLANES = [
+    '136,96 137,121 123,149 95,170 62,176 6,153 60,161 90,155 113,137 126,118',
+    '158,62 133,101 130,92', '3,82 36,109 38,99'
   ];
 
   /* 꼭짓점마다 살짝만 둥글린 다각형 경로를 만든다 (각은 남고 날카로움만 빠진다) */
@@ -57,38 +47,26 @@
     }).join('') + 'Z';
   }
 
-  function facets(list) {
-    return list.map(function (facet) {
-      return '<polygon class="char-facet-' + facet[0] + '" points="' + facet[1] + '"/>';
-    }).join('');
-  }
-
-  var HEAD_PATH = softPolygon(HEAD);
-  var BODY_PATH = softPolygon(BODY);
+  var SHAPE_PATH = softPolygon(SHAPE);
+  var PLANES_SVG = PLANES.map(function (plane) {
+    return '<polygon class="char-facet-' + plane[0] + '" points="' + plane[1] + '"/>';
+  }).join('');
+  var LIT_SVG = LIT_PLANES.map(function (points) {
+    return '<polygon class="char-lit" points="' + points + '"/>';
+  }).join('');
 
   function createCharacterSvg(uid) {
     var p = String(uid || 'char').replace(/[^a-zA-Z0-9_-]/g, '');
 
-    /* 귀 끝·팔 끝·꼬리에 안쪽에서 배어 나오는 빛 */
+    /* 귀 끝·팔 끝·꼬리 끝에 안쪽에서 배어 나오는 빛 */
     var ember = function (cx, cy, r) {
       return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="url(#' + p + '-ember)"/>';
-    };
-    /* 몸 한 덩어리: 무광 면 → 끝부분 빛 → 가장자리 발광(필터) */
-    var part = function (name, facetList, embers) {
-      return '<g filter="url(#' + p + '-fresnel)">' +
-        '<g clip-path="url(#' + p + '-' + name + '-clip)">' +
-          '<rect class="char-facet-2" width="160" height="176"/>' +
-          '<g filter="url(#' + p + '-soften)">' + facets(facetList) + '</g>' +
-          embers +
-        '</g>' +
-      '</g>';
     };
 
     return (
       '<svg class="char-svg" viewBox="0 0 160 176" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
         '<defs>' +
-          '<clipPath id="' + p + '-head-clip"><path d="' + HEAD_PATH + '"/></clipPath>' +
-          '<clipPath id="' + p + '-body-clip"><path d="' + BODY_PATH + '"/></clipPath>' +
+          '<clipPath id="' + p + '-clip"><path d="' + SHAPE_PATH + '"/></clipPath>' +
 
           '<radialGradient id="' + p + '-ember">' +
             '<stop class="char-ember-core" offset="0%" stop-opacity="0.95"/>' +
@@ -96,25 +74,33 @@
             '<stop class="char-ember-mid" offset="100%" stop-opacity="0"/>' +
           '</radialGradient>' +
 
-          /* 면 사이 경계를 아주 조금 흐려 유리 조각이 아닌 찰흙처럼 보이게 한다 */
-          '<filter id="' + p + '-soften" filterUnits="userSpaceOnUse" x="0" y="0" width="160" height="176">' +
-            '<feGaussianBlur stdDeviation="0.6"/>' +
+          /* 면 사이 경계를 흐려 유리 조각이 아닌 무광 덩어리처럼 보이게 한다 */
+          '<filter id="' + p + '-soften" filterUnits="userSpaceOnUse" x="-10" y="-10" width="180" height="196">' +
+            '<feGaussianBlur stdDeviation="2.4"/>' +
+          '</filter>' +
+          '<filter id="' + p + '-soften-lit" filterUnits="userSpaceOnUse" x="-10" y="-10" width="180" height="196">' +
+            '<feGaussianBlur stdDeviation="2"/>' +
           '</filter>' +
 
           /* 프레넬 발광: 실루엣 바깥을 흐려 안쪽으로 번지게 한 뒤 실루엣 모양으로 자른다.
-             넓은 보라빛 + 좁은 핑크라벤더 두 겹이라 테두리 선 없이 가장자리만 환해진다. */
+             under는 바깥을 왼쪽 위로 밀어 넣어, 오른쪽 옆구리와 아랫면의 빛만 두껍게 만든다. */
           '<filter id="' + p + '-fresnel" filterUnits="userSpaceOnUse" x="-20" y="-20" width="200" height="216" color-interpolation-filters="sRGB">' +
             '<feComponentTransfer in="SourceAlpha" result="outside"><feFuncA type="linear" slope="-1" intercept="1"/></feComponentTransfer>' +
-            '<feGaussianBlur in="outside" stdDeviation="8" result="wideBlur"/>' +
+            '<feGaussianBlur in="outside" stdDeviation="7" result="wideBlur"/>' +
             '<feComponentTransfer in="wideBlur" result="wideMask"><feFuncA type="linear" slope="1.5"/></feComponentTransfer>' +
             '<feFlood class="char-rim-wide"/>' +
             '<feComposite operator="in" in2="wideMask" result="wideGlow"/>' +
-            '<feGaussianBlur in="outside" stdDeviation="3.8" result="nearBlur"/>' +
-            '<feComponentTransfer in="nearBlur" result="nearMask"><feFuncA type="gamma" amplitude="2.6" exponent="1.7"/></feComponentTransfer>' +
+            '<feOffset in="outside" dx="-6" dy="-10" result="shifted"/>' +
+            '<feGaussianBlur in="shifted" stdDeviation="7" result="underBlur"/>' +
+            '<feComponentTransfer in="underBlur" result="underMask"><feFuncA type="gamma" amplitude="1.15" exponent="1.25"/></feComponentTransfer>' +
+            '<feFlood class="char-rim-under"/>' +
+            '<feComposite operator="in" in2="underMask" result="underGlow"/>' +
+            '<feGaussianBlur in="outside" stdDeviation="2.4" result="nearBlur"/>' +
+            '<feComponentTransfer in="nearBlur" result="nearMask"><feFuncA type="gamma" amplitude="2.2" exponent="1.8"/></feComponentTransfer>' +
             '<feFlood class="char-rim-near"/>' +
             '<feComposite operator="in" in2="nearMask" result="nearGlow"/>' +
             '<feMerge result="lit">' +
-              '<feMergeNode in="SourceGraphic"/><feMergeNode in="wideGlow"/><feMergeNode in="nearGlow"/>' +
+              '<feMergeNode in="SourceGraphic"/><feMergeNode in="wideGlow"/><feMergeNode in="underGlow"/><feMergeNode in="nearGlow"/>' +
             '</feMerge>' +
             '<feComposite operator="in" in="lit" in2="SourceAlpha"/>' +
           '</filter>' +
@@ -133,17 +119,22 @@
           '</filter>' +
         '</defs>' +
 
-        '<g transform="rotate(5 80 88)">' +
-          part('body', BODY_FACETS, ember(20, 110, 20) + ember(143, 101, 20) + ember(22, 148, 26) + ember(66, 178, 34)) +
-          '<g transform="rotate(-9 80 88)">' +
-            part('head', HEAD_FACETS, ember(37, 4, 25) + ember(126, 5, 25)) +
-            '<g filter="url(#' + p + '-neon)">' +
-              '<g class="char-eyes">' +
-                '<path class="char-line" d="M45.5 62.6Q54 59.4 64 59.8"/>' +
-                '<path class="char-line" d="M97.5 59.6Q107 59.2 116 62.8"/>' +
-              '</g>' +
-              '<path class="char-line" d="M70.5 70.5Q71 77.5 76 77.3Q80.2 77 80.6 71.5Q81.2 77 85.6 77.2Q90.4 77.2 90.7 70.2"/>' +
+        '<g transform="rotate(-4 80 88)">' +
+          '<g filter="url(#' + p + '-fresnel)">' +
+            '<g clip-path="url(#' + p + '-clip)">' +
+              '<rect class="char-facet-2" width="160" height="176"/>' +
+              '<g filter="url(#' + p + '-soften)">' + PLANES_SVG + '</g>' +
+              ember(43, 3, 20) + ember(119, 6, 20) + ember(6, 82, 20) + ember(155, 62, 20) + ember(10, 152, 24) +
             '</g>' +
+          '</g>' +
+          /* 아래에서 빛을 받는 면은 발광보다 위에 얹어 각진 밑면이 보이게 한다 */
+          '<g clip-path="url(#' + p + '-clip)"><g filter="url(#' + p + '-soften-lit)">' + LIT_SVG + '</g></g>' +
+          '<g filter="url(#' + p + '-neon)">' +
+            '<g class="char-eyes">' +
+              '<path class="char-line" d="M42 60.5Q54 56.6 69 56.4"/>' +
+              '<path class="char-line" d="M95 56.2Q108 56 120 60"/>' +
+            '</g>' +
+            '<path class="char-line" d="M55 73.5Q56.5 83.5 67 84Q77 84.2 82 75.2Q87.5 84.2 97 83.8Q107 83 108.5 73"/>' +
           '</g>' +
         '</g>' +
       '</svg>'
