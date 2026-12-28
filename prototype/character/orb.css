@@ -1,13 +1,28 @@
-/* 임시 캐릭터 자리 — 오로라 정령 (발광 바이올렛 · 스카이 · 민트)
+/* 임시 캐릭터 자리 — 무광 네온 유령 고양이 (짙은 무광 바이올렛 + 가장자리 네온 발광)
    최종 캐릭터가 확정되면 이 폴더(character/)만 교체한다.
    먹은 양·칼로리·목표 달성에 따라 색이나 표정이 변하지 않는다. */
 
 :root {
-  --char-aura-lavender: rgba(154, 123, 255, 0.56);
-  --char-aura-sky: rgba(92, 180, 255, 0.50);
-  --char-aura-mint: rgba(122, 240, 206, 0.44);
-  --char-shadow-indigo: rgba(84, 94, 224, 0.28);
-  --char-shadow-sky: rgba(76, 174, 255, 0.22);
+  /* 무광 면 4단계 (1 가장 어두운 중심 → 4 밝은 끝부분) */
+  --char-matte-1: #21195A;
+  --char-matte-2: #2D226E;
+  --char-matte-3: #3D2D86;
+  --char-matte-4: #50389C;
+  /* 가장자리·끝부분 발광 */
+  --char-rim-wide: rgba(132, 88, 255, 0.86);
+  --char-rim-near: rgba(238, 188, 255, 0.96);
+  --char-ember-core: #F6CCFF;
+  --char-ember-mid: #B878FF;
+  /* 네온 선 표정 */
+  --char-neon-line: #FFFFFF;
+  --char-neon-near: #E3C8FF;
+  --char-neon-wide: #A874FF;
+  /* 몸 바깥으로 퍼지는 빛 */
+  --char-aura-violet: rgba(146, 104, 255, 0.50);
+  --char-aura-pink: rgba(222, 160, 255, 0.46);
+  --char-aura-sky: rgba(120, 150, 255, 0.38);
+  --char-bloom-near: rgba(160, 104, 255, 0.60);
+  --char-bloom-wide: rgba(128, 96, 246, 0.36);
   --size-orb-lg: 152px;
   --size-orb-md: 130px;
   --size-orb-sm: 84px;
@@ -48,9 +63,9 @@
   inset: -16px;
   border-radius: var(--radius-full);
   background:
-    radial-gradient(circle at 30% 26%, var(--char-aura-lavender) 0%, transparent 56%),
-    radial-gradient(circle at 72% 42%, var(--char-aura-sky) 0%, transparent 56%),
-    radial-gradient(circle at 52% 78%, var(--char-aura-mint) 0%, transparent 58%);
+    radial-gradient(circle at 34% 30%, var(--char-aura-violet) 0%, transparent 56%),
+    radial-gradient(circle at 72% 40%, var(--char-aura-pink) 0%, transparent 54%),
+    radial-gradient(circle at 48% 78%, var(--char-aura-sky) 0%, transparent 58%);
   filter: blur(20px);
   animation: orb-breathe 4.2s ease-in-out infinite;
   pointer-events: none;
@@ -96,13 +111,39 @@
   height: 100%;
   overflow: visible;
   filter:
-    drop-shadow(0 12px 24px var(--char-shadow-indigo))
-    drop-shadow(0 4px 10px var(--char-shadow-sky));
+    drop-shadow(0 0 4px var(--char-bloom-near))
+    drop-shadow(0 4px 16px var(--char-bloom-wide));
 }
 
 .orb-wrap--mini .char-svg {
-  filter: drop-shadow(0 4px 8px var(--char-shadow-indigo));
+  filter: drop-shadow(0 0 3px var(--char-bloom-near));
 }
+
+/* 무광 로폴리 면 */
+.char-facet-1 { fill: var(--char-matte-1); }
+.char-facet-2 { fill: var(--char-matte-2); }
+.char-facet-3 { fill: var(--char-matte-3); }
+.char-facet-4 { fill: var(--char-matte-4); }
+
+/* 발광 색 (모양은 character.js의 필터·그라데이션) */
+.char-ember-core { stop-color: var(--char-ember-core); }
+.char-ember-mid { stop-color: var(--char-ember-mid); }
+.char-rim-wide { flood-color: var(--char-rim-wide); }
+.char-rim-near { flood-color: var(--char-rim-near); }
+.char-neon-wide { flood-color: var(--char-neon-wide); }
+.char-neon-near { flood-color: var(--char-neon-near); }
+
+/* 손으로 그은 듯한 네온 선 표정. 작은 크기에서는 선을 굵게 해 또렷하게 유지한다 */
+.char-line {
+  stroke: var(--char-neon-line);
+  stroke-width: 4.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.orb-wrap--sm .char-line { stroke-width: 5; }
+.orb-wrap--xs .char-line { stroke-width: 5.6; }
+.orb-wrap--mini .char-line { stroke-width: 6.4; }
 
 .char-eyes {
   transform-box: fill-box;
@@ -114,13 +155,13 @@
   animation: none;
 }
 
-/* eating/drinking/walking 중 상태 표기용 은은한 유리 링 */
+/* eating/drinking/walking 중 상태 표기용 흐린 라벤더 빛 테 (유리 방울처럼 보이지 않게 안을 비운다) */
 .orb-action-ring {
   position: absolute;
   inset: -7px;
   border-radius: var(--radius-full);
-  border: 1.5px solid rgba(255, 255, 255, 0.72);
-  box-shadow: 0 0 0 4px rgba(110, 209, 240, 0.20);
+  border: 3px solid var(--char-aura-violet);
+  filter: blur(4px);
   pointer-events: none;
 }
 
@@ -237,8 +278,8 @@
 }
 
 @keyframes char-blink {
-  0%, 91%, 100% { transform: scaleY(1); }
-  95.5% { transform: scaleY(0.12); }
+  0%, 91%, 100% { transform: scaleY(1); opacity: 1; }
+  95.5% { transform: scaleY(0.12); opacity: 0.55; }
 }
 
 @media (prefers-reduced-motion: reduce) {

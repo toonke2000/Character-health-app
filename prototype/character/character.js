@@ -1,170 +1,149 @@
-/* 임시 캐릭터 — 오로라 정령 (수호 첨부 레퍼런스 기반 SVG)
+/* 임시 캐릭터 — 무광 네온 유령 고양이 (소프트 로폴리 SVG)
    최종 캐릭터가 확정되면 이 폴더(character/)만 교체한다.
-   먹은 양·칼로리·목표 달성에 따라 색이나 표정이 변하지 않는다. */
+   먹은 양·칼로리·목표 달성에 따라 색이나 표정이 변하지 않는다.
+   모양은 아래 꼭짓점 숫자, 색은 orb.css의 --char-* 변수만 바꾸면 된다. */
 (function () {
   'use strict';
 
+  /* 실루엣 꼭짓점: [가로, 세로, 모서리 둥글기]. 둥글기가 작을수록 뾰족하다. */
+  var HEAD = [
+    [36, 6, 3], [61, 25, 6], [81, 20, 7], [100, 25, 6], [126, 7, 3],
+    [129, 40, 6], [136, 62, 8], [123, 85, 8], [99, 96, 8], [63, 96, 8],
+    [38, 84, 8], [25, 61, 8], [33, 39, 6]
+  ];
+  /* 어깨 → 짧은 오른팔 → 허리 → 왼쪽으로 휘어 끝이 뾰족한 꼬리 → 짧은 왼팔 */
+  var BODY = [
+    [60, 80, 4], [102, 80, 4], [119, 97, 5], [142, 98, 5], [139, 112, 5],
+    [118, 120, 6], [115, 139, 9], [99, 158, 11], [71, 169, 12], [42, 166, 10],
+    [21, 146, 2], [44, 148, 8], [54, 140, 8], [49, 120, 6], [27, 119, 5],
+    [20, 107, 5], [44, 98, 5]
+  ];
+
+  /* 로폴리 면: [밝기 단계 1(어두움)~4(밝음), 꼭짓점들]. 실루엣 밖은 잘려 나간다. */
+  var HEAD_FACETS = [
+    [4, '37,3 63,25 50,36'], [3, '37,3 50,36 32,42'],
+    [3, '126,4 99,25 113,36'], [4, '126,4 113,36 130,42'],
+    [3, '63,25 81,20 80,42 50,36'], [2, '81,20 99,25 113,36 80,42'],
+    [2, '32,42 50,36 48,62 26,61'], [1, '50,36 80,42 48,62'],
+    [1, '80,42 113,36 114,61'], [2, '113,36 130,42 135,62 114,61'],
+    [1, '80,42 114,61 82,77 48,62'],
+    [3, '26,61 48,62 40,86'], [2, '48,62 82,77 64,97 40,86'],
+    [1, '82,77 98,97 64,97'], [2, '114,61 122,86 98,97 82,77'],
+    [3, '114,61 135,62 122,86']
+  ];
+  var BODY_FACETS = [
+    [1, '60,78 102,78 82,108'], [2, '60,78 82,108 47,96'], [2, '102,78 115,95 82,108'],
+    [3, '47,96 54,119 18,106'], [4, '18,106 54,119 26,120'], [1, '47,96 82,108 54,119'],
+    [3, '115,95 144,96 114,119'], [4, '144,96 139,112 114,119'], [1, '115,95 114,119 82,108'],
+    [2, '54,119 82,108 86,136 58,142'], [1, '82,108 114,119 112,139 86,136'],
+    [3, '112,139 96,159 86,136'], [2, '86,136 96,159 70,170 58,142'],
+    [3, '58,142 70,170 41,167 45,149'], [4, '45,149 41,167 18,145']
+  ];
+
+  /* 꼭짓점마다 살짝만 둥글린 다각형 경로를 만든다 (각은 남고 날카로움만 빠진다) */
+  function softPolygon(points) {
+    var n = points.length;
+    var toward = function (from, to, distance) {
+      var dx = to[0] - from[0];
+      var dy = to[1] - from[1];
+      var t = Math.min(distance / Math.sqrt(dx * dx + dy * dy), 0.5);
+      return (from[0] + dx * t).toFixed(1) + ' ' + (from[1] + dy * t).toFixed(1);
+    };
+    return points.map(function (pt, i) {
+      var prev = points[(i + n - 1) % n];
+      var next = points[(i + 1) % n];
+      return (i === 0 ? 'M' : 'L') + toward(pt, prev, pt[2]) +
+        'Q' + pt[0] + ' ' + pt[1] + ' ' + toward(pt, next, pt[2]);
+    }).join('') + 'Z';
+  }
+
+  function facets(list) {
+    return list.map(function (facet) {
+      return '<polygon class="char-facet-' + facet[0] + '" points="' + facet[1] + '"/>';
+    }).join('');
+  }
+
+  var HEAD_PATH = softPolygon(HEAD);
+  var BODY_PATH = softPolygon(BODY);
+
   function createCharacterSvg(uid) {
     var p = String(uid || 'char').replace(/[^a-zA-Z0-9_-]/g, '');
+
+    /* 귀 끝·팔 끝·꼬리에 안쪽에서 배어 나오는 빛 */
+    var ember = function (cx, cy, r) {
+      return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="url(#' + p + '-ember)"/>';
+    };
+    /* 몸 한 덩어리: 무광 면 → 끝부분 빛 → 가장자리 발광(필터) */
+    var part = function (name, facetList, embers) {
+      return '<g filter="url(#' + p + '-fresnel)">' +
+        '<g clip-path="url(#' + p + '-' + name + '-clip)">' +
+          '<rect class="char-facet-2" width="160" height="176"/>' +
+          '<g filter="url(#' + p + '-soften)">' + facets(facetList) + '</g>' +
+          embers +
+        '</g>' +
+      '</g>';
+    };
+
     return (
       '<svg class="char-svg" viewBox="0 0 160 176" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
         '<defs>' +
-          /* 하단 몸통이 하늘 위로 부드럽게 스며드는 세로 알파 마스크 (직선 끝단 제거) */
-          '<linearGradient id="' + p + '-fade-grad" x1="0" y1="0" x2="0" y2="168" gradientUnits="userSpaceOnUse">' +
-            '<stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>' +
-            '<stop offset="68%" stop-color="#FFFFFF" stop-opacity="1"/>' +
-            '<stop offset="82%" stop-color="#FFFFFF" stop-opacity="0.58"/>' +
-            '<stop offset="93%" stop-color="#FFFFFF" stop-opacity="0.16"/>' +
-            '<stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>' +
-          '</linearGradient>' +
-          '<mask id="' + p + '-body-mask">' +
-            '<rect x="0" y="0" width="160" height="176" fill="url(#' + p + '-fade-grad)"/>' +
-          '</mask>' +
+          '<clipPath id="' + p + '-head-clip"><path d="' + HEAD_PATH + '"/></clipPath>' +
+          '<clipPath id="' + p + '-body-clip"><path d="' + BODY_PATH + '"/></clipPath>' +
 
-          /* 머리 오로라 그라데이션 (바이올렛 크라운 · 스카이 블루 볼 · 딥 페리윙클 코어 · 민트 턱광) */
-          '<radialGradient id="' + p + '-head-base" cx="56%" cy="56%" r="58%">' +
-            '<stop offset="0%" stop-color="#6B7FF5"/>' +
-            '<stop offset="48%" stop-color="#5E75EC"/>' +
-            '<stop offset="100%" stop-color="#6351E6"/>' +
-          '</radialGradient>' +
-          '<radialGradient id="' + p + '-head-crown" cx="28%" cy="18%" r="62%">' +
-            '<stop offset="0%" stop-color="#9A7BFF" stop-opacity="0.96"/>' +
-            '<stop offset="44%" stop-color="#7D62F4" stop-opacity="0.82"/>' +
-            '<stop offset="100%" stop-color="#7D62F4" stop-opacity="0"/>' +
-          '</radialGradient>' +
-          '<radialGradient id="' + p + '-head-sky" cx="78%" cy="38%" r="56%">' +
-            '<stop offset="0%" stop-color="#7BD3FF" stop-opacity="0.96"/>' +
-            '<stop offset="48%" stop-color="#4FA9FF" stop-opacity="0.68"/>' +
-            '<stop offset="100%" stop-color="#4FA9FF" stop-opacity="0"/>' +
-          '</radialGradient>' +
-          '<radialGradient id="' + p + '-head-mint" cx="26%" cy="84%" r="54%">' +
-            '<stop offset="0%" stop-color="#CFF9BA" stop-opacity="0.86"/>' +
-            '<stop offset="36%" stop-color="#7AF0CE" stop-opacity="0.72"/>' +
-            '<stop offset="100%" stop-color="#7AF0CE" stop-opacity="0"/>' +
-          '</radialGradient>' +
-          '<radialGradient id="' + p + '-head-depth" cx="44%" cy="62%" r="40%">' +
-            '<stop offset="0%" stop-color="#4D54D8" stop-opacity="0.46"/>' +
-            '<stop offset="100%" stop-color="#4D54D8" stop-opacity="0"/>' +
+          '<radialGradient id="' + p + '-ember">' +
+            '<stop class="char-ember-core" offset="0%" stop-opacity="0.95"/>' +
+            '<stop class="char-ember-mid" offset="45%" stop-opacity="0.55"/>' +
+            '<stop class="char-ember-mid" offset="100%" stop-opacity="0"/>' +
           '</radialGradient>' +
 
-          /* 몸통 오로라 그라데이션 (어깨 민트-시안 · 가슴 아이스 글로우 · 하단 인디고) */
-          '<linearGradient id="' + p + '-torso-base" x1="18%" y1="0%" x2="82%" y2="100%">' +
-            '<stop offset="0%" stop-color="#7484FA"/>' +
-            '<stop offset="42%" stop-color="#69A7FA"/>' +
-            '<stop offset="76%" stop-color="#6C6EF2"/>' +
-            '<stop offset="100%" stop-color="#4E4AD0"/>' +
-          '</linearGradient>' +
-          '<radialGradient id="' + p + '-torso-mint" cx="72%" cy="22%" r="64%">' +
-            '<stop offset="0%" stop-color="#8DF4D2" stop-opacity="0.95"/>' +
-            '<stop offset="46%" stop-color="#66CCF8" stop-opacity="0.62"/>' +
-            '<stop offset="100%" stop-color="#66CCF8" stop-opacity="0"/>' +
-          '</radialGradient>' +
-          '<radialGradient id="' + p + '-torso-violet" cx="18%" cy="46%" r="58%">' +
-            '<stop offset="0%" stop-color="#9A88FF" stop-opacity="0.82"/>' +
-            '<stop offset="56%" stop-color="#7265F0" stop-opacity="0.42"/>' +
-            '<stop offset="100%" stop-color="#7265F0" stop-opacity="0"/>' +
-          '</radialGradient>' +
-          '<radialGradient id="' + p + '-chest-glow-l" cx="50%" cy="50%" r="50%">' +
-            '<stop offset="0%" stop-color="#E7FFFC" stop-opacity="0.86"/>' +
-            '<stop offset="48%" stop-color="#9AF1FA" stop-opacity="0.44"/>' +
-            '<stop offset="100%" stop-color="#9AF1FA" stop-opacity="0"/>' +
-          '</radialGradient>' +
-          '<radialGradient id="' + p + '-chest-glow-r" cx="50%" cy="50%" r="50%">' +
-            '<stop offset="0%" stop-color="#EFFEFF" stop-opacity="0.82"/>' +
-            '<stop offset="48%" stop-color="#A8F0F8" stop-opacity="0.42"/>' +
-            '<stop offset="100%" stop-color="#A8F0F8" stop-opacity="0"/>' +
-          '</radialGradient>' +
-          '<linearGradient id="' + p + '-neck-shadow" x1="0" y1="0" x2="0" y2="1">' +
-            '<stop offset="0%" stop-color="#4347BE" stop-opacity="0.42"/>' +
-            '<stop offset="100%" stop-color="#4347BE" stop-opacity="0"/>' +
-          '</linearGradient>' +
-
-          /* 클리핑 실루엣 */
-          '<clipPath id="' + p + '-head-clip">' +
-            '<ellipse cx="83" cy="54" rx="40" ry="38.5"/>' +
-          '</clipPath>' +
-          /* 부드러운 몸통 실루엣 — 아래로 넓어지며 바닥으로 흐려짐 */
-          '<clipPath id="' + p + '-torso-clip">' +
-            '<path d="M56 97 C64 89 92 89 102 99 C114 111 122 138 128 168 L41 168 C43 137 46 109 56 97 Z"/>' +
-          '</clipPath>' +
-
-          /* 미세 벨벳 질감 (부드러운 프로스티드 그레인) */
-          '<filter id="' + p + '-velvet" x="0%" y="0%" width="100%" height="100%">' +
-            '<feTurbulence type="fractalNoise" baseFrequency="0.92" numOctaves="2" seed="7" result="noise"/>' +
-            '<feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.36 0" in="noise" result="softNoise"/>' +
-            '<feComposite operator="in" in="softNoise" in2="SourceGraphic"/>' +
+          /* 면 사이 경계를 아주 조금 흐려 유리 조각이 아닌 찰흙처럼 보이게 한다 */
+          '<filter id="' + p + '-soften" filterUnits="userSpaceOnUse" x="0" y="0" width="160" height="176">' +
+            '<feGaussianBlur stdDeviation="0.6"/>' +
           '</filter>' +
 
-          /* 레퍼런스 5번의 미세 반짝임 도트(스티플) 패턴 — 비정형 배치로 자연스러운 3D 질감 */
-          '<pattern id="' + p + '-stipple" width="9" height="9" patternUnits="userSpaceOnUse">' +
-            '<circle cx="1.4" cy="1.8" r="0.52" fill="#FFFFFF" fill-opacity="0.55"/>' +
-            '<circle cx="5.2" cy="1.1" r="0.38" fill="#E6F7FF" fill-opacity="0.45"/>' +
-            '<circle cx="7.9" cy="3.6" r="0.48" fill="#FFFFFF" fill-opacity="0.50"/>' +
-            '<circle cx="3.3" cy="5.4" r="0.44" fill="#E6F7FF" fill-opacity="0.52"/>' +
-            '<circle cx="6.8" cy="7.2" r="0.38" fill="#FFFFFF" fill-opacity="0.42"/>' +
-            '<circle cx="1.1" cy="7.8" r="0.36" fill="#E6F7FF" fill-opacity="0.40"/>' +
-          '</pattern>' +
-          '<radialGradient id="' + p + '-stipple-fade" cx="76%" cy="38%" r="44%">' +
-            '<stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92"/>' +
-            '<stop offset="58%" stop-color="#FFFFFF" stop-opacity="0.42"/>' +
-            '<stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>' +
-          '</radialGradient>' +
-          '<mask id="' + p + '-stipple-mask">' +
-            '<rect x="40" y="12" width="90" height="84" fill="url(#' + p + '-stipple-fade)"/>' +
-          '</mask>' +
+          /* 프레넬 발광: 실루엣 바깥을 흐려 안쪽으로 번지게 한 뒤 실루엣 모양으로 자른다.
+             넓은 보라빛 + 좁은 핑크라벤더 두 겹이라 테두리 선 없이 가장자리만 환해진다. */
+          '<filter id="' + p + '-fresnel" filterUnits="userSpaceOnUse" x="-20" y="-20" width="200" height="216" color-interpolation-filters="sRGB">' +
+            '<feComponentTransfer in="SourceAlpha" result="outside"><feFuncA type="linear" slope="-1" intercept="1"/></feComponentTransfer>' +
+            '<feGaussianBlur in="outside" stdDeviation="8" result="wideBlur"/>' +
+            '<feComponentTransfer in="wideBlur" result="wideMask"><feFuncA type="linear" slope="1.5"/></feComponentTransfer>' +
+            '<feFlood class="char-rim-wide"/>' +
+            '<feComposite operator="in" in2="wideMask" result="wideGlow"/>' +
+            '<feGaussianBlur in="outside" stdDeviation="3.8" result="nearBlur"/>' +
+            '<feComponentTransfer in="nearBlur" result="nearMask"><feFuncA type="gamma" amplitude="2.6" exponent="1.7"/></feComponentTransfer>' +
+            '<feFlood class="char-rim-near"/>' +
+            '<feComposite operator="in" in2="nearMask" result="nearGlow"/>' +
+            '<feMerge result="lit">' +
+              '<feMergeNode in="SourceGraphic"/><feMergeNode in="wideGlow"/><feMergeNode in="nearGlow"/>' +
+            '</feMerge>' +
+            '<feComposite operator="in" in="lit" in2="SourceAlpha"/>' +
+          '</filter>' +
 
-          /* 흰 빛나는 눈 발광 */
-          '<filter id="' + p + '-eye-glow" x="-60%" y="-60%" width="220%" height="220%">' +
-            '<feGaussianBlur stdDeviation="2.6" result="blur"/>' +
+          /* 네온 표정 번짐 */
+          '<filter id="' + p + '-neon" filterUnits="userSpaceOnUse" x="20" y="30" width="122" height="72" color-interpolation-filters="sRGB">' +
+            '<feGaussianBlur in="SourceAlpha" stdDeviation="4" result="wideBlur"/>' +
+            '<feFlood class="char-neon-wide"/>' +
+            '<feComposite operator="in" in2="wideBlur" result="wideGlow"/>' +
+            '<feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="nearBlur"/>' +
+            '<feFlood class="char-neon-near"/>' +
+            '<feComposite operator="in" in2="nearBlur" result="nearGlow"/>' +
             '<feMerge>' +
-              '<feMergeNode in="blur"/>' +
-              '<feMergeNode in="SourceGraphic"/>' +
+              '<feMergeNode in="wideGlow"/><feMergeNode in="nearGlow"/><feMergeNode in="SourceGraphic"/>' +
             '</feMerge>' +
           '</filter>' +
-
-          /* 바깥 은은한 오로라 림 */
-          '<linearGradient id="' + p + '-rim" x1="12%" y1="0%" x2="88%" y2="100%">' +
-            '<stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.66"/>' +
-            '<stop offset="52%" stop-color="#B9F5F0" stop-opacity="0.34"/>' +
-            '<stop offset="100%" stop-color="#C8B9FF" stop-opacity="0.16"/>' +
-          '</linearGradient>' +
         '</defs>' +
 
-        '<g mask="url(#' + p + '-body-mask)">' +
-          /* 몸통 */
-          '<g clip-path="url(#' + p + '-torso-clip)">' +
-            '<rect x="38" y="88" width="94" height="84" fill="url(#' + p + '-torso-base)"/>' +
-            '<rect x="38" y="88" width="94" height="84" fill="url(#' + p + '-torso-mint)"/>' +
-            '<rect x="38" y="88" width="94" height="84" fill="url(#' + p + '-torso-violet)"/>' +
-            /* 상체 내부 은은한 광채 2곳 (레퍼런스 4번 느낌) */
-            '<ellipse cx="60" cy="116" rx="18" ry="15" fill="url(#' + p + '-chest-glow-l)"/>' +
-            '<ellipse cx="86" cy="119" rx="22" ry="16" fill="url(#' + p + '-chest-glow-r)"/>' +
-            /* 목 아래 살짝 맺힌 그림자 */
-            '<ellipse cx="80" cy="92" rx="24" ry="11" fill="url(#' + p + '-neck-shadow)"/>' +
-            /* 미세 벨벳 노이즈 */
-            '<rect x="38" y="88" width="94" height="84" fill="#FFFFFF" opacity="0.20" filter="url(#' + p + '-velvet)"/>' +
-          '</g>' +
-
-          /* 머리 */
-          '<g clip-path="url(#' + p + '-head-clip)">' +
-            '<ellipse cx="83" cy="54" rx="40" ry="38.5" fill="url(#' + p + '-head-base)"/>' +
-            '<ellipse cx="83" cy="54" rx="40" ry="38.5" fill="url(#' + p + '-head-crown)"/>' +
-            '<ellipse cx="83" cy="54" rx="40" ry="38.5" fill="url(#' + p + '-head-sky)"/>' +
-            '<ellipse cx="83" cy="54" rx="40" ry="38.5" fill="url(#' + p + '-head-mint)"/>' +
-            '<ellipse cx="83" cy="54" rx="40" ry="38.5" fill="url(#' + p + '-head-depth)"/>' +
-            /* 관자놀이~볼 미세 도트 질감 (레퍼런스 5번 느낌) */
-            '<rect x="40" y="12" width="90" height="84" fill="url(#' + p + '-stipple)" mask="url(#' + p + '-stipple-mask)" opacity="0.44"/>' +
-            /* 부드러운 벨벳 프로스티드 그레인 */
-            '<ellipse cx="83" cy="54" rx="40" ry="38.5" fill="#FFFFFF" opacity="0.20" filter="url(#' + p + '-velvet)"/>' +
-          '</g>' +
-
-          /* 머리 은은한 빛 테두리 */
-          '<ellipse cx="83" cy="54" rx="39.4" ry="37.9" stroke="url(#' + p + '-rim)" stroke-width="1.2"/>' +
-
-          /* 빛나는 순백 눈 (3/4 왼쪽 응시) */
-          '<g class="char-eyes" filter="url(#' + p + '-eye-glow)">' +
-            '<ellipse cx="55.5" cy="57.5" rx="5.4" ry="8.4" fill="#FFFFFF"/>' +
-            '<ellipse cx="76.5" cy="59.5" rx="9.4" ry="10.1" fill="#FFFFFF"/>' +
+        '<g transform="rotate(5 80 88)">' +
+          part('body', BODY_FACETS, ember(20, 110, 20) + ember(143, 101, 20) + ember(22, 148, 26) + ember(66, 178, 34)) +
+          '<g transform="rotate(-9 80 88)">' +
+            part('head', HEAD_FACETS, ember(37, 4, 25) + ember(126, 5, 25)) +
+            '<g filter="url(#' + p + '-neon)">' +
+              '<g class="char-eyes">' +
+                '<path class="char-line" d="M45.5 62.6Q54 59.4 64 59.8"/>' +
+                '<path class="char-line" d="M97.5 59.6Q107 59.2 116 62.8"/>' +
+              '</g>' +
+              '<path class="char-line" d="M70.5 70.5Q71 77.5 76 77.3Q80.2 77 80.6 71.5Q81.2 77 85.6 77.2Q90.4 77.2 90.7 70.2"/>' +
+            '</g>' +
           '</g>' +
         '</g>' +
       '</svg>'
