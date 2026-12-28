@@ -529,7 +529,7 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
   bottom: 0;
   left: 71.1%;
   width: 8.9%;
-  background: var(--color-gauge-zone-good);
+  background: var(--color-gauge-zone);
 }
 
 .smooth-gauge__fill {
@@ -544,22 +544,17 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
   transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* 그라데이션끼리는 서서히 바뀌지 않아, 초록·빨강을 겹쳐 두고 투명도로 바꾼다 */
-.smooth-gauge__fill::before,
+/* 그라데이션끼리는 서서히 바뀌지 않아, 초과 빨강을 겹쳐 두고 투명도로 바꾼다 */
 .smooth-gauge__fill::after {
   content: "";
   position: absolute;
   inset: 0;
   opacity: 0;
+  background: var(--gradient-gauge-over);
   transition: opacity 0.3s ease;
 }
 
-.smooth-gauge__fill::before { background: var(--gradient-gauge-good); }
-.smooth-gauge__fill::after { background: var(--gradient-gauge-over); }
-.smooth-gauge__fill.is-in-range::before,
 .smooth-gauge__fill.is-over::after { opacity: 1; }
-/* 초록에서 빨강으로 넘어갈 때 밑의 파랑이 비치지 않게, 빨강이 다 덮은 뒤에 초록을 끈다 */
-.smooth-gauge__fill.is-over::before { transition: opacity 0s 0.3s; }
 
 .smooth-gauge__marks {
   position: absolute;
@@ -1409,6 +1404,21 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
 
 .food-row:last-child { border-bottom: 0; }
 
+.food-row-btn {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  border-radius: var(--radius-sm);
+  transition: background var(--motion-press);
+}
+
+.food-row-btn:active .pick-icon-btn {
+  transform: scale(0.95);
+}
+
 .food-copy-btn {
   flex: 1;
   min-width: 0;
@@ -2032,21 +2042,32 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
   flex: none;
 }
 
+@keyframes notice-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
 .notice-toast {
   position: absolute;
-  left: 20px;
-  right: 20px;
-  top: 56px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: calc(100% - 48px);
   min-height: 44px;
-  padding: 10px 16px;
+  padding: 11px 20px;
   z-index: calc(var(--layer-toast) + 1);
   border-radius: var(--radius-tab);
   background: var(--alpha-navy-92);
   color: var(--color-ink-on-accent);
   font: 500 13.5px/19px var(--font-ui);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
+  pointer-events: none;
   box-shadow: var(--shadow-toast);
-  animation: toast-in 0.2s ease;
+  animation: notice-in 0.2s ease;
 }
 
 /* iOS 숫자 키보드 (LG-05 직접 입력) */
@@ -2126,7 +2147,6 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
   .orb-wrap,
   .expand-sheet,
   .smooth-gauge__fill,
-  .smooth-gauge__fill::before,
   .smooth-gauge__fill::after,
   .macro-bar span,
   .log-tabs__pill,

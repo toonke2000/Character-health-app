@@ -3,12 +3,28 @@
 ## 현재 상태
 - 상태: 비어 있음
 - 담당 AI: 없음
-- 현재 단계: prototype 게이지·탄단지 막대 색으로 목표 상태 구분하기 완료 (수호 확인 전)
+- 현재 단계: prototype 4가지 수정 완료 (게이지 파랑/빨강 단순화·음식 줄 전체 상세 진입·알림 가운데 정렬·오로라 정령 임시 캐릭터)
 
 상태는 "비어 있음" 또는 "작업 중"으로만 적는다.
 
 ## 기록
 새 기록을 맨 위에 쓴다.
+
+### 2026-12-28 · 안티그래비티 (prototype 4가지 수정)
+- 한 일: 수호의 추가 피드백 4가지를 `prototype/`에 반영했다.
+  1. **게이지 초록색 제거 (파랑 → 초과 시 빨강)**: `1,350kcal` 이하(목표 범위 `1,200~1,350kcal` 포함)는 모두 기존 파란색 그라데이션, `1,350kcal`를 넘을 때만 부드러운 코랄→로즈 빨간색으로 표시하도록 단순화했다. 목표 범위 칸(`.smooth-gauge__zone`)도 기존 연한 파랑(`--color-gauge-zone`)으로 되돌리고, 쓰지 않는 초록색 변수(`--color-gauge-good-*`, `--color-gauge-zone-good`, `--gradient-gauge-good`)는 `prototype/tokens.css`에서 정리했다. 탄단지 막대의 목표 초과 앰버 주황색은 그대로 유지했다.
+  2. **음식 줄 어디를 눌러도 상세·양 정하기(`LG-05`) 열기**: `LG-01`(자주 먹는 음식)과 `LG-02`(음식 찾기)의 음식 줄을 전체 버튼(`.food-row-btn`)으로 묶어, 이름뿐 아니라 오른쪽 `+`/`✓` 아이콘을 눌러도 바로 담기지 않고 `LG-05` 상세 화면이 먼저 열리도록 바꿨다. `LG-02`에서 열린 `LG-05`는 `<`를 누르면 검색어(`김치` 등)가 남은 채 `LG-02`로, `목록에 담기`를 누르면 담은 음식 트레이가 보이도록 `LG-01`로 이동한다. 더 이상 쓰지 않는 즉시 담기 코드(`renderKeepingFoodRow`, `data-toggle-food`, `data-search-pick`)는 정리했다.
+  3. **준비 중 알림(`.notice-toast`) 가로·세로 가운데 정렬**: 화면 정가운데(`top: 50%; left: 50%; transform: translate(-50%, -50%)`)에 배치하고 상자 안 글자도 가로·세로 가운데 정렬해, 상단 날짜(`12월 22일 화요일`)와 겹치지 않게 고쳤다.
+  4. **임시 캐릭터를 오로라 정령 SVG로 교체(`prototype/character/`)**: 수호가 첨부한 레퍼런스 2장의 3/4 측면 실루엣, 바이올렛·스카이 블루·민트 오로라 그라데이션, 가슴 빛무리, 흰 발광 눈(주기적 깜빡임), 미세 벨벳·비정형 도트 질감을 살린 `character.js`를 새로 만들고 `orb.css`에 연결했다. 하단 알파 마스크(`gradientUnits="userSpaceOnUse"`)로 끝단이 부드럽게 스며들게 다듬었고, `LG-02` 헤더 미니 캐릭터도 같은 캐릭터로 교체했다. 먹은 양이나 목표 초과에 따라 색·표정이 바뀌지 않는다.
+- 바꾼 파일: `prototype/tokens.css`, `prototype/style.css`, `prototype/index.html`, `prototype/app.js`, `prototype/character/orb.css`, `prototype/character/character.js`(새로 만듦), `WORKLOG.md`. 기준 문서 네 개, `AGENTS.md`, `CLAUDE.md`, `design.md`, `interaction.md`, 이전 시안 폴더는 고치지 않았다.
+- 확인한 것: `node --check prototype/character/character.js && node --check prototype/app.js` 통과, `localStorage`/`sessionStorage`/`indexedDB`/`fetch` 호출 0건. 브라우저(`390×844`)에서 4가지 항목 전체 통과:
+  - `1,250kcal`: 홈 요약·확장·`HM-02` 모두 파랑(`is-in-range`/`is-over` 없음), 탄수화물(`177/154g`)만 앰버 주황
+  - `1,730kcal`: 홈 요약·확장 모두 빨강(`is-over`), 탄·단·지 모두 앰버 주황, 캐릭터 색·표정 변화 없음
+  - `LG-01` `+`·`✓` 및 `LG-02` `김치찌개` `+` 클릭 → `LG-05` 진입, `<` 복귀 시 검색어 유지, `목록에 담기` 후 트레이 반영 확인
+  - `.notice-toast` 중심 오차 `0px`(화면 `195, 422`), 상단 헤더 겹침 없음
+  - 새 오로라 캐릭터 SVG(`brokenUrlRefs: []`)·하단 페이드·`LG-02` 미니 캐릭터 스크린샷 확인, 콘솔 오류 `0건`, 가로 넘침 `0px`. 실제 iPhone에서는 확인하지 않았다.
+- 남은 문제: `AGENTS.md`·`design.md`의 빨강/주황 미사용 문구는 그대로라, 이 게이지 색상을 최종 확정하려면 수호 승인 후 문서를 맞춰야 한다.
+- 다음 할 일: 수호가 [prototype/index.html](file:///Users/toonke/Desktop/Toonke/Character-health-app/prototype/index.html)을 열어 네 가지 변경점(특히 오로라 캐릭터 크기·색감·질감)을 확인한다.
 
 ### 2026-12-28 · 클로드 코드 (prototype 게이지 색으로 목표 상태 구분)
 - 한 일: 막대 색만으로 목표 상태를 알 수 있게 했다. 홈 요약, 홈 확장, 오늘 숫자(`HM-02`) 세 곳에 똑같이 적용했다.

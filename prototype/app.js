@@ -284,11 +284,9 @@
     return Math.min(100, Math.round((val / goal) * 100));
   }
 
-  /* 막대 색 상태: 화면에 보이는 숫자를 기준으로 정한다 */
+  /* 막대 색 상태: 화면에 보이는 숫자를 기준으로 정한다 (1,350kcal 초과만 빨강) */
   function gaugeStateClass(kcal) {
-    if (kcal > RANGE_HIGH) return 'is-over';
-    if (kcal >= RANGE_LOW) return 'is-in-range';
-    return '';
+    return kcal > RANGE_HIGH ? 'is-over' : '';
   }
 
   function macroStateClass(val, goal) {
@@ -296,10 +294,9 @@
   }
 
   function applyGaugeColors(kcal, macros) {
-    var gaugeState = gaugeStateClass(kcal);
+    var isOver = !!gaugeStateClass(kcal);
     [els.sumGaugeFill, els.detGaugeFill].forEach(function (el) {
-      el.classList.toggle('is-in-range', gaugeState === 'is-in-range');
-      el.classList.toggle('is-over', gaugeState === 'is-over');
+      el.classList.toggle('is-over', isOver);
     });
     els.detCarbFill.classList.toggle('is-over', !!macroStateClass(macros.carb, MACRO_GOAL.carb));
     els.detProteinFill.classList.toggle('is-over', !!macroStateClass(macros.protein, MACRO_GOAL.protein));
@@ -790,12 +787,14 @@
       var subText = f.servingLabel + ' · ' + fmt(f.kcal) + 'kcal';
       return (
         '<li class="food-row">' +
-          '<button type="button" class="food-copy-btn" data-open-detail="' + f.id + '" aria-label="' + esc(f.name) + ' 양 정하기">' +
-            '<b>' + esc(f.name) + '</b>' +
-            '<small class="tabular">' + esc(subText) + '</small>' +
-          '</button>' +
-          '<button type="button" class="pick-icon-btn' + (isAdded ? ' pick-icon-btn--added' : '') + '" data-toggle-food="' + f.id + '" aria-label="' + esc(f.name + (isAdded ? ' 빼기' : ' 담기')) + '">' +
-            '<svg aria-hidden="true"><use href="#' + (isAdded ? 'i-check' : 'i-plus') + '"/></svg>' +
+          '<button type="button" class="food-row-btn" data-open-detail="' + f.id + '" data-detail-origin="LG-01" aria-label="' + esc(f.name + ', ' + subText + ', ' + (isAdded ? '담음, 양 바꾸기' : '양 정하고 담기')) + '">' +
+            '<span class="food-copy">' +
+              '<b>' + esc(f.name) + '</b>' +
+              '<small class="tabular">' + esc(subText) + '</small>' +
+            '</span>' +
+            '<span class="pick-icon-btn' + (isAdded ? ' pick-icon-btn--added' : '') + '" aria-hidden="true">' +
+              '<svg><use href="#' + (isAdded ? 'i-check' : 'i-plus') + '"/></svg>' +
+            '</span>' +
           '</button>' +
         '</li>'
       );
@@ -925,10 +924,13 @@
       '<ul class="food-list">' +
         found.map(function (f) {
           var isAdded = !!picked[f.id];
+          var subText = (f.kind === 'packaged' ? '완제품 · ' : '') + f.servingLabel + ' · ' + fmt(f.kcal) + 'kcal';
           return (
             '<li class="food-row food-row--tall">' +
-              '<div class="food-copy"><b>' + esc(f.name) + '</b><small class="tabular">' + (f.kind === 'packaged' ? '완제품 · ' : '') + esc(f.servingLabel) + ' · ' + fmt(f.kcal) + 'kcal</small></div>' +
-              '<button type="button" class="pick-icon-btn' + (isAdded ? ' pick-icon-btn--added' : '') + '" data-search-pick="' + f.id + '" aria-label="' + esc(f.name + (isAdded ? ' 빼기' : ' 담기')) + '"><svg aria-hidden="true"><use href="#' + (isAdded ? 'i-check' : 'i-plus') + '"/></svg></button>' +
+              '<button type="button" class="food-row-btn" data-open-detail="' + f.id + '" data-detail-origin="LG-02" aria-label="' + esc(f.name + ', ' + subText + ', ' + (isAdded ? '담음, 양 바꾸기' : '양 정하고 담기')) + '">' +
+                '<span class="food-copy"><b>' + esc(f.name) + '</b><small class="tabular">' + esc(subText) + '</small></span>' +
+                '<span class="pick-icon-btn' + (isAdded ? ' pick-icon-btn--added' : '') + '" aria-hidden="true"><svg><use href="#' + (isAdded ? 'i-check' : 'i-plus') + '"/></svg></span>' +
+              '</button>' +
             '</li>'
           );
         }).join('') +
@@ -947,7 +949,7 @@
         '<div class="sheet-handle-btn" aria-hidden="true"><span class="sheet-handle-pill"></span></div>' +
         '<div class="sheet-title-row sheet-title-row--with-back">' +
           BACK_BTN_HTML +
-          '<div class="orb-wrap orb-wrap--mini" aria-hidden="true"><span class="orb-aura"></span><span class="orb-sphere"><svg class="orb-sparkle"><use href="#i-orb-sparkle"/></svg></span></div>' +
+          '<div class="orb-wrap orb-wrap--mini" aria-hidden="true"><span class="orb-aura"></span><span class="orb-sphere">' + (window.createCharacterSvg ? window.createCharacterSvg('mini') : '') + '</span></div>' +
           '<h3 id="modal-title">음식 찾기</h3>' +
           '<button type="button" class="sheet-icon-btn" data-action="close-modal" aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>' +
         '</div>' +
@@ -1261,22 +1263,10 @@
   /* 새로 담은 음식이 '담은 음식' 칸에서 바로 보이게 끝으로 내린다 */
   var trayToEnd = false;
 
-  /* 음식을 담거나 뺀 뒤에도 누른 줄이 손가락 아래 그대로 있게 맞춘다 */
-  function renderKeepingFoodRow(foodId) {
-    var selector = '[data-toggle-food="' + foodId + '"]';
-    var before = els.modalSheet.querySelector(selector).getBoundingClientRect().top;
-    render();
-    var btn = els.modalSheet.querySelector(selector);
-    var body = els.modalSheet.querySelector('.modal-sheet-body');
-    body.scrollTop += btn.getBoundingClientRect().top - before;
-    var hiddenBelow = btn.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
-    if (hiddenBelow > 0) body.scrollTop += hiddenBelow;
-  }
-
   /* ---------------------------------------------------------------
      키보드 · 화면 읽기 기능: 창을 열고 닫거나 다시 그려도 선택 위치를 잃지 않게 한다
      --------------------------------------------------------------- */
-  var FOCUS_ATTRS = ['data-open-meal', 'data-edit-meal', 'data-toggle-food', 'data-open-detail', 'data-edit-draft', 'data-remove-draft', 'data-search-pick', 'data-edit-item', 'data-remove-edit-item', 'data-edit-slot', 'data-pick-slot', 'data-unit', 'data-rough', 'data-step', 'data-key', 'data-action', 'data-notice'];
+  var FOCUS_ATTRS = ['data-open-meal', 'data-edit-meal', 'data-open-detail', 'data-edit-draft', 'data-remove-draft', 'data-edit-item', 'data-remove-edit-item', 'data-edit-slot', 'data-pick-slot', 'data-unit', 'data-rough', 'data-step', 'data-key', 'data-action', 'data-notice'];
   var modalOpener = null;
 
   function describeFocus(el) {
@@ -1516,7 +1506,7 @@
       state.editingDraftId = null;
       state.isKeyboardOpen = false;
       state.extremeConfirmOpen = false;
-      state.activeModal = state.returnModal === 'LG-04' ? 'LG-04' : 'LG-01';
+      state.activeModal = state.returnModal === 'LG-04' ? 'LG-04' : (state.returnModal === 'LG-02' ? 'LG-02' : 'LG-01');
     } else if (state.activeModal === 'LG-02') {
       state.searchQuery = '';
       state.activeModal = 'LG-01';
@@ -1846,10 +1836,18 @@
       trayToEnd = true;
     }
 
+    var fromSearch = state.returnModal === 'LG-02';
     state.editingFoodId = null;
     state.editingDraftId = null;
     state.extremeConfirmOpen = false;
-    state.activeModal = state.returnModal === 'LG-04' ? 'LG-04' : 'LG-01';
+    if (fromSearch) {
+      state.searchQuery = '';
+      trayToEnd = true;
+      state.returnModal = 'LG-01';
+      state.activeModal = 'LG-01';
+    } else {
+      state.activeModal = state.returnModal === 'LG-04' ? 'LG-04' : 'LG-01';
+    }
     state.characterState = state.activeModal === 'LG-04' ? 'peek' : 'peekFood';
     render();
   }
@@ -2092,46 +2090,15 @@
       return;
     }
 
-    var toggleFoodEl = e.target.closest('[data-toggle-food]');
-    if (toggleFoodEl) {
-      var fid = toggleFoodEl.getAttribute('data-toggle-food');
-      var idx = -1;
-      for (var i = 0; i < state.draftItems.length; i++) {
-        if (state.draftItems[i].foodId === fid) { idx = i; break; }
-      }
-      if (idx >= 0) {
-        state.draftItems.splice(idx, 1);
-      } else {
-        state.draftItems.push(getDefaultDraftItem(FOOD_MAP[fid]));
-        trayToEnd = true;
-      }
-      state.characterState = state.draftItems.length > 0 ? 'peekFood' : 'peek';
-      renderKeepingFoodRow(fid);
-      return;
-    }
-
-    var searchPickEl = e.target.closest('[data-search-pick]');
-    if (searchPickEl) {
-      var sfid = searchPickEl.getAttribute('data-search-pick');
-      if (state.draftItems.some(function (it) { return it.foodId === sfid; })) {
-        state.draftItems = state.draftItems.filter(function (it) { return it.foodId !== sfid; });
-        render();
-      } else {
-        state.draftItems.push(getDefaultDraftItem(FOOD_MAP[sfid]));
-        trayToEnd = true;
-        goBack();
-      }
-      return;
-    }
-
     var openDetailEl = e.target.closest('[data-open-detail]');
     if (openDetailEl) {
       var dfid = openDetailEl.getAttribute('data-open-detail');
+      var origin = openDetailEl.getAttribute('data-detail-origin') || 'LG-01';
       var found = null;
       for (var j = 0; j < state.draftItems.length; j++) {
         if (state.draftItems[j].foodId === dfid) { found = state.draftItems[j]; break; }
       }
-      openLG05ForFood(dfid, found, 'LG-01');
+      openLG05ForFood(dfid, found, origin);
       return;
     }
 
@@ -2203,6 +2170,10 @@
     }
   });
 
-  /* 초기 렌더 */
+  /* 임시 캐릭터 장착 & 초기 렌더 */
+  var stageCharMount = document.getElementById('stage-char-mount');
+  if (stageCharMount && window.createCharacterSvg) {
+    stageCharMount.innerHTML = window.createCharacterSvg('stage');
+  }
   render();
 })();

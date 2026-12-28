@@ -1,17 +1,17 @@
-/* 임시 캐릭터 자리 — 발광 퍼리윙클-블루 3D 오브
+/* 임시 캐릭터 자리 — 오로라 정령 (발광 바이올렛 · 스카이 · 민트)
    최종 캐릭터가 확정되면 이 폴더(character/)만 교체한다.
    먹은 양·칼로리·목표 달성에 따라 색이나 표정이 변하지 않는다. */
 
 :root {
-  --orb-lavender: #D3C3FF;
-  --orb-periwinkle: #8580FB;
-  --orb-indigo: #6366F1;
-  --orb-sky: #65C4FF;
-  --orb-blue: #3B82F6;
-  --size-orb-lg: 148px;
-  --size-orb-md: 128px;
-  --size-orb-sm: 82px;
-  --size-orb-xs: 62px;
+  --char-aura-lavender: rgba(154, 123, 255, 0.56);
+  --char-aura-sky: rgba(92, 180, 255, 0.50);
+  --char-aura-mint: rgba(122, 240, 206, 0.44);
+  --char-shadow-indigo: rgba(84, 94, 224, 0.28);
+  --char-shadow-sky: rgba(76, 174, 255, 0.22);
+  --size-orb-lg: 152px;
+  --size-orb-md: 130px;
+  --size-orb-sm: 84px;
+  --size-orb-xs: 64px;
   --size-orb-mini: 40px;
 }
 
@@ -45,24 +45,25 @@
 
 .orb-aura {
   position: absolute;
-  inset: -18px;
+  inset: -16px;
   border-radius: var(--radius-full);
   background:
-    radial-gradient(circle at 32% 30%, rgba(211, 195, 255, 0.72) 0%, transparent 56%),
-    radial-gradient(circle at 68% 72%, rgba(92, 180, 255, 0.62) 0%, transparent 58%);
-  filter: blur(18px);
+    radial-gradient(circle at 30% 26%, var(--char-aura-lavender) 0%, transparent 56%),
+    radial-gradient(circle at 72% 42%, var(--char-aura-sky) 0%, transparent 56%),
+    radial-gradient(circle at 52% 78%, var(--char-aura-mint) 0%, transparent 58%);
+  filter: blur(20px);
   animation: orb-breathe 4.2s ease-in-out infinite;
   pointer-events: none;
 }
 
 .orb-wrap--sm .orb-aura,
 .orb-wrap--xs .orb-aura {
-  inset: -12px;
-  filter: blur(12px);
+  inset: -10px;
+  filter: blur(13px);
 }
 
 .orb-wrap--mini .orb-aura {
-  inset: -6px;
+  inset: -5px;
   filter: blur(7px);
 }
 
@@ -71,34 +72,46 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  aspect-ratio: 1 / 1;
-  border-radius: var(--radius-full);
   display: grid;
   place-items: center;
-  background:
-    radial-gradient(circle at 64% 72%, #7CD0FF 0%, #3E8CFF 34%, rgba(59, 130, 246, 0) 64%),
-    radial-gradient(circle at 24% 22%, #E2D6FF 0%, #C8B4FE 36%, rgba(167, 139, 250, 0) 68%),
-    radial-gradient(circle at 54% 48%, #7C73F9 0%, #6A63EC 52%, #8A7DFA 100%);
-  box-shadow:
-    0 18px 40px -10px rgba(79, 70, 229, 0.40),
-    0 6px 18px -4px rgba(56, 189, 248, 0.34),
-    inset 0 0 22px rgba(255, 255, 255, 0.42),
-    inset 8px 10px 22px rgba(235, 228, 255, 0.50);
+  background: none;
+  box-shadow: none;
   animation: orb-float 4.2s ease-in-out infinite;
 }
 
 .orb-wrap--mini .orb-sphere {
-  box-shadow:
-    0 6px 14px -4px rgba(79, 70, 229, 0.38),
-    inset 0 0 10px rgba(255, 255, 255, 0.45);
   animation: none;
 }
 
-.orb-sparkle {
-  width: 34%;
-  height: 34%;
-  color: #FFFFFF;
-  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.85));
+.char-mount {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.char-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter:
+    drop-shadow(0 12px 24px var(--char-shadow-indigo))
+    drop-shadow(0 4px 10px var(--char-shadow-sky));
+}
+
+.orb-wrap--mini .char-svg {
+  filter: drop-shadow(0 4px 8px var(--char-shadow-indigo));
+}
+
+.char-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: char-blink 5.4s ease-in-out infinite;
+}
+
+.orb-wrap--mini .char-eyes {
+  animation: none;
 }
 
 /* eating/drinking/walking 중 상태 표기용 은은한 유리 링 */
@@ -111,16 +124,16 @@
   pointer-events: none;
 }
 
-/* 빈 그릇 / 컵 같은 미니 유리 소품 배지 (오브 우측 하단) */
+/* 빈 그릇 / 컵 같은 미니 유리 소품 배지 (캐릭터 우측 하단) */
 .orb-prop {
   position: absolute;
   right: -12px;
-  bottom: 4px;
+  bottom: 6px;
   z-index: 3;
   height: 30px;
   padding: 0 9px;
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.90);
   border: 1px solid #FFFFFF;
   box-shadow: 0 6px 14px -6px rgba(15, 23, 42, 0.20);
   display: inline-flex;
@@ -219,13 +232,19 @@
 }
 
 @keyframes orb-breathe {
-  0%, 100% { opacity: 0.82; transform: scale(1); }
+  0%, 100% { opacity: 0.80; transform: scale(1); }
   50% { opacity: 1; transform: scale(1.05); }
+}
+
+@keyframes char-blink {
+  0%, 91%, 100% { transform: scaleY(1); }
+  95.5% { transform: scaleY(0.12); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .orb-aura,
-  .orb-sphere {
+  .orb-sphere,
+  .char-eyes {
     animation: none;
   }
 }
