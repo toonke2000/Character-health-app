@@ -18,7 +18,7 @@
   --color-ink-muted: #475569;
   --color-ink-on-accent: #FFFFFF;
 
-  /* 통일 블루 포인트 & 게이지 (주황/빨강 경고색 미사용) */
+  /* 통일 블루 포인트 & 게이지 (주황/빨강 경고색 미사용. 막대 채움색만 아래 '게이지 상태 색' 예외) */
   --color-accent-aqua: #4BC0E8;
   --color-accent-top: #3B82F6;                /* 아이콘 전용 그라데이션 시작색 */
   --color-accent-royal: #2563EB;              /* 글자 포함 큰 강조 버튼 시작색 (5.2:1) */
@@ -28,6 +28,13 @@
   --color-accent-border: rgba(29, 78, 216, 0.18);
   --color-gauge-track: rgba(15, 23, 42, 0.08);
   --color-gauge-zone: rgba(29, 78, 216, 0.16);
+  /* 게이지 상태 색 (2026-12-28 수호 승인): 막대에만 쓰고 글자·버튼에는 쓰지 않는다 */
+  --color-gauge-good-start: #5CD6B3;          /* 목표 범위 안: 맑은 민트 */
+  --color-gauge-good-end: #0B9A73;            /* → 에메랄드 */
+  --color-gauge-over-start: #FF9E8C;          /* 목표 범위 초과: 부드러운 코랄 */
+  --color-gauge-over-end: #DB4463;            /* → 로즈 */
+  --color-gauge-zone-good: rgba(11, 154, 115, 0.26); /* 흰 두 줄 사이 목표 범위 */
+  --color-macro-over: #E07A14;                /* 탄단지 목표 초과: 앰버 */
   --color-toast-action: #7CD0FF;              /* 어두운 알림 막대 위 실행 취소 */
 
   /* 표면 & 선 */
@@ -98,6 +105,8 @@
   --gradient-accent-icon: linear-gradient(145deg, var(--color-accent-top) 0%, var(--color-accent-solid) 100%);
   --gradient-accent-text: linear-gradient(145deg, var(--color-accent-royal) 0%, var(--color-accent-solid) 100%);
   --gradient-gauge: linear-gradient(90deg, var(--color-accent-aqua) 0%, var(--color-accent-solid) 100%);
+  --gradient-gauge-good: linear-gradient(90deg, var(--color-gauge-good-start) 0%, var(--color-gauge-good-end) 100%);
+  --gradient-gauge-over: linear-gradient(90deg, var(--color-gauge-over-start) 0%, var(--color-gauge-over-end) 100%);
   --glass-blur: blur(24px) saturate(150%);
 
   /* 글자 스케일 (Pretendard 단일 산세리프) */

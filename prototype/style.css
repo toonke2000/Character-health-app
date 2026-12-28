@@ -529,7 +529,7 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
   bottom: 0;
   left: 71.1%;
   width: 8.9%;
-  background: var(--color-gauge-zone);
+  background: var(--color-gauge-zone-good);
 }
 
 .smooth-gauge__fill {
@@ -540,8 +540,26 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
   width: var(--fill, 0%);
   border-radius: var(--radius-full);
   background: var(--gradient-gauge);
+  overflow: hidden;
   transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* 그라데이션끼리는 서서히 바뀌지 않아, 초록·빨강을 겹쳐 두고 투명도로 바꾼다 */
+.smooth-gauge__fill::before,
+.smooth-gauge__fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.smooth-gauge__fill::before { background: var(--gradient-gauge-good); }
+.smooth-gauge__fill::after { background: var(--gradient-gauge-over); }
+.smooth-gauge__fill.is-in-range::before,
+.smooth-gauge__fill.is-over::after { opacity: 1; }
+/* 초록에서 빨강으로 넘어갈 때 밑의 파랑이 비치지 않게, 빨강이 다 덮은 뒤에 초록을 끈다 */
+.smooth-gauge__fill.is-over::before { transition: opacity 0s 0.3s; }
 
 .smooth-gauge__marks {
   position: absolute;
@@ -666,14 +684,15 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
   inset: 0 auto 0 0;
   width: var(--fill, 0%);
   border-radius: var(--radius-full);
-  background: var(--color-accent-solid);
-  transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  background-color: var(--color-accent-solid);
+  transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
 }
 
-.is-animating-gauge .smooth-gauge__fill,
-.is-animating-gauge .macro-bar span {
-  transition: none !important;
-}
+.macro-bar span.is-over { background-color: var(--color-macro-over); }
+
+/* 먹는 동안 길이는 매 순간 직접 그리고, 색만 부드럽게 바꾼다 */
+.is-animating-gauge .smooth-gauge__fill { transition: none; }
+.is-animating-gauge .macro-bar span { transition: background-color 0.3s ease; }
 
 .log-tabs {
   position: relative;
@@ -2107,6 +2126,8 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
   .orb-wrap,
   .expand-sheet,
   .smooth-gauge__fill,
+  .smooth-gauge__fill::before,
+  .smooth-gauge__fill::after,
   .macro-bar span,
   .log-tabs__pill,
   .tab-panels-track,

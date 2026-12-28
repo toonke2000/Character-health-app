@@ -284,6 +284,28 @@
     return Math.min(100, Math.round((val / goal) * 100));
   }
 
+  /* 막대 색 상태: 화면에 보이는 숫자를 기준으로 정한다 */
+  function gaugeStateClass(kcal) {
+    if (kcal > RANGE_HIGH) return 'is-over';
+    if (kcal >= RANGE_LOW) return 'is-in-range';
+    return '';
+  }
+
+  function macroStateClass(val, goal) {
+    return val > goal ? 'is-over' : '';
+  }
+
+  function applyGaugeColors(kcal, macros) {
+    var gaugeState = gaugeStateClass(kcal);
+    [els.sumGaugeFill, els.detGaugeFill].forEach(function (el) {
+      el.classList.toggle('is-in-range', gaugeState === 'is-in-range');
+      el.classList.toggle('is-over', gaugeState === 'is-over');
+    });
+    els.detCarbFill.classList.toggle('is-over', !!macroStateClass(macros.carb, MACRO_GOAL.carb));
+    els.detProteinFill.classList.toggle('is-over', !!macroStateClass(macros.protein, MACRO_GOAL.protein));
+    els.detFatFill.classList.toggle('is-over', !!macroStateClass(macros.fat, MACRO_GOAL.fat));
+  }
+
   function clearEatTimer() {
     if (eatTimer) {
       clearTimeout(eatTimer);
@@ -682,6 +704,7 @@
     els.detProteinFill.style.setProperty('--fill', macroPct(m.protein, MACRO_GOAL.protein) + '%');
     setMacroNum(els.detFat, m.fat, unknown.fat);
     els.detFatFill.style.setProperty('--fill', macroPct(m.fat, MACRO_GOAL.fat) + '%');
+    applyGaugeColors(kcal, m);
 
     /* 기록 탭 (쫀득한 수평 슬라이드) */
     var tabIdx = TAB_INDEX[state.activeLogTab] || 0;
@@ -1151,15 +1174,15 @@
         '</div>' +
         '<div class="smooth-gauge" role="progressbar" aria-valuenow="' + t.kcal + '" aria-valuemin="0" aria-valuemax="1688">' +
           '<span class="smooth-gauge__zone"></span>' +
-          '<span class="smooth-gauge__fill" style="--fill: ' + pct + '%;"></span>' +
+          '<span class="smooth-gauge__fill ' + gaugeStateClass(t.kcal) + '" style="--fill: ' + pct + '%;"></span>' +
           '<span class="smooth-gauge__marks"></span>' +
         '</div>' +
         '<small class="hint-text tabular">목표 범위 1,200~1,350kcal</small>' +
         '<p class="section-label" style="margin-top: 8px;">탄수화물·단백질·지방</p>' +
         '<div class="today-macro-list tabular">' +
-          '<div class="today-macro-item"><p><span>탄수화물</span><span>' + macroText('carb', MACRO_GOAL.carb) + '</span></p><div class="macro-bar macro-bar--lg"><span style="--fill: ' + macroPct(t.macros.carb, MACRO_GOAL.carb) + '%;"></span></div></div>' +
-          '<div class="today-macro-item"><p><span>단백질</span><span>' + macroText('protein', MACRO_GOAL.protein) + '</span></p><div class="macro-bar macro-bar--lg"><span style="--fill: ' + macroPct(t.macros.protein, MACRO_GOAL.protein) + '%;"></span></div></div>' +
-          '<div class="today-macro-item"><p><span>지방</span><span>' + macroText('fat', MACRO_GOAL.fat) + '</span></p><div class="macro-bar macro-bar--lg"><span style="--fill: ' + macroPct(t.macros.fat, MACRO_GOAL.fat) + '%;"></span></div></div>' +
+          '<div class="today-macro-item"><p><span>탄수화물</span><span>' + macroText('carb', MACRO_GOAL.carb) + '</span></p><div class="macro-bar macro-bar--lg"><span class="' + macroStateClass(t.macros.carb, MACRO_GOAL.carb) + '" style="--fill: ' + macroPct(t.macros.carb, MACRO_GOAL.carb) + '%;"></span></div></div>' +
+          '<div class="today-macro-item"><p><span>단백질</span><span>' + macroText('protein', MACRO_GOAL.protein) + '</span></p><div class="macro-bar macro-bar--lg"><span class="' + macroStateClass(t.macros.protein, MACRO_GOAL.protein) + '" style="--fill: ' + macroPct(t.macros.protein, MACRO_GOAL.protein) + '%;"></span></div></div>' +
+          '<div class="today-macro-item"><p><span>지방</span><span>' + macroText('fat', MACRO_GOAL.fat) + '</span></p><div class="macro-bar macro-bar--lg"><span class="' + macroStateClass(t.macros.fat, MACRO_GOAL.fat) + '" style="--fill: ' + macroPct(t.macros.fat, MACRO_GOAL.fat) + '%;"></span></div></div>' +
         '</div>' +
         '<div class="nutrition-table tabular" style="margin-top: 12px; border-top: 1px solid var(--surface-hairline); padding-top: 4px;">' +
           '<p><span>당류</span><span>' + nutText('sugar', t.sub.sugar, 'g') + '</span></p>' +
@@ -1586,6 +1609,7 @@
     els.detCarbFill.style.setProperty('--fill', cPct.toFixed(2) + '%');
     els.detProteinFill.style.setProperty('--fill', pPct.toFixed(2) + '%');
     els.detFatFill.style.setProperty('--fill', fPct.toFixed(2) + '%');
+    applyGaugeColors(kcalInt, state.displayedMacros);
   }
 
   function commitMealRecord(items, customSpeech) {
