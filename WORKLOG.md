@@ -3,12 +3,22 @@
 ## 현재 상태
 - 상태: 비어 있음
 - 담당 AI: 없음
-- 현재 단계: 무광 네온 유령 고양이를 레퍼런스 이미지에 가깝게 다듬기 완료 (수호 확인 전)
+- 현재 단계: 기존 prototype 백업(prototype-backup-sky/) 및 유령 고양이용 로폴리 트와일라잇 집 배경 임시 적용 완료 (수호 확인 전)
 
 상태는 "비어 있음" 또는 "작업 중"으로만 적는다.
 
 ## 기록
 새 기록을 맨 위에 쓴다.
+
+### 2026-12-28 · 안티그래비티 (기존 prototype 백업 및 로폴리 트와일라잇 집 배경 임시 적용)
+- 한 일: 기존 하늘색 배경 버전을 그대로 보존하고, 무광 네온 유령 고양이와 어울리는 **임시 캐릭터 집 배경(로폴리 트와일라잇 룸)**을 `prototype/character/` 안에만 분리해 적용했다.
+  - **백업 보존**: 현재 상태 그대로 **`prototype-backup-sky/`** 폴더에 복사해 두었다(`.DS_Store` 제외).
+  - **배경 이미지 생성 (`prototype/character/room-bg.png`)**: 수호의 레퍼런스 3장(코발트·바이올렛·민트 하프톤 색감, 로폴리 3D 소품, 아늑한 밤 분위기)을 반영해 **캐릭터·글자 없는 세로형 로폴리 방 배경**을 만들었다. 상단은 어두운 천장 여백(글자 가독성), 가운데는 유령 고양이가 또렷하게 떠 있을 트와일라잇 창문, 왼쪽은 민트 스탠드·화분·카세트테이프, 오른쪽은 사이드 테이블과 머그컵이다.
+  - **테마 분리 (`prototype/character/room.css`)**: `index.html`에 `<link rel="stylesheet" href="character/room.css">` 한 줄만 추가해 언제든 바로 하늘색으로 되돌릴 수 있게 했다. 상단 상태바·날짜·프로필 버튼은 밝은 색으로, `몽이 · 5일째 함께`는 어두운 반투명 유리 알약으로 바꿔 대비를 확보했고, 레퍼런스 1번 느낌의 은은한 하프톤 도트 질감과 시트 그림자를 얹었다.
+  - 기준 문서 네 개, `AGENTS.md`, `design.md`, `interaction.md`, `prototype/tokens.css`, `prototype/style.css`, `prototype/app.js`, `prototype/character/character.js`, `prototype/character/orb.css`는 고치지 않았다.
+- 확인한 것: 브라우저(`390×844` · `1000×980`)에서 새 배경(`prototype/index.html`)과 백업(`prototype-backup-sky/index.html`) 모두 `14/14` HTTP 200(이미지 `room-bg.png` 정상 로드), 콘솔 오류 `0건`, 가로 넘침 `0px`을 확인했다. 홈 기본, `LG-01` 시트 위 캐릭터, 확장 `504px` + `빈 그릇`, 데스크톱 바깥 안내 바, 백업 하늘색 화면까지 모두 스크린샷으로 검수했다. 실제 iPhone에서는 확인하지 않았다.
+- 남은 문제: 임시 배경 실험이므로, 수호가 마음에 들면 정식 디자인 토큰(`tokens.css`, `design.md`)에 반영할지 결정한다.
+- 다음 할 일: 수호가 [prototype/index.html](file:///Users/toonke/Desktop/Toonke/Character-health-app/prototype/index.html)과 [prototype-backup-sky/index.html](file:///Users/toonke/Desktop/Toonke/Character-health-app/prototype-backup-sky/index.html)을 비교해 확인한다.
 
 ### 2026-12-28 · 클로드 코드 (유령 고양이를 레퍼런스 이미지에 가깝게 다듬기)
 - 한 일: 수호가 보낸 레퍼런스 이미지와 비교해 임시 캐릭터를 다시 그렸다. 기능은 바꾸지 않았다.
