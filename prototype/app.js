@@ -82,6 +82,8 @@
       baseUnit: 'g',
       baseAmount: 250,
       servingAmount: 250,
+      servingUnit: '줄',
+      roughDesc: { small: '한 줄보다 적게 먹었어요', normal: '한 줄 정도예요', large: '한 줄보다 더 먹었어요' },
       servingLabel: '1줄 250g',
       kcal: 480,
       nutrition: { carb: 70, sugar: 5, protein: 16, fat: 14, satFat: 4, transFat: 0, cholesterolMg: 65, sodiumMg: 890 }
@@ -110,8 +112,34 @@
     }
   ];
 
+  /* 음식 찾기에서만 나오는 예시 음식 (wireframe-mvp.html D-2). 영양성분은 정해진 값이 없어 '정보 없음' */
+  function unknownNutrition() {
+    return { carb: null, sugar: null, protein: null, fat: null, satFat: null, transFat: null, cholesterolMg: null, sodiumMg: null };
+  }
+
+  var SEARCH_FOODS = [
+    { id: 'kimchi-jjigae', name: '김치찌개', kind: 'general', baseUnit: 'g', baseAmount: 400, servingAmount: 400, servingLabel: '1인분 400g', kcal: 240, nutrition: unknownNutrition() },
+    { id: 'kimchi-rice', name: '김치볶음밥', kind: 'general', baseUnit: 'g', baseAmount: 400, servingAmount: 400, servingLabel: '1인분 400g', kcal: 550, nutrition: unknownNutrition() },
+    {
+      id: 'kimchi', name: '배추김치', kind: 'general', baseUnit: 'g', baseAmount: 50, servingAmount: 50, servingUnit: '접시',
+      roughDesc: { small: '한 접시보다 적게 먹었어요', normal: '한 접시 정도예요', large: '한 접시보다 더 먹었어요' },
+      servingLabel: '1접시 50g', kcal: 20, nutrition: unknownNutrition()
+    },
+    { id: 'kimchi-ramen', name: '김치라면', kind: 'packaged', baseUnit: 'g', baseAmount: 120, packageUnit: '봉지', packageAmount: 120, servingLabel: '1봉지 120g', kcal: 500, nutrition: unknownNutrition() }
+  ];
+
+  var ALL_FOODS = FOODS.concat(SEARCH_FOODS);
   var FOOD_MAP = {};
-  FOODS.forEach(function (f) { FOOD_MAP[f.id] = f; });
+  ALL_FOODS.forEach(function (f) { FOOD_MAP[f.id] = f; });
+
+  /* 목록에 없는 음식: 이름만 남기고 양·칼로리·영양성분은 비워 둔다 */
+  function getNamedFood(name) {
+    var id = 'name:' + name;
+    if (!FOOD_MAP[id]) {
+      FOOD_MAP[id] = { id: id, name: name, kind: 'named', baseUnit: 'g', baseAmount: 1, kcal: null, nutrition: unknownNutrition() };
+    }
+    return FOOD_MAP[id];
+  }
 
   var DEFAULT_MEAL_SLOT = 'lunch';
   var TAB_INDEX = { meal: 0, water: 1, exercise: 2 };
@@ -128,7 +156,7 @@
     return {
       homeSheetMode: 'summary', // 'summary' | 'expanded'
       activeLogTab: 'meal',     // 'meal' | 'water' | 'exercise'
-      activeModal: 'none',      // 'none' | 'LG-01' | 'LG-04' | 'LG-05' | 'HM-02'
+      activeModal: 'none',      // 'none' | 'LG-01' | 'LG-02' | 'LG-04' | 'LG-05' | 'HM-02'
       selectedMealSlot: DEFAULT_MEAL_SLOT,
       showSlotPicker: false,
       summaryFocusSlot: DEFAULT_MEAL_SLOT,
@@ -146,6 +174,8 @@
       roughSize: 'normal',      // 'small' | 'normal' | 'large'
       isKeyboardOpen: false,
       keypadBuffer: '',
+      keypadFresh: false,       // 키보드를 막 열어, 처음 누른 숫자가 기존 숫자를 대신하는 상태
+      searchQuery: '',
       extremeConfirmOpen: false,
       isSaving: false,
       characterState: 'idle',   // 'idle' | 'peek' | 'peekFood' | 'eating'
@@ -156,8 +186,9 @@
       displayedHasApprox: false,
       displayedMacros: { carb: 0, protein: 0, fat: 0 },
       displayedUnknown: {},
+      displayedUnknownCount: 0,
       displayedSub: { sugar: 0, sodiumMg: 0, satFat: 0, cholesterolMg: 0 },
-      undoToast: null,          // { type: 'add'|'delete', message, targetRecordId?, deletedRecords? }
+      undoToast: null,          // { type: 'add'|'delete'|'edit', message, targetRecordId?, deletedRecords?, previousRecords?, previousFocusSlot? }
       noticeText: null,
       reducedMotion: mqReduce ? mqReduce.matches : false
     };
@@ -181,6 +212,7 @@
     sumKcal: document.getElementById('sum-kcal'),
     sumGauge: document.getElementById('sum-gauge'),
     sumGaugeFill: document.getElementById('sum-gauge-fill'),
+    detUnknownNote: document.getElementById('det-unknown-note'),
     sumMacroLine: document.getElementById('sum-macro-line'),
     summaryMealSlot: document.getElementById('summary-meal-slot'),
     detApprox: document.getElementById('det-approx'),
@@ -274,6 +306,10 @@
     return slotId === 'snack' ? '간식을 기록했어요' : (slotMeta(slotId).label + '을 기록했어요');
   }
 
+  function slotEditMsg(slotId) {
+    return slotMeta(slotId).label + ' 기록을 고쳤어요';
+  }
+
   function slotDeleteMsg(slotId) {
     return slotMeta(slotId).label + ' 기록을 삭제했어요';
   }
@@ -308,6 +344,9 @@
         roughSize: 'normal'
       };
     }
+    if (food.kind === 'named') {
+      return { draftId: 'd' + (++draftSeq), foodId: food.id, unit: 'none', amount: 0, roughSize: 'normal' };
+    }
     return {
       draftId: 'd' + (++draftSeq),
       foodId: food.id,
@@ -323,10 +362,10 @@
       return Math.round(ref * ROUGH_META[roughSize].factor);
     }
     if (unit === 'serving') {
-      return amount * (food.servingAmount || food.baseAmount);
+      return Math.round(amount * (food.servingAmount || food.baseAmount) * 10) / 10;
     }
     if (unit === 'package') {
-      return amount * (food.packageAmount || food.baseAmount);
+      return Math.round(amount * (food.packageAmount || food.baseAmount) * 10) / 10;
     }
     return amount;
   }
@@ -335,7 +374,7 @@
     var grams = getItemGrams(food, unit, amount, roughSize);
     var isApprox = unit === 'rough';
     var factor = grams / food.baseAmount;
-    var kcal = isApprox
+    var kcal = food.kcal === null ? null : isApprox
       ? Math.round((food.kcal * factor) / 10) * 10
       : Math.round(food.kcal * factor);
     var nutrition = {};
@@ -355,16 +394,31 @@
     };
   }
 
+  /* 1인분 · 1줄 · 1접시 */
+  function servingUnit(food) {
+    return food.servingUnit || '인분';
+  }
+
+  function roughDesc(food, roughSize) {
+    return food.roughDesc ? food.roughDesc[roughSize] : ROUGH_META[roughSize].desc;
+  }
+
+  /* 단위를 바꾸면 0.8325인분처럼 될 수 있어, 계산은 그대로 하고 보이는 숫자만 줄인다 */
+  function amountLabel(amount) {
+    return String(Math.max(0.01, Math.round(amount * 100) / 100));
+  }
+
   function formatAmountText(food, unit, amount, roughSize) {
+    if (unit === 'none') return '이름만 적었어요';
     var grams = getItemGrams(food, unit, amount, roughSize);
     if (unit === 'rough') {
       return ROUGH_META[roughSize].label + ' 약 ' + fmt(grams) + food.baseUnit;
     }
     if (unit === 'serving') {
-      return amount + '인분 ' + fmt(grams) + food.baseUnit;
+      return amountLabel(amount) + servingUnit(food) + ' ' + fmt(grams) + food.baseUnit;
     }
     if (unit === 'package') {
-      return amount + food.packageUnit + ' ' + fmt(grams) + food.baseUnit;
+      return amountLabel(amount) + food.packageUnit + ' ' + fmt(grams) + food.baseUnit;
     }
     return fmt(grams) + food.baseUnit;
   }
@@ -372,6 +426,7 @@
   function summarizeItems(items) {
     var kcal = 0;
     var hasApprox = false;
+    var kcalKnown = false;
     var macros = { carb: 0, protein: 0, fat: 0 };
     var sub = { sugar: 0, sodiumMg: 0, satFat: 0, cholesterolMg: 0 };
     var unknownCount = 0;
@@ -382,7 +437,10 @@
       var food = FOOD_MAP[it.foodId];
       if (!food) return;
       var c = calcNutrition(food, it.unit, it.amount, it.roughSize);
-      kcal += c.kcal;
+      if (c.kcal !== null) {
+        kcal += c.kcal;
+        kcalKnown = true;
+      }
       if (c.isApprox) hasApprox = true;
       NUTRIENT_ROWS.forEach(function (row) {
         if (c.nutrition[row.key] === null) hasMissing[row.key] = true;
@@ -410,12 +468,18 @@
 
     return {
       kcal: kcal,
+      kcalUnknown: items.length > 0 && !kcalKnown,
       hasApprox: hasApprox,
       macros: macros,
       sub: sub,
       unknown: unknown,
       unknownCount: unknownCount
     };
+  }
+
+  function kcalText(sum) {
+    if (sum.kcalUnknown) return '정보 없음';
+    return (sum.hasApprox ? '약 ' : '') + fmt(sum.kcal) + 'kcal';
   }
 
   function computeTodayTotals() {
@@ -433,6 +497,7 @@
     state.displayedMacros = t.macros;
     state.displayedSub = t.sub;
     state.displayedUnknown = t.unknown;
+    state.displayedUnknownCount = t.unknownCount;
     state.characterProp = state.todayRecords.length > 0 ? 'emptyBowl' : 'none';
   }
 
@@ -461,7 +526,7 @@
       emptyMenu: false,
       title: shortTitle,
       namesText: names.join(', '),
-      kcalText: (sum.hasApprox ? '약 ' : '') + fmt(sum.kcal) + 'kcal',
+      kcalText: kcalText(sum),
       kcal: sum.kcal,
       hasApprox: sum.hasApprox
     };
@@ -474,28 +539,32 @@
     var isModalOpen = state.activeModal !== 'none';
     var isToastTop = state.undoToast && state.homeSheetMode === 'expanded' && !isModalOpen;
 
+    var isEating = state.characterState === 'eating';
+
+    /* 알림 막대가 위에 있는 동안에는 먹기가 끝나도 캐릭터를 작게 두어 가리지 않게 한다 */
     els.stage.className = 'stage';
     if (isModalOpen) {
       els.stage.classList.add('stage--peek');
-    } else if (state.characterState === 'eating' && isToastTop) {
+    } else if (isToastTop) {
       els.stage.classList.add('stage--toast-compact');
-    } else if (state.characterState === 'eating') {
+    } else if (isEating) {
       els.stage.classList.add('stage--eating');
     } else if (state.homeSheetMode === 'expanded') {
       els.stage.classList.add('stage--expanded');
     }
+    els.stage.classList.toggle('is-eating', isEating);
 
     els.orbWrap.className = 'orb-wrap';
-    if (isModalOpen || (state.homeSheetMode === 'expanded' && !isToastTop)) {
-      els.orbWrap.classList.add('orb-wrap--sm');
-    } else if (state.characterState === 'eating' && isToastTop) {
+    if (isToastTop) {
       els.orbWrap.classList.add('orb-wrap--xs');
-    } else if (state.characterState === 'eating') {
+    } else if (isModalOpen || state.homeSheetMode === 'expanded') {
+      els.orbWrap.classList.add('orb-wrap--sm');
+    } else if (isEating) {
       els.orbWrap.classList.add('orb-wrap--md');
     }
 
     els.stageBubble.textContent = state.speechText;
-    var showBubble = !isModalOpen && (state.homeSheetMode === 'summary' || state.characterState === 'eating');
+    var showBubble = !isModalOpen && (state.homeSheetMode === 'summary' || isToastTop || isEating);
     els.stageBubble.classList.toggle('hidden', !showBubble);
 
     els.orbActionRing.classList.toggle('hidden', state.characterState !== 'eating');
@@ -540,12 +609,29 @@
     );
   }
 
-  function macroLineText(carb, protein, fat, unknown) {
-    if (unknown.carb && unknown.protein && unknown.fat) return '탄수화물·단백질·지방 정보 없음';
+  function isAllMacroUnknown(unknown) {
+    return !!(unknown.carb && unknown.protein && unknown.fat);
+  }
+
+  /* 합계에서 빠진 음식이 있으면 알린다. 모두 모르면 '정보 없음'만으로 충분하다 */
+  function unknownNoteText(unknown, unknownCount) {
+    return unknownCount > 0 && !isAllMacroUnknown(unknown) ? '정보가 없는 음식 ' + unknownCount + '개' : '';
+  }
+
+  function renderUnknownNote() {
+    var note = unknownNoteText(state.displayedUnknown, state.displayedUnknownCount);
+    els.detUnknownNote.textContent = note ? note + '는 합계에 넣지 않았어요' : '';
+    els.detUnknownNote.classList.toggle('hidden', !note);
+    els.expandSheet.classList.toggle('expand-sheet--note', !!note);
+  }
+
+  function macroLineText(carb, protein, fat, unknown, unknownCount) {
+    if (isAllMacroUnknown(unknown)) return '탄수화물·단백질·지방 정보 없음';
+    var note = unknownNoteText(unknown, unknownCount);
     function part(label, val, isUnknown) {
       return label + ' ' + (isUnknown ? '정보 없음' : fmt(val) + 'g');
     }
-    return part('탄', carb, unknown.carb) + ' · ' + part('단', protein, unknown.protein) + ' · ' + part('지', fat, unknown.fat);
+    return part('탄', carb, unknown.carb) + ' · ' + part('단', protein, unknown.protein) + ' · ' + part('지', fat, unknown.fat) + (note ? ' · ' + note : '');
   }
 
   /* 상세 숫자 칸: 모르면 '정보 없음'만 두고 목표(/154g)는 숨긴다 */
@@ -579,12 +665,13 @@
     els.sumKcal.textContent = fmt(kcal);
     els.sumGauge.setAttribute('aria-valuenow', String(kcal));
     els.sumGaugeFill.style.setProperty('--fill', pct + '%');
-    els.sumMacroLine.textContent = macroLineText(m.carb, m.protein, m.fat, unknown);
+    els.sumMacroLine.textContent = macroLineText(m.carb, m.protein, m.fat, unknown, state.displayedUnknownCount);
 
     var focusMeta = slotMeta(state.summaryFocusSlot);
     els.summaryMealSlot.innerHTML = renderMealRowHtml(focusMeta, { quick: true });
 
     /* 상세 수치 */
+    renderUnknownNote();
     els.detApprox.classList.toggle('hidden', !approx);
     els.detKcal.textContent = fmt(kcal);
     els.detGauge.setAttribute('aria-valuenow', String(kcal));
@@ -635,6 +722,14 @@
     );
   }
 
+  var BACK_BTN_HTML = '<button type="button" class="sheet-icon-btn" data-action="go-back" aria-label="뒤로"><svg aria-hidden="true"><use href="#i-back"/></svg></button>';
+
+  /* 고친 끼니에 이미 기록이 있으면 저장하기 전에 합쳐진다고 알린다 */
+  function mergeNoteHtml(fromSlot, toSlot) {
+    if (fromSlot === toSlot || getRecordsBySlot(toSlot).length === 0) return '';
+    return '<p class="merge-note" role="status">' + slotMeta(toSlot).label + '에 이미 기록이 있어요. 저장하면 하나로 합쳐져요.</p>';
+  }
+
   function renderLG01() {
     var slot = slotMeta(state.selectedMealSlot);
     var hasDraft = state.draftItems.length > 0;
@@ -650,8 +745,10 @@
         '</div>';
     }
 
+    /* 고치는 중에는 기존 기록을 덮어쓰는 '바로 기록'을 보여 주지 않는다 */
+    var isEditing = !!state.editingReplaceSlot;
     var lastMealHtml = '';
-    if (!hasDraft) {
+    if (!hasDraft && !isEditing) {
       lastMealHtml =
         '<div class="last-meal-card">' +
           '<div class="last-meal-copy">' +
@@ -688,7 +785,7 @@
         var calc = calcNutrition(f, it.unit, it.amount, it.roughSize);
         var amtText = formatAmountText(f, it.unit, it.amount, it.roughSize);
         var macroText = calc.nutrition.carb === null
-          ? '영양성분 정보 없음'
+          ? (calc.kcal === null ? '칼로리 정보 없음' : '영양성분 정보 없음')
           : ('탄 ' + calc.nutrition.carb + ' · 단 ' + calc.nutrition.protein + ' · 지 ' + calc.nutrition.fat + 'g');
         return (
           '<div class="picked-card">' +
@@ -697,8 +794,8 @@
               '<small class="tabular">' + esc(amtText) + ' · ' + esc(macroText) + '</small>' +
             '</div>' +
             '<div class="picked-card__actions">' +
-              '<button type="button" class="btn-sm-secondary btn-sm-secondary--wide" data-edit-draft="' + it.draftId + '">양 바꾸기</button>' +
-              '<button type="button" class="picked-remove-btn" data-remove-draft="' + it.draftId + '" aria-label="' + esc(f.name) + ' 빼기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>' +
+              (f.kind === 'named' ? '' : '<button type="button" class="btn-sm-secondary btn-sm-secondary--wide" data-edit-draft="' + it.draftId + '" aria-label="' + esc(f.name) + ' 양 바꾸기">양 바꾸기</button>') +
+              '<button type="button" class="btn-sm-secondary" data-remove-draft="' + it.draftId + '" aria-label="' + esc(f.name) + ' 빼기">빼기</button>' +
             '</div>' +
           '</div>'
         );
@@ -709,13 +806,20 @@
           '<div class="picked-tray">' +
             '<p class="picked-summary tabular">' +
               '<span class="picked-label-group">담은 음식 <span class="picked-badge">' + state.draftItems.length + '</span></span>' +
-              '<span class="picked-total">합계 ' + (sum.hasApprox ? '약 ' : '') + fmt(sum.kcal) + 'kcal</span>' +
+              '<span class="picked-total">합계 ' + kcalText(sum) + '</span>' +
             '</p>' +
-            '<div class="picked-cards-scroll">' + cardsHtml + '</div>' +
+            '<div class="picked-cards-scroll' + (state.draftItems.length > 2 ? ' picked-cards-scroll--more' : '') + '">' + cardsHtml + '</div>' +
           '</div>' +
           '<div class="sheet-actions">' +
             '<button type="button" class="btn-square" data-notice="사진 메모는 아직 준비 중이에요" aria-label="사진"><svg aria-hidden="true"><use href="#i-camera"/></svg><span>사진</span></button>' +
-            '<button type="button" class="btn-primary" data-action="save-meal">' + (state.editingReplaceSlot ? '저장하기' : '기록하기') + '</button>' +
+            '<button type="button" class="btn-primary" data-action="save-meal">' + (isEditing ? '저장하기' : '기록하기') + '</button>' +
+          '</div>' +
+        '</div>';
+    } else if (isEditing) {
+      footerHtml =
+        '<div class="sheet-footer">' +
+          '<div class="sheet-actions">' +
+            '<button type="button" class="btn-secondary" data-action="go-back">고치기로 돌아가기</button>' +
           '</div>' +
         '</div>';
     } else {
@@ -730,15 +834,17 @@
 
     els.modalSheet.innerHTML =
       '<div class="sheet-handle-btn" aria-hidden="true"><span class="sheet-handle-pill"></span></div>' +
-      '<div class="sheet-title-row">' +
-        '<h3>' + esc(slot.label) + (state.editingReplaceSlot ? ' 기록 고치기' : ' 기록') + '</h3>' +
+      '<div class="sheet-title-row' + (isEditing ? ' sheet-title-row--with-back' : '') + '">' +
+        (isEditing ? BACK_BTN_HTML : '') +
+        '<h3 id="modal-title">' + esc(slot.label) + (isEditing ? ' 기록 고치기' : ' 기록') + '</h3>' +
         '<button type="button" class="btn-text" data-action="toggle-slot-picker">끼니 바꾸기</button>' +
         '<button type="button" class="sheet-icon-btn" data-action="close-modal" aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>' +
       '</div>' +
       slotPickerHtml +
       '<div class="modal-sheet-body">' +
+        (isEditing ? mergeNoteHtml(state.editingReplaceSlot, state.selectedMealSlot) : '') +
         lastMealHtml +
-        '<button type="button" class="search-field" data-notice="음식 검색은 아직 준비 중이에요">' +
+        '<button type="button" class="search-field" data-action="open-search">' +
           '<svg aria-hidden="true"><use href="#i-search"/></svg><span>음식 이름으로 찾기</span>' +
         '</button>' +
         '<div class="list-tabs" role="tablist" aria-label="음식 목록 보기">' +
@@ -748,6 +854,91 @@
         '<ul class="food-list">' + rowsHtml + '</ul>' +
       '</div>' +
       footerHtml;
+  }
+
+  function normalizeName(str) {
+    return str.replace(/\s+/g, '').toLowerCase();
+  }
+
+  /* 이름이 같은 음식, 그 이름으로 시작하는 음식, 이름에 들어 있는 음식 순서 */
+  function searchFoods(query) {
+    var q = normalizeName(query);
+    if (!q) return [];
+    return ALL_FOODS
+      .map(function (f) { return { food: f, at: normalizeName(f.name).indexOf(q), len: normalizeName(f.name).length }; })
+      .filter(function (r) { return r.at >= 0; })
+      .sort(function (a, b) {
+        function rank(r) { return r.at > 0 ? 2 : (r.len === q.length ? 0 : 1); }
+        return rank(a) - rank(b);
+      })
+      .map(function (r) { return r.food; });
+  }
+
+  function renderSearchResults() {
+    var name = state.searchQuery.trim().replace(/\s+/g, ' ');
+    var box = document.getElementById('search-results');
+    /* 이미 담은 음식이 있거나 고치는 중이면 바로 기록하지 않고 함께 담는다 */
+    var addOnly = state.draftItems.length > 0 || !!state.editingReplaceSlot;
+    document.getElementById('search-clear').classList.toggle('hidden', !state.searchQuery);
+    if (!name) {
+      box.innerHTML = '<p class="search-guide">먹은 음식의 이름을 적어 주세요.</p>';
+      return;
+    }
+    var found = searchFoods(name);
+    if (found.length === 0) {
+      box.innerHTML =
+        '<div class="empty-search">' +
+          '<b>목록에 없는 음식이에요</b>' +
+          '<p>이름만으로도 ' + (addOnly ? '담을' : '기록할') + ' 수 있어요.</p>' +
+        '</div>' +
+        '<button type="button" class="btn-primary btn-primary--compact" data-action="use-typed-name"><span class="btn-ellipsis">‘' + esc(name) + '’</span><span class="btn-fixed">그대로 ' + (addOnly ? '담기' : '기록하기') + '</span></button>';
+      return;
+    }
+    var picked = {};
+    state.draftItems.forEach(function (it) { picked[it.foodId] = true; });
+    var hasExact = normalizeName(found[0].name) === normalizeName(name);
+    box.innerHTML =
+      '<p class="section-label">찾은 음식</p>' +
+      '<ul class="food-list">' +
+        found.map(function (f) {
+          var isAdded = !!picked[f.id];
+          return (
+            '<li class="food-row food-row--tall">' +
+              '<div class="food-copy"><b>' + esc(f.name) + '</b><small class="tabular">' + (f.kind === 'packaged' ? '완제품 · ' : '') + esc(f.servingLabel) + ' · ' + fmt(f.kcal) + 'kcal</small></div>' +
+              '<button type="button" class="pick-icon-btn' + (isAdded ? ' pick-icon-btn--added' : '') + '" data-search-pick="' + f.id + '" aria-label="' + esc(f.name + (isAdded ? ' 빼기' : ' 담기')) + '"><svg aria-hidden="true"><use href="#' + (isAdded ? 'i-check' : 'i-plus') + '"/></svg></button>' +
+            '</li>'
+          );
+        }).join('') +
+        (hasExact ? '' :
+          '<li class="food-row food-row--tall">' +
+            '<div class="food-copy"><b>찾는 음식이 없나요?</b><small>‘' + esc(name) + '’ 그대로 ' + (addOnly ? '담기' : '기록하기') + '</small></div>' +
+            '<button type="button" class="btn-sm-secondary btn-sm-secondary--wide" data-action="use-typed-name" aria-label="' + esc('‘' + name + '’ 그대로 ' + (addOnly ? '담기' : '기록하기')) + '">' + (addOnly ? '담기' : '바로 기록') + '</button>' +
+          '</li>') +
+      '</ul>';
+  }
+
+  /* 글자를 적는 도중에 입력칸을 다시 만들면 한글이 끊기므로, 열 때 한 번만 만들고 그 뒤에는 결과만 바꾼다 */
+  function renderLG02() {
+    if (renderedModal !== 'LG-02') {
+      els.modalSheet.innerHTML =
+        '<div class="sheet-handle-btn" aria-hidden="true"><span class="sheet-handle-pill"></span></div>' +
+        '<div class="sheet-title-row sheet-title-row--with-back">' +
+          BACK_BTN_HTML +
+          '<div class="orb-wrap orb-wrap--mini" aria-hidden="true"><span class="orb-aura"></span><span class="orb-sphere"><svg class="orb-sparkle"><use href="#i-orb-sparkle"/></svg></span></div>' +
+          '<h3 id="modal-title">음식 찾기</h3>' +
+          '<button type="button" class="sheet-icon-btn" data-action="close-modal" aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>' +
+        '</div>' +
+        '<div class="modal-sheet-body">' +
+          '<div class="search-field search-field--active">' +
+            '<svg aria-hidden="true"><use href="#i-search"/></svg>' +
+            '<input id="search-input" class="search-input" type="text" maxlength="30" autocomplete="off" enterkeyhint="done" placeholder="음식 이름으로 찾기" aria-label="음식 이름">' +
+            '<button type="button" id="search-clear" class="btn-text" data-action="clear-search">지우기</button>' +
+          '</div>' +
+          '<div id="search-results" aria-live="polite"></div>' +
+        '</div>';
+      document.getElementById('search-input').value = state.searchQuery;
+    }
+    renderSearchResults();
   }
 
   function renderLG05() {
@@ -766,7 +957,7 @@
     var unitTabs = [];
     if (food.kind === 'general') {
       unitTabs = [
-        { id: 'serving', label: '인분 (' + food.servingAmount + food.baseUnit + ')' },
+        { id: 'serving', label: servingUnit(food) + ' (' + food.servingAmount + food.baseUnit + ')' },
         { id: 'weight', label: food.baseUnit },
         { id: 'rough', label: '눈대중' }
       ];
@@ -800,17 +991,17 @@
             return '<button type="button" class="unit-pill-btn' + (sel ? ' unit-pill-btn--selected' : '') + '" data-rough="' + rk + '">' + ROUGH_META[rk].label + '</button>';
           }).join('') +
         '</div>';
-      hintHtml = '<small class="hint-text hint-text--detail tabular">' + esc(ROUGH_META[state.roughSize].desc) + ' · 약 ' + fmt(calc.grams) + food.baseUnit + '</small>';
+      hintHtml = '<small class="hint-text hint-text--detail tabular">' + esc(roughDesc(food, state.roughSize)) + ' · 약 ' + fmt(calc.grams) + food.baseUnit + '</small>';
     } else {
       var unitSuffix = state.portionUnit === 'weight'
         ? food.baseUnit
-        : (state.portionUnit === 'serving' ? '인분' : food.packageUnit);
-      var displayAmt = kbOpen ? state.keypadBuffer : String(state.portionAmount);
+        : (state.portionUnit === 'serving' ? servingUnit(food) : food.packageUnit);
+      var displayAmt = kbOpen ? state.keypadBuffer : amountLabel(state.portionAmount);
       controlHtml =
         '<div class="capsule-stepper' + (kbOpen ? ' capsule-stepper--focused' : '') + '">' +
           '<button type="button" class="capsule-stepper__btn" data-step="-1" aria-label="양 줄이기"><svg aria-hidden="true"><use href="#i-minus"/></svg></button>' +
           '<button type="button" class="capsule-stepper__val-btn tabular" data-action="open-keypad" aria-label="양 직접 입력">' +
-            '<span>' + esc(displayAmt) + (kbOpen ? '<span class="caret" aria-hidden="true"></span>' : '') + '</span>' +
+            '<span' + (kbOpen && state.keypadFresh ? ' class="is-replaceable"' : '') + '>' + esc(displayAmt) + (kbOpen ? '<span class="caret" aria-hidden="true"></span>' : '') + '</span>' +
             '<small>' + esc(unitSuffix) + '</small>' +
           '</button>' +
           '<button type="button" class="capsule-stepper__btn" data-step="1" aria-label="양 늘리기"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>' +
@@ -819,7 +1010,7 @@
         var guide = food.kind === 'packaged'
           ? ('1' + food.packageUnit + topicJosa(food.packageUnit) + ' ' + food.packageAmount + food.baseUnit + amountEnding(food.baseUnit) + '. 숫자를 누르면 직접 적을 수 있어요.')
           : (food.kind === 'general'
-            ? ('1인분은 ' + food.servingAmount + food.baseUnit + amountEnding(food.baseUnit) + '. 숫자를 누르면 직접 적을 수 있어요.')
+            ? ('1' + servingUnit(food) + topicJosa(servingUnit(food)) + ' ' + food.servingAmount + food.baseUnit + amountEnding(food.baseUnit) + '. 숫자를 누르면 직접 적을 수 있어요.')
             : '모르는 값은 0 대신 ‘정보 없음’으로 보여요.');
         hintHtml = '<small class="hint-text hint-text--detail">' + esc(guide) + '</small>';
       }
@@ -841,7 +1032,7 @@
 
     var footerOrKeyboardHtml;
     if (kbOpen) {
-      var unitLabel = state.portionUnit === 'weight' ? food.baseUnit : (state.portionUnit === 'serving' ? '인분' : food.packageUnit);
+      var unitLabel = state.portionUnit === 'weight' ? food.baseUnit : (state.portionUnit === 'serving' ? servingUnit(food) : food.packageUnit);
       footerOrKeyboardHtml =
         '<div class="ios-keyboard" role="group" aria-label="숫자 키보드">' +
           '<div class="kb-toolbar">' +
@@ -884,8 +1075,8 @@
     els.modalSheet.innerHTML =
       '<div class="sheet-handle-btn" aria-hidden="true"><span class="sheet-handle-pill"></span></div>' +
       '<div class="sheet-title-row sheet-title-row--with-back">' +
-        '<button type="button" class="sheet-icon-btn" data-action="back-to-lg01" aria-label="뒤로"><svg aria-hidden="true"><use href="#i-back"/></svg></button>' +
-        '<h3>' + esc(food.name) + '</h3>' +
+        BACK_BTN_HTML +
+        '<h3 id="modal-title">' + esc(food.name) + '</h3>' +
         '<button type="button" class="fav-toggle-btn" data-notice="즐겨찾기 저장은 아직 준비 중이에요" aria-label="즐겨찾기">' +
           '<svg aria-hidden="true"><use href="#i-star"/></svg>' +
         '</button>' +
@@ -899,7 +1090,7 @@
         '</div>' +
         '<div class="detail-kcal-bar' + (kbOpen ? ' detail-kcal-bar--compact' : '') + '">' +
           '<div class="detail-kcal-group tabular">' +
-            '<strong class="detail-kcal-num">' + prefix + fmt(calc.kcal) + ' kcal</strong>' +
+            '<strong class="detail-kcal-num">' + prefix + fmt(calc.kcal) + 'kcal</strong>' +
             '<span class="detail-kcal-base">' + prefix + fmt(calc.grams) + food.baseUnit + ' 기준</span>' +
           '</div>' +
           (kbOpen ? '' : rightMetaLink) +
@@ -948,7 +1139,7 @@
     els.modalSheet.innerHTML =
       '<div class="sheet-handle-btn" aria-hidden="true"><span class="sheet-handle-pill"></span></div>' +
       '<div class="sheet-title-row">' +
-        '<h3>오늘 숫자</h3>' +
+        '<h3 id="modal-title">오늘 숫자</h3>' +
         '<button type="button" class="sheet-icon-btn" data-action="close-modal" aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>' +
       '</div>' +
       '<div class="modal-sheet-body">' +
@@ -956,7 +1147,7 @@
         '<div class="today-kcal-row">' +
           (p ? '<span class="kcal-approx">약</span>' : '') +
           '<span class="kcal-num tabular">' + fmt(t.kcal) + '</span>' +
-          '<span class="kcal-goal tabular">/ 1,230 kcal</span>' +
+          '<span class="kcal-goal tabular">/ 1,230kcal</span>' +
         '</div>' +
         '<div class="smooth-gauge" role="progressbar" aria-valuenow="' + t.kcal + '" aria-valuemin="0" aria-valuemax="1688">' +
           '<span class="smooth-gauge__zone"></span>' +
@@ -995,14 +1186,14 @@
         if (!f) return '';
         var calc = calcNutrition(f, it.unit, it.amount, it.roughSize);
         var amtText = formatAmountText(f, it.unit, it.amount, it.roughSize);
-        var kcalText = (calc.isApprox ? '약 ' : '') + fmt(calc.kcal) + 'kcal';
+        var itemKcal = calc.kcal === null ? '칼로리 정보 없음' : (calc.isApprox ? '약 ' : '') + fmt(calc.kcal) + 'kcal';
         return (
           '<li class="food-row food-row--edit">' +
             '<div class="food-copy">' +
-              '<b class="tabular">' + esc(f.name + ' · ' + kcalText) + '</b>' +
+              '<b class="tabular">' + esc(f.name + ' · ' + itemKcal) + '</b>' +
               '<small class="tabular">' + esc(amtText) + '</small>' +
             '</div>' +
-            '<button type="button" class="btn-sm-secondary btn-sm-secondary--wide" data-edit-item="' + it.draftId + '">양 바꾸기</button>' +
+            (f.kind === 'named' ? '' : '<button type="button" class="btn-sm-secondary btn-sm-secondary--wide" data-edit-item="' + it.draftId + '" aria-label="' + esc(f.name) + ' 양 바꾸기">양 바꾸기</button>') +
             '<button type="button" class="btn-sm-secondary" data-remove-edit-item="' + it.draftId + '" aria-label="' + esc(f.name) + ' 빼기">빼기</button>' +
           '</li>'
         );
@@ -1020,7 +1211,7 @@
     els.modalSheet.innerHTML =
       '<div class="sheet-handle-btn" aria-hidden="true"><span class="sheet-handle-pill"></span></div>' +
       '<div class="sheet-title-row">' +
-        '<h3>' + esc(origSlot.label) + ' 기록 고치기</h3>' +
+        '<h3 id="modal-title">' + esc(origSlot.label) + ' 기록 고치기</h3>' +
         '<button type="button" class="sheet-icon-btn" data-action="close-modal" aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>' +
       '</div>' +
       '<div class="modal-sheet-body">' +
@@ -1031,6 +1222,7 @@
         '</div>' +
         '<p class="section-label" style="margin-top: 4px;">끼니</p>' +
         slotChoiceHtml +
+        mergeNoteHtml(origSlot.id, targetSlotId) +
       '</div>' +
       '<div class="sheet-footer">' +
         '<div class="sheet-actions">' +
@@ -1043,6 +1235,8 @@
   /* 다시 그려도 목록이 맨 위로 튀지 않게 창마다 내린 위치를 기억한다 */
   var renderedModal = null;
   var modalScroll = {};
+  /* 새로 담은 음식이 '담은 음식' 칸에서 바로 보이게 끝으로 내린다 */
+  var trayToEnd = false;
 
   /* 음식을 담거나 뺀 뒤에도 누른 줄이 손가락 아래 그대로 있게 맞춘다 */
   function renderKeepingFoodRow(foodId) {
@@ -1056,34 +1250,103 @@
     if (hiddenBelow > 0) body.scrollTop += hiddenBelow;
   }
 
+  /* ---------------------------------------------------------------
+     키보드 · 화면 읽기 기능: 창을 열고 닫거나 다시 그려도 선택 위치를 잃지 않게 한다
+     --------------------------------------------------------------- */
+  var FOCUS_ATTRS = ['data-open-meal', 'data-edit-meal', 'data-toggle-food', 'data-open-detail', 'data-edit-draft', 'data-remove-draft', 'data-search-pick', 'data-edit-item', 'data-remove-edit-item', 'data-edit-slot', 'data-pick-slot', 'data-unit', 'data-rough', 'data-step', 'data-key', 'data-action', 'data-notice'];
+  var modalOpener = null;
+
+  function describeFocus(el) {
+    if (!el || el === document.body) return null;
+    if (el.id) return { id: el.id };
+    for (var i = 0; i < FOCUS_ATTRS.length; i++) {
+      if (el.hasAttribute(FOCUS_ATTRS[i])) return { attr: FOCUS_ATTRS[i], value: el.getAttribute(FOCUS_ATTRS[i]) };
+    }
+    return null;
+  }
+
+  function findVisible(attr, value, root) {
+    var list = root.querySelectorAll('[' + attr + ']');
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].getAttribute(attr) === value && list[i].getClientRects().length > 0) return list[i];
+    }
+    return null;
+  }
+
+  function restoreFocus(desc, root) {
+    var el = null;
+    if (desc && desc.id) el = document.getElementById(desc.id);
+    else if (desc) el = findVisible(desc.attr, desc.value, root);
+    /* 처음 기록하거나 기록을 지우면 끼니 줄의 모양이 바뀌므로 같은 끼니의 + 버튼으로 간다 */
+    if (!el && desc && desc.attr === 'data-edit-meal') el = findVisible('data-open-meal', desc.value, root);
+    if (!el || el.getClientRects().length === 0) return false;
+    el.focus({ preventScroll: true });
+    return true;
+  }
+
+  function setBackgroundInert(on) {
+    [document.querySelector('.home-header'), els.stage, els.expandSheet, document.querySelector('.bottom-nav-wrap')].forEach(function (el) {
+      if (on) el.setAttribute('inert', '');
+      else el.removeAttribute('inert');
+    });
+  }
+
   function renderModal() {
     var open = state.activeModal !== 'none';
+    var wasOpen = renderedModal !== null;
+    var screenChanged = renderedModal !== state.activeModal;
+    var focusedInModal = els.modalSheet.contains(document.activeElement) ? describeFocus(document.activeElement) : null;
     els.modalOverlay.classList.toggle('hidden', !open);
     els.modalSheet.classList.toggle('hidden', !open);
+    els.modalSheet.classList.toggle('modal-sheet--full', state.activeModal === 'LG-02');
     els.modalHomeIndicator.classList.toggle('hidden', !open);
+    setBackgroundInert(open);
     var oldBody = els.modalSheet.querySelector('.modal-sheet-body');
     if (oldBody && renderedModal) modalScroll[renderedModal] = oldBody.scrollTop;
+    var oldTray = els.modalSheet.querySelector('.picked-cards-scroll');
+    if (oldTray) modalScroll.tray = oldTray.scrollTop;
     if (!open) {
       els.modalSheet.innerHTML = '';
       renderedModal = null;
       modalScroll = {};
+      if (wasOpen && !restoreFocus(modalOpener, els.expandSheet)) {
+        document.getElementById('btn-sheet-handle').focus({ preventScroll: true });
+      }
+      modalOpener = null;
       return;
     }
     /* 양 정하기는 음식마다 새로 열리므로 맨 위에서 시작한다 */
     if (state.activeModal === 'LG-05' && renderedModal !== 'LG-05') modalScroll['LG-05'] = 0;
     if (state.activeModal === 'LG-01') renderLG01();
+    else if (state.activeModal === 'LG-02') renderLG02();
     else if (state.activeModal === 'LG-04') renderLG04();
     else if (state.activeModal === 'LG-05') renderLG05();
     else if (state.activeModal === 'HM-02') renderHM02();
     renderedModal = state.activeModal;
     els.modalSheet.querySelector('.modal-sheet-body').scrollTop = modalScroll[renderedModal] || 0;
+    var tray = els.modalSheet.querySelector('.picked-cards-scroll');
+    if (tray) {
+      tray.scrollTop = trayToEnd ? tray.scrollHeight : (modalScroll.tray || 0);
+      trayToEnd = false;
+    }
+    if (screenChanged) {
+      if (state.activeModal === 'LG-02') document.getElementById('search-input').focus({ preventScroll: true });
+      else els.modalSheet.focus({ preventScroll: true });
+    } else if (focusedInModal && !els.modalSheet.contains(document.activeElement)) {
+      if (!restoreFocus(focusedInModal, els.modalSheet)) els.modalSheet.focus({ preventScroll: true });
+    }
   }
 
   function render() {
+    var focused = describeFocus(document.activeElement);
+    if (state.activeModal !== 'none' && renderedModal === null) modalOpener = focused;
     renderStage();
     renderHome();
     renderUndoToast();
     renderModal();
+    if (state.activeModal === 'none' && focused && document.activeElement === document.body) {
+      restoreFocus(focused, els.expandSheet);
+    }
   }
 
   /* ---------------------------------------------------------------
@@ -1125,6 +1388,15 @@
     render();
   }
 
+  function startToastTimer() {
+    clearToastTimer();
+    toastTimer = setTimeout(function () {
+      toastTimer = null;
+      state.undoToast = null;
+      render();
+    }, TOAST_DURATION_MS);
+  }
+
   function deleteSlotRecords(slotId) {
     var deleted = getRecordsBySlot(slotId);
     if (deleted.length === 0) {
@@ -1151,21 +1423,32 @@
       deletedRecords: deleted
     };
     render();
-    toastTimer = setTimeout(function () {
-      toastTimer = null;
-      state.undoToast = null;
-      render();
-    }, TOAST_DURATION_MS);
+    startToastTimer();
   }
 
-  /* 실행 취소가 가리키던 기록이 고치기로 바뀌었으면, 눌러도 소용없는 막대를 치운다 */
-  function dropStaleUndo() {
-    var toast = state.undoToast;
-    if (!toast || toast.type !== 'add') return;
-    var stillThere = state.todayRecords.some(function (r) { return r.id === toast.targetRecordId; });
-    if (stillThere) return;
-    clearToastTimer();
-    state.undoToast = null;
+  /* 원래 끼니의 기록을 고친 내용으로 바꾼다. 5초 동안 실행 취소로 되돌릴 수 있다 */
+  function replaceSlotRecords(origSlot, targetSlot, items) {
+    cancelEatAnim();
+    var previousRecords = state.todayRecords;
+    var previousFocusSlot = state.summaryFocusSlot;
+    var cloned = items.map(function (it) {
+      return { foodId: it.foodId, unit: it.unit, amount: it.amount, roughSize: it.roughSize };
+    });
+    state.todayRecords = previousRecords
+      .filter(function (r) { return r.slot !== origSlot; })
+      .concat([{ id: 'rec-' + (++recordSeq), slot: targetSlot, items: cloned }]);
+    state.summaryFocusSlot = targetSlot;
+    applyTotalsToDisplayed();
+    state.speechText = '같이 먹으니까 좋다!';
+    state.undoToast = {
+      type: 'edit',
+      message: slotEditMsg(origSlot),
+      previousRecords: previousRecords,
+      previousFocusSlot: previousFocusSlot
+    };
+    state.characterState = 'idle';
+    closeModalDiscard();
+    startToastTimer();
   }
 
   function saveEditedMeal() {
@@ -1179,25 +1462,7 @@
       deleteSlotRecords(origSlot);
       return;
     }
-    cancelEatAnim();
-    var cloned = state.editItems.map(function (it) {
-      return { foodId: it.foodId, unit: it.unit, amount: it.amount, roughSize: it.roughSize };
-    });
-    state.todayRecords = state.todayRecords.filter(function (r) { return r.slot !== origSlot; });
-    state.todayRecords.push({ id: 'rec-' + (++recordSeq), slot: targetSlot, items: cloned });
-    dropStaleUndo();
-    state.summaryFocusSlot = targetSlot;
-    state.activeModal = 'none';
-    state.editSlotOriginal = null;
-    state.editSlotTarget = null;
-    state.editItems = [];
-    state.editHadItems = false;
-    state.editingReplaceSlot = null;
-    state.returnModal = 'LG-01';
-    applyTotalsToDisplayed();
-    state.characterState = 'idle';
-    render();
-    showNotice('기록을 고쳤어요');
+    replaceSlotRecords(origSlot, targetSlot, state.editItems);
   }
 
   function closeModalDiscard() {
@@ -1214,10 +1479,56 @@
     state.isKeyboardOpen = false;
     state.extremeConfirmOpen = false;
     state.showSlotPicker = false;
+    state.searchQuery = '';
     if (state.characterState !== 'eating') {
       state.characterState = 'idle';
     }
     render();
+  }
+
+  /* 한 단계 앞으로 돌아간다. 담은 음식과 고치던 내용은 그대로 둔다 */
+  function goBack() {
+    if (state.activeModal === 'LG-05') {
+      state.editingFoodId = null;
+      state.editingDraftId = null;
+      state.isKeyboardOpen = false;
+      state.extremeConfirmOpen = false;
+      state.activeModal = state.returnModal === 'LG-04' ? 'LG-04' : 'LG-01';
+    } else if (state.activeModal === 'LG-02') {
+      state.searchQuery = '';
+      state.activeModal = 'LG-01';
+    } else if (state.activeModal === 'LG-01' && state.editingReplaceSlot) {
+      state.editItems = state.draftItems;
+      state.editSlotTarget = state.selectedMealSlot;
+      state.draftItems = [];
+      state.editingReplaceSlot = null;
+      state.returnModal = 'LG-04';
+      state.activeModal = 'LG-04';
+    }
+    state.characterState = state.activeModal === 'LG-01' && state.draftItems.length > 0 ? 'peekFood' : 'peek';
+    render();
+  }
+
+  /* 닫기(×), 쓸어 내리기, ESC: 안쪽 화면이면 한 단계 앞으로, 처음 화면이면 홈으로 */
+  function closeCurrentModal() {
+    var isInner = state.activeModal === 'LG-05' || state.activeModal === 'LG-02' ||
+      (state.activeModal === 'LG-01' && state.editingReplaceSlot);
+    if (isInner) goBack();
+    else closeModalDiscard();
+  }
+
+  /* 적은 이름 그대로: 담은 음식이 없으면 바로 기록하고, 있으면 함께 담는다 */
+  function useTypedName() {
+    var name = state.searchQuery.trim().replace(/\s+/g, ' ');
+    if (!name) return;
+    var item = getDefaultDraftItem(getNamedFood(name));
+    if (state.draftItems.length === 0 && !state.editingReplaceSlot) {
+      commitMealRecord([item]);
+      return;
+    }
+    if (!state.draftItems.some(function (it) { return it.foodId === item.foodId; })) state.draftItems.push(item);
+    trayToEnd = true;
+    goBack();
   }
 
   function openLG05ForFood(foodId, existingDraft, returnTo) {
@@ -1246,7 +1557,7 @@
     render();
   }
 
-  function applyLiveNumbers(kcalFloat, kcalInt, carbFloat, carbInt, proteinFloat, proteinInt, fatFloat, fatInt, showApprox, unknown) {
+  function applyLiveNumbers(kcalFloat, kcalInt, carbFloat, carbInt, proteinFloat, proteinInt, fatFloat, fatInt, showApprox, unknown, unknownCount) {
     var kcalPct = kcalFloat <= 0 ? 0 : Math.min(100, (kcalFloat / AXIS_MAX) * 100);
     var cPct = carbFloat <= 0 ? 0 : Math.min(100, (carbFloat / MACRO_GOAL.carb) * 100);
     var pPct = proteinFloat <= 0 ? 0 : Math.min(100, (proteinFloat / MACRO_GOAL.protein) * 100);
@@ -1257,6 +1568,8 @@
     state.displayedHasApprox = approxOn;
     state.displayedMacros = { carb: carbInt, protein: proteinInt, fat: fatInt };
     state.displayedUnknown = unknown;
+    state.displayedUnknownCount = unknownCount;
+    renderUnknownNote();
 
     els.sumApprox.classList.toggle('hidden', !approxOn);
     els.detApprox.classList.toggle('hidden', !approxOn);
@@ -1266,7 +1579,7 @@
     els.detGauge.setAttribute('aria-valuenow', String(kcalInt));
     els.sumGaugeFill.style.setProperty('--fill', kcalPct.toFixed(2) + '%');
     els.detGaugeFill.style.setProperty('--fill', kcalPct.toFixed(2) + '%');
-    els.sumMacroLine.textContent = macroLineText(carbInt, proteinInt, fatInt, unknown);
+    els.sumMacroLine.textContent = macroLineText(carbInt, proteinInt, fatInt, unknown, unknownCount);
     setMacroNum(els.detCarb, carbInt, unknown.carb);
     setMacroNum(els.detProtein, proteinInt, unknown.protein);
     setMacroNum(els.detFat, fatInt, unknown.fat);
@@ -1277,6 +1590,10 @@
 
   function commitMealRecord(items, customSpeech) {
     if (state.isSaving) return;
+    if (state.editingReplaceSlot) {
+      replaceSlotRecords(state.editingReplaceSlot, state.selectedMealSlot, items);
+      return;
+    }
     state.isSaving = true;
 
     cancelEatAnim();
@@ -1288,38 +1605,11 @@
       fat: state.displayedMacros.fat
     };
 
-    var replaceSlot = state.editingReplaceSlot;
     var recordId = 'rec-' + (++recordSeq);
     var cloned = items.map(function (it) {
       return { foodId: it.foodId, unit: it.unit, amount: it.amount, roughSize: it.roughSize };
     });
     var slot = state.selectedMealSlot;
-
-    if (replaceSlot) {
-      state.todayRecords = state.todayRecords.filter(function (r) { return r.slot !== replaceSlot; });
-      state.todayRecords.push({ id: recordId, slot: slot, items: cloned });
-      dropStaleUndo();
-      state.summaryFocusSlot = slot;
-      state.draftItems = [];
-      state.editingReplaceSlot = null;
-      state.editSlotOriginal = null;
-      state.editSlotTarget = null;
-      state.editItems = [];
-      state.editHadItems = false;
-      state.returnModal = 'LG-01';
-      state.editingFoodId = null;
-      state.editingDraftId = null;
-      state.isKeyboardOpen = false;
-      state.extremeConfirmOpen = false;
-      state.showSlotPicker = false;
-      state.activeModal = 'none';
-      applyTotalsToDisplayed();
-      state.characterState = 'idle';
-      state.isSaving = false;
-      render();
-      showNotice('기록을 고쳤어요');
-      return;
-    }
 
     clearToastTimer();
     state.todayRecords.push({ id: recordId, slot: slot, items: cloned });
@@ -1330,6 +1620,7 @@
     state.isKeyboardOpen = false;
     state.extremeConfirmOpen = false;
     state.showSlotPicker = false;
+    state.searchQuery = '';
     state.activeModal = 'none';
 
     var firstFoodName = cloned.length > 0 && FOOD_MAP[cloned[0].foodId] ? FOOD_MAP[cloned[0].foodId].name : null;
@@ -1373,7 +1664,8 @@
           pFloat, Math.round(pFloat),
           fFloat, Math.round(fFloat),
           target.hasApprox,
-          target.unknown
+          target.unknown,
+          target.unknownCount
         );
 
         if (p < 1) {
@@ -1394,11 +1686,7 @@
       }, EAT_DURATION_MS);
     }
 
-    toastTimer = setTimeout(function () {
-      toastTimer = null;
-      state.undoToast = null;
-      render();
-    }, TOAST_DURATION_MS);
+    startToastTimer();
   }
 
   function undoLastMeal() {
@@ -1407,7 +1695,10 @@
     cancelEatAnim();
     clearToastTimer();
 
-    if (action.type === 'delete' && action.deletedRecords) {
+    if (action.type === 'edit') {
+      state.todayRecords = action.previousRecords;
+      state.summaryFocusSlot = action.previousFocusSlot;
+    } else if (action.type === 'delete' && action.deletedRecords) {
       action.deletedRecords.forEach(function (rec) {
         state.todayRecords.push(rec);
       });
@@ -1425,19 +1716,19 @@
   function switchUnit(newUnit) {
     var food = FOOD_MAP[state.editingFoodId];
     if (!food || newUnit === state.portionUnit) return;
+    /* 적던 숫자가 있으면 먼저 반영하고, 먹은 양은 그대로 둔 채 단위만 바꾼다 */
+    if (state.isKeyboardOpen) applyTypedAmount();
     var currentGrams = getItemGrams(food, state.portionUnit, state.portionAmount, state.roughSize);
     state.portionUnit = newUnit;
     state.isKeyboardOpen = false;
     state.extremeConfirmOpen = false;
 
     if (newUnit === 'weight') {
-      state.portionAmount = Math.max(10, Math.round(currentGrams / 10) * 10);
+      state.portionAmount = Math.max(1, Math.round(currentGrams));
     } else if (newUnit === 'serving') {
-      var refS = food.servingAmount || food.baseAmount;
-      state.portionAmount = Math.max(0.5, Math.round((currentGrams / refS) * 2) / 2);
+      state.portionAmount = currentGrams / (food.servingAmount || food.baseAmount);
     } else if (newUnit === 'package') {
-      var refP = food.packageAmount || food.baseAmount;
-      state.portionAmount = Math.max(0.5, Math.round((currentGrams / refP) * 2) / 2);
+      state.portionAmount = currentGrams / (food.packageAmount || food.baseAmount);
     } else if (newUnit === 'rough') {
       var ratio = currentGrams / (food.servingAmount || food.baseAmount);
       state.roughSize = ratio < 0.85 ? 'small' : (ratio > 1.15 ? 'large' : 'normal');
@@ -1447,25 +1738,50 @@
 
   function stepAmount(dir) {
     var step = state.portionUnit === 'weight' ? 10 : 0.5;
-    var min = state.portionUnit === 'weight' ? 10 : 0.5;
+    var min = step;
     /* 숫자 키보드가 열려 있으면 화면에 적힌 숫자에서 이어서 더하고 뺀다 */
     var typed = state.isKeyboardOpen ? parseFloat(state.keypadBuffer) : NaN;
     var base = isNaN(typed) ? state.portionAmount : typed;
-    var next = Math.round((base + dir * step) * 10) / 10;
-    state.portionAmount = Math.max(min, next);
-    if (state.isKeyboardOpen) state.keypadBuffer = String(state.portionAmount);
+    var next = Math.round((base + dir * step) * 100) / 100;
+    /* 직접 적은 5g처럼 이미 최소보다 적으면 −를 눌러도 늘어나지 않게 한다 */
+    state.portionAmount = dir < 0 ? Math.max(Math.min(min, base), next) : next;
+    if (state.isKeyboardOpen) {
+      state.keypadBuffer = amountLabel(state.portionAmount);
+      state.keypadFresh = true;
+    }
     state.extremeConfirmOpen = false;
     render();
   }
 
-  function commitKeypad() {
+  /* 적은 숫자를 양에 반영한다. 비었거나 0이면 이전 양을 그대로 둔다 */
+  function applyTypedAmount() {
+    if (state.keypadFresh) return;
     var val = parseFloat(state.keypadBuffer);
-    var min = state.portionUnit === 'weight' ? 10 : 0.5;
-    if (!isNaN(val) && isFinite(val) && val >= min) {
-      state.portionAmount = state.portionUnit === 'weight' ? Math.round(val) : (Math.round(val * 10) / 10);
-    }
+    if (isNaN(val) || !isFinite(val)) return;
+    val = state.portionUnit === 'weight' ? Math.round(val) : Math.round(val * 100) / 100;
+    if (val > 0) state.portionAmount = val;
+  }
+
+  function commitKeypad() {
+    applyTypedAmount();
     state.isKeyboardOpen = false;
     state.extremeConfirmOpen = false;
+    render();
+  }
+
+  /* 화면 속 숫자 키보드와 실제 키보드가 함께 쓴다. 막 열었을 때는 처음 누른 숫자가 기존 숫자를 대신한다 */
+  function typeKey(key) {
+    if (key === 'del') {
+      state.keypadBuffer = state.keypadBuffer.slice(0, -1);
+    } else if (key === '.') {
+      if (state.portionUnit === 'weight') return;
+      if (state.keypadFresh) state.keypadBuffer = '';
+      if (state.keypadBuffer.indexOf('.') === -1) state.keypadBuffer = (state.keypadBuffer || '0') + '.';
+    } else {
+      if (state.keypadFresh || state.keypadBuffer === '0') state.keypadBuffer = '';
+      if (state.keypadBuffer.length < 5) state.keypadBuffer += key;
+    }
+    state.keypadFresh = false;
     render();
   }
 
@@ -1503,6 +1819,7 @@
       targetList[existingIdx] = updated;
     } else {
       targetList.push(updated);
+      trayToEnd = true;
     }
 
     state.editingFoodId = null;
@@ -1548,7 +1865,70 @@
     render();
   });
 
-  els.modalOverlay.addEventListener('click', closeModalDiscard);
+  els.modalOverlay.addEventListener('click', function () {
+    /* 음식 찾기에서는 위쪽 틈을 눌러도 담은 음식을 잃지 않게 앞 화면으로만 간다 */
+    if (state.activeModal === 'LG-02') goBack();
+    else closeModalDiscard();
+  });
+
+  els.modalSheet.addEventListener('input', function (e) {
+    if (e.target.id !== 'search-input') return;
+    state.searchQuery = e.target.value;
+    renderSearchResults();
+  });
+
+  /* 손잡이 쪽을 쓸어 올리거나 내리기. 버튼으로도 똑같이 할 수 있다 */
+  var DRAG_START_PX = 8;
+  var DRAG_DONE_PX = 48;
+
+  function addVerticalDrag(el, canStart, onMove, onEnd) {
+    var drag = null;
+    el.addEventListener('pointerdown', function (e) {
+      if (!e.isPrimary || e.button !== 0 || !canStart(e.target)) return;
+      drag = { id: e.pointerId, y: e.clientY, active: false };
+    });
+    /* 빠르게 끌면 마우스가 시트 밖으로 먼저 나가므로 화면 전체에서 듣는다 */
+    window.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dy = e.clientY - drag.y;
+      if (!drag.active && Math.abs(dy) < DRAG_START_PX) return;
+      if (!drag.active) {
+        drag.active = true;
+        el.setPointerCapture(drag.id);
+      }
+      onMove(dy);
+    });
+    function finish(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var wasActive = drag.active;
+      var dy = e.type === 'pointercancel' ? 0 : e.clientY - drag.y;
+      drag = null;
+      if (!wasActive) return;
+      /* 쓸고 난 뒤 따라오는 누르기가 버튼을 또 누르지 않게 막는다 */
+      function swallow(ev) { ev.stopPropagation(); ev.preventDefault(); }
+      window.addEventListener('click', swallow, true);
+      setTimeout(function () { window.removeEventListener('click', swallow, true); }, 0);
+      onEnd(dy);
+    }
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('pointercancel', finish);
+  }
+
+  addVerticalDrag(els.expandSheet, function (target) {
+    return state.homeSheetMode === 'summary' || !!target.closest('.sheet-handle-btn, .sheet-top-row');
+  }, function () {}, function (dy) {
+    if (dy <= -DRAG_DONE_PX && state.homeSheetMode === 'summary') toggleHomeSheet();
+    else if (dy >= DRAG_DONE_PX && state.homeSheetMode === 'expanded') toggleHomeSheet();
+  });
+
+  addVerticalDrag(els.modalSheet, function (target) {
+    return !!target.closest('.sheet-handle-btn, .sheet-title-row');
+  }, function (dy) {
+    els.modalSheet.style.transform = dy > 0 ? 'translateY(' + dy + 'px)' : '';
+  }, function (dy) {
+    els.modalSheet.style.transform = '';
+    if (dy >= DRAG_DONE_PX) closeCurrentModal();
+  });
 
   /* 공통 클릭 위임 */
   document.getElementById('app').addEventListener('click', function (e) {
@@ -1616,7 +1996,21 @@
     if (actionEl) {
       var act = actionEl.getAttribute('data-action');
       if (act === 'close-modal') {
-        closeModalDiscard();
+        closeCurrentModal();
+      } else if (act === 'go-back') {
+        goBack();
+      } else if (act === 'open-search') {
+        state.searchQuery = '';
+        state.activeModal = 'LG-02';
+        render();
+      } else if (act === 'clear-search') {
+        state.searchQuery = '';
+        var input = document.getElementById('search-input');
+        input.value = '';
+        renderSearchResults();
+        input.focus();
+      } else if (act === 'use-typed-name') {
+        useTypedName();
       } else if (act === 'edit-add-food') {
         state.draftItems = state.editItems.map(function (it) {
           return { draftId: it.draftId, foodId: it.foodId, unit: it.unit, amount: it.amount, roughSize: it.roughSize };
@@ -1646,17 +2040,12 @@
         if (state.draftItems.length > 0) {
           commitMealRecord(state.draftItems);
         }
-      } else if (act === 'back-to-lg01') {
-        state.editingFoodId = null;
-        state.editingDraftId = null;
-        state.isKeyboardOpen = false;
-        state.extremeConfirmOpen = false;
-        state.activeModal = state.returnModal === 'LG-04' ? 'LG-04' : 'LG-01';
-        state.characterState = state.activeModal === 'LG-04' ? 'peek' : (state.draftItems.length > 0 ? 'peekFood' : 'peek');
-        render();
       } else if (act === 'open-keypad') {
-        state.keypadBuffer = String(state.portionAmount);
-        state.isKeyboardOpen = true;
+        if (!state.isKeyboardOpen) {
+          state.keypadBuffer = amountLabel(state.portionAmount);
+          state.keypadFresh = true;
+          state.isKeyboardOpen = true;
+        }
         render();
       } else if (act === 'keypad-done') {
         commitKeypad();
@@ -1690,9 +2079,24 @@
         state.draftItems.splice(idx, 1);
       } else {
         state.draftItems.push(getDefaultDraftItem(FOOD_MAP[fid]));
+        trayToEnd = true;
       }
       state.characterState = state.draftItems.length > 0 ? 'peekFood' : 'peek';
       renderKeepingFoodRow(fid);
+      return;
+    }
+
+    var searchPickEl = e.target.closest('[data-search-pick]');
+    if (searchPickEl) {
+      var sfid = searchPickEl.getAttribute('data-search-pick');
+      if (state.draftItems.some(function (it) { return it.foodId === sfid; })) {
+        state.draftItems = state.draftItems.filter(function (it) { return it.foodId !== sfid; });
+        render();
+      } else {
+        state.draftItems.push(getDefaultDraftItem(FOOD_MAP[sfid]));
+        trayToEnd = true;
+        goBack();
+      }
       return;
     }
 
@@ -1740,42 +2144,36 @@
 
     var keyEl = e.target.closest('[data-key]');
     if (keyEl) {
-      var key = keyEl.getAttribute('data-key');
-      if (key === 'del') {
-        state.keypadBuffer = state.keypadBuffer.slice(0, -1);
-      } else if (key === '.') {
-        if (state.portionUnit !== 'weight' && state.keypadBuffer.indexOf('.') === -1) {
-          state.keypadBuffer = (state.keypadBuffer || '0') + '.';
-        }
-      } else {
-        if (state.keypadBuffer.length < 5) {
-          state.keypadBuffer = state.keypadBuffer === '0' ? key : (state.keypadBuffer + key);
-        }
-      }
-      render();
-      return;
+      typeKey(keyEl.getAttribute('data-key'));
     }
   });
 
   /* 물리 키보드 지원 (LG-05 직접 입력 중 & ESC 닫기) */
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && state.activeModal !== 'none') {
-      closeModalDiscard();
+    if (state.activeModal === 'none' || e.isComposing) return;
+    if (e.key === 'Escape') {
+      closeCurrentModal();
+      return;
+    }
+    if (e.key === 'Tab') {
+      /* 창이 열려 있으면 그 안에서만 돈다 */
+      var items = Array.prototype.filter.call(els.modalSheet.querySelectorAll('button, input'), function (el) {
+        return el.getClientRects().length > 0;
+      });
+      var first = items[0];
+      var last = items[items.length - 1];
+      var current = document.activeElement;
+      if (!els.modalSheet.contains(current) || (e.shiftKey ? (current === first || current === els.modalSheet) : current === last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
       return;
     }
     if (state.activeModal === 'LG-05' && state.isKeyboardOpen) {
-      if (e.key >= '0' && e.key <= '9') {
-        if (state.keypadBuffer.length < 5) {
-          state.keypadBuffer = state.keypadBuffer === '0' ? e.key : (state.keypadBuffer + e.key);
-          render();
-        }
-      } else if (e.key === 'Backspace') {
-        state.keypadBuffer = state.keypadBuffer.slice(0, -1);
-        render();
-      } else if (e.key === '.' && state.portionUnit !== 'weight' && state.keypadBuffer.indexOf('.') === -1) {
-        state.keypadBuffer = (state.keypadBuffer || '0') + '.';
-        render();
-      } else if (e.key === 'Enter') {
+      if (/^[0-9.]$/.test(e.key)) typeKey(e.key);
+      else if (e.key === 'Backspace') typeKey('del');
+      else if (e.key === 'Enter' && !(document.activeElement && document.activeElement.closest('.ios-keyboard, .capsule-stepper__btn'))) {
+        e.preventDefault();
         commitKeypad();
       }
     }

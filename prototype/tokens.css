@@ -52,6 +52,48 @@
   --surface-key: #FFFFFF;
   --surface-key-alt: #CBD3E1;
 
+  /* 화면 곳곳에 직접 적혀 있던 색 (값은 그대로, 이름만 붙여 옮김)
+     --alpha-색-숫자: 숫자는 진하기(%) */
+  --color-sky-1: #DFEDFF;
+  --color-sky-2: #C4E3FC;
+  --color-sky-3: #BFD5FC;
+  --color-sky-4: #D5E4FF;
+  --color-island: #000000;
+  --surface-pick: #F1F5FB;
+  --surface-stepper: #F3F7FD;
+  --surface-keyboard-bar: #F4F6F9;
+  --surface-key-hover: #F8FAFC;
+  --surface-key-press: #DCE3EE;
+  --surface-white: #FFFFFF;
+  --alpha-accent-14: rgba(29, 78, 216, 0.14);
+  --alpha-accent-24: rgba(29, 78, 216, 0.24);
+  --alpha-accent-28: rgba(29, 78, 216, 0.28);
+  --alpha-accent-45: rgba(29, 78, 216, 0.45);
+  --alpha-aqua-44: rgba(110, 209, 240, 0.44);
+  --alpha-azure-38: rgba(92, 155, 246, 0.38);
+  --alpha-ink-05: rgba(15, 23, 42, 0.05);
+  --alpha-ink-06: rgba(15, 23, 42, 0.06);
+  --alpha-ink-07: rgba(15, 23, 42, 0.07);
+  --alpha-ink-08: rgba(15, 23, 42, 0.08);
+  --alpha-ink-10: rgba(15, 23, 42, 0.10);
+  --alpha-ink-14: rgba(15, 23, 42, 0.14);
+  --alpha-ink-16: rgba(15, 23, 42, 0.16);
+  --alpha-ink-22: rgba(15, 23, 42, 0.22);
+  --alpha-ink-28: rgba(15, 23, 42, 0.28);
+  --alpha-lavender-36: rgba(198, 185, 250, 0.36);
+  --alpha-lavender-48: rgba(198, 185, 250, 0.48);
+  --alpha-mint-52: rgba(188, 238, 228, 0.52);
+  --alpha-mint-56: rgba(188, 238, 228, 0.56);
+  --alpha-navy-92: rgba(11, 19, 43, 0.92);
+  --alpha-white-28: rgba(255, 255, 255, 0.28);
+  --alpha-white-35: rgba(255, 255, 255, 0.35);
+  --alpha-white-62: rgba(255, 255, 255, 0.62);
+  --alpha-white-85: rgba(255, 255, 255, 0.85);
+  --alpha-white-90: rgba(255, 255, 255, 0.90);
+  --alpha-white-92: rgba(255, 255, 255, 0.92);
+  --alpha-white-94: rgba(255, 255, 255, 0.94);
+  --alpha-white-96: rgba(255, 255, 255, 0.96);
+
   /* 합성 & 유리 */
   --gradient-accent-icon: linear-gradient(145deg, var(--color-accent-top) 0%, var(--color-accent-solid) 100%);
   --gradient-accent-text: linear-gradient(145deg, var(--color-accent-royal) 0%, var(--color-accent-solid) 100%);

@@ -176,7 +176,7 @@
         <span id="orb-action-ring" class="orb-action-ring hidden" aria-hidden="true"></span>
         <span class="orb-sphere"><svg class="orb-sparkle" aria-hidden="true"><use href="#i-orb-sparkle"/></svg></span>
         <span id="orb-action-badge" class="orb-action-badge hidden" aria-hidden="true"><svg><use href="#i-tab-meal"/></svg></span>
-        <span id="orb-prop" class="orb-prop hidden"><svg aria-hidden="true"><use href="#i-bowl"/></svg>빈 그릇</span>
+        <span id="orb-prop" class="orb-prop hidden"><svg aria-hidden="true"><use href="#i-bowl"/></svg><span class="orb-prop__label">빈 그릇</span></span>
       </div>
       <p id="stage-name" class="stage-name">몽이 · 5일째 함께</p>
     </section>
@@ -202,7 +202,7 @@
           <div class="kcal-readout">
             <span id="sum-approx" class="kcal-approx hidden">약</span>
             <span id="sum-kcal" class="kcal-num tabular">0</span>
-            <span class="kcal-goal tabular">/ 1,230 kcal</span>
+            <span class="kcal-goal tabular">/ 1,230kcal</span>
           </div>
           <button type="button" id="btn-expand" class="sheet-action-label">
             <span>자세히</span>
@@ -225,7 +225,7 @@
           <div class="kcal-readout">
             <span id="det-approx" class="kcal-approx hidden">약</span>
             <span id="det-kcal" class="kcal-num tabular">0</span>
-            <span class="kcal-goal tabular">/ 1,230 kcal</span>
+            <span class="kcal-goal tabular">/ 1,230kcal</span>
           </div>
           <button type="button" id="btn-collapse" class="sheet-action-label">
             <span>접기</span>
@@ -233,7 +233,7 @@
           </button>
         </div>
         <div class="detail-meta-row">
-          <p class="detail-range tabular">목표 범위 1,200~1,350 kcal</p>
+          <p class="detail-range tabular">목표 범위 1,200~1,350kcal</p>
           <button type="button" id="btn-today-num" class="today-num-link">
             <span>오늘 숫자</span>
             <svg aria-hidden="true"><use href="#i-chevron"/></svg>
@@ -261,6 +261,7 @@
             <span class="macro-bar" aria-hidden="true"><span id="det-fat-fill" style="--fill: 0%;"></span></span>
           </li>
         </ul>
+        <p id="det-unknown-note" class="detail-unknown-note hidden"></p>
         <div id="log-tabs" class="log-tabs" role="tablist" aria-label="기록 종류">
           <span class="log-tabs__pill" aria-hidden="true"></span>
           <button type="button" class="log-tab" data-log-tab="meal" role="tab" aria-selected="true">
@@ -316,8 +317,8 @@
       <div class="home-indicator" aria-hidden="true"></div>
     </div>
 
-    <!-- 보조 시트 컨테이너 (LG-01, LG-05, HM-02 — 시트 위 시트 중첩 없음) -->
-    <section id="modal-sheet" class="modal-sheet hidden" aria-modal="true" role="dialog"></section>
+    <!-- 보조 시트 컨테이너 (LG-01, LG-02, LG-04, LG-05, HM-02 — 시트 위 시트 중첩 없음) -->
+    <section id="modal-sheet" class="modal-sheet hidden" aria-modal="true" role="dialog" aria-labelledby="modal-title" tabindex="-1"></section>
     <div id="modal-home-indicator" class="home-indicator hidden" aria-hidden="true"></div>
 
   </main>

@@ -144,6 +144,17 @@
   padding: 0 8px;
 }
 
+.orb-wrap--xs .orb-prop {
+  right: -4px;
+  bottom: -2px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  justify-content: center;
+}
+
+.orb-wrap--xs .orb-prop__label { display: none; }
+
 /* 보조 시트 위 쳐다보기 상태 작은 배지 */
 .orb-state-pill {
   position: absolute;
