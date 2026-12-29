@@ -1,9 +1,7 @@
-/* 임시 컴패니언 — A안 소프트 블루 오브 (흰 배경 블루 레퍼런스 질감 기준)
-   1. 중심부의 진한 블루가 외곽으로 갈수록 부드럽게 밝아지는 구조
-   2. 내부에서 은은하게 빛이 퍼지는 듯한 순수 색상 그라데이션 표현
-   3. 반사광·광택·유리·젤리·플라스틱 질감 없음 (테두리 선·하이라이트 미사용)
-   4. 색상 변화만으로 형성되는 자연스러운 입체감
-   5. 단순하고 평면적인 순백 이목구비 (눈 발광 블러 없음)
+/* 임시 컴패니언 — A안 소프트 블루 오브 (순수 색상 입체감 + 살아있는 시선·점프 모션)
+   - 질감: 반사광·유리·플라스틱·젤리 없음. 중심 진한 블루 → 외곽 맑은 스카이-시안 순수 색상 확산
+   - 표정: 정면 순백 평면 눈(평소 가끔 좌상단 응시·깜빡임) + 먹는 중 밝은 D형 평면 미소
+   - 모션: 바닥 스카이 그림자와 연동되는 부드러운 부유 및 말랑한 스쿼시·스트레치 점프
    먹은 양·칼로리·목표 달성에 따라 색이나 표정이 변하지 않는다. */
 (function () {
   'use strict';
@@ -11,46 +9,51 @@
   function createCharacterSvg(uid) {
     var p = String(uid || 'orb').replace(/[^a-zA-Z0-9_-]/g, '');
     return (
-      '<svg class="char-svg" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<svg class="char-svg" viewBox="0 0 160 176" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
         '<defs>' +
-          /* 중심의 진한 코발트 블루에서 외곽의 맑은 파스텔 스카이 블루로 자연스럽게 밝아지는 주 색상 구조 */
-          '<radialGradient id="' + p + '-body" cx="49%" cy="53%" r="53%" fx="49%" fy="53%">' +
-            '<stop offset="0%" stop-color="#1478FF"/>' +
-            '<stop offset="30%" stop-color="#1C82FF"/>' +
-            '<stop offset="58%" stop-color="#3597FF"/>' +
-            '<stop offset="80%" stop-color="#5EB2FF"/>' +
-            '<stop offset="93%" stop-color="#7EC5FF"/>' +
-            '<stop offset="100%" stop-color="#96D2FF"/>' +
+          /* 중심의 깊은 블루에서 외곽의 환한 스카이-시안으로 부드럽게 퍼지는 순수 색상 입체감 */
+          '<radialGradient id="' + p + '-body" cx="50%" cy="48%" r="54%" fx="50%" fy="48%">' +
+            '<stop offset="0%" stop-color="#0E72FF"/>' +
+            '<stop offset="30%" stop-color="#1484FF"/>' +
+            '<stop offset="56%" stop-color="#27A2FF"/>' +
+            '<stop offset="78%" stop-color="#52C4FF"/>' +
+            '<stop offset="92%" stop-color="#7AD9FF"/>' +
+            '<stop offset="100%" stop-color="#9BE7FF"/>' +
           '</radialGradient>' +
 
-          /* 하단과 외곽으로 갈수록 내부 빛이 아주 부드럽게 퍼지는 보조 색감 (반사광·광택 없음) */
-          '<radialGradient id="' + p + '-inner-diffusion" cx="62%" cy="94%" r="54%">' +
-            '<stop offset="0%" stop-color="#B8E0FF" stop-opacity="0.46"/>' +
-            '<stop offset="52%" stop-color="#88CAFF" stop-opacity="0.16"/>' +
-            '<stop offset="100%" stop-color="#3597FF" stop-opacity="0"/>' +
+          /* 아래쪽 외곽으로 내부 빛이 은은하게 퍼지는 보조 색상 (반사광·광택 없음) */
+          '<radialGradient id="' + p + '-lower-glow" cx="52%" cy="94%" r="54%">' +
+            '<stop offset="0%" stop-color="#C8F2FF" stop-opacity="0.56"/>' +
+            '<stop offset="48%" stop-color="#7EDBFF" stop-opacity="0.22"/>' +
+            '<stop offset="100%" stop-color="#27A2FF" stop-opacity="0"/>' +
           '</radialGradient>' +
 
-          /* 상단 좌측 외곽을 살짝 더 부드럽게 풀어 주는 공기감 그라데이션 */
-          '<radialGradient id="' + p + '-top-soft" cx="22%" cy="18%" r="56%">' +
-            '<stop offset="0%" stop-color="#8ACBFF" stop-opacity="0.28"/>' +
-            '<stop offset="58%" stop-color="#5EB2FF" stop-opacity="0.08"/>' +
-            '<stop offset="100%" stop-color="#1C82FF" stop-opacity="0"/>' +
+          /* 바닥 부드러운 스카이-시안 그림자 (점프 높이에 맞춰 크기·진하기가 연동) */
+          '<radialGradient id="' + p + '-ground" cx="50%" cy="50%" r="50%">' +
+            '<stop offset="0%" stop-color="#289EFF" stop-opacity="0.34"/>' +
+            '<stop offset="58%" stop-color="#56C2FF" stop-opacity="0.16"/>' +
+            '<stop offset="100%" stop-color="#56C2FF" stop-opacity="0"/>' +
           '</radialGradient>' +
         '</defs>' +
 
-        /* 매끄러운 무광 구체 (색상 변화만으로 입체감 형성, 테두리 선·하이라이트 없음) */
-        '<circle cx="80" cy="80" r="72" fill="url(#' + p + '-body)"/>' +
-        '<circle cx="80" cy="80" r="72" fill="url(#' + p + '-inner-diffusion)"/>' +
-        '<circle cx="80" cy="80" r="72" fill="url(#' + p + '-top-soft)"/>' +
+        /* 바닥 그림자 */
+        '<ellipse class="char-shadow" cx="80" cy="162" rx="38" ry="8" fill="url(#' + p + '-ground)"/>' +
 
-        /* 단순하고 평면적인 이목구비 (레퍼런스의 살짝 기울어진 우상단 응시, 블러·광택 없음) */
-        '<g class="char-face" transform="rotate(-8.5 99 54)">' +
-          '<g class="char-eyes">' +
-            '<rect x="71" y="38.5" width="19.5" height="35" rx="9.75" fill="#FFFFFF"/>' +
-            '<rect x="109" y="39" width="18.5" height="33.5" rx="9.25" fill="#FFFFFF"/>' +
+        /* 말랑하게 뜨고 점프하는 오브 본체 */
+        '<g class="char-body">' +
+          '<circle cx="80" cy="78" r="66" fill="url(#' + p + '-body)"/>' +
+          '<circle cx="80" cy="78" r="66" fill="url(#' + p + '-lower-glow)"/>' +
+
+          /* 단순하고 평면적인 순백 이목구비 (영상의 좌상단 두리번 응시 + 정지 레퍼런스의 D형 미소) */
+          '<g class="char-gaze">' +
+            '<g class="char-eyes">' +
+              /* 윗부분이 둥글고 아래쪽이 단정한 레퍼런스형 순백 눈 (평면, 블러 없음) */
+              '<path fill="#FFFFFF" d="M55.5 67.5 C55.5 60.5 60.2 56.5 65.2 56.5 C70.2 56.5 74.8 60.5 74.8 67.5 L74.8 83.2 C74.8 85.4 73.1 87.0 70.9 87.0 L59.4 87.0 C57.2 87.0 55.5 85.4 55.5 83.2 Z"/>' +
+              '<path fill="#FFFFFF" d="M85.2 67.5 C85.2 60.5 89.8 56.5 94.8 56.5 C99.8 56.5 104.5 60.5 104.5 67.5 L104.5 83.2 C104.5 85.4 102.8 87.0 100.6 87.0 L89.1 87.0 C86.9 87.0 85.2 85.4 85.2 83.2 Z"/>' +
+            '</g>' +
+            /* 먹는 중(is-eating)에만 나타나는 정지 레퍼런스의 환한 평면 D형 미소 */
+            '<path class="char-smile" fill="#FFFFFF" d="M62.5 99.5 Q80 101.2 97.5 99.5 C96.2 111.5 89.2 116.2 80 116.2 C70.8 116.2 63.8 111.5 62.5 99.5 Z"/>' +
           '</g>' +
-          /* 먹는 중(is-eating)에만 나타나는 단순한 평면 미소 */
-          '<path class="char-smile" fill="#FFFFFF" d="M84 82.5 Q99.5 84.5 114.5 82.5 C113.2 94.5 106.8 98.5 99.3 98.5 C91.8 98.5 85.4 94.5 84 82.5 Z"/>' +
         '</g>' +
       '</svg>'
     );

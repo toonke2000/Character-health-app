@@ -1,15 +1,14 @@
-/* 임시 컴패니언 자리 — A안 소프트 블루 오브 (반사광 없는 순수 색상 입체감)
+/* 임시 컴패니언 자리 — A안 소프트 블루 오브 (순수 색상 입체감 + 시선·점프 모션)
    최종 이름·디테일이 확정되면 이 폴더(character/)만 교체한다.
    먹은 양·칼로리·목표 달성에 따라 색이나 표정이 변하지 않는다. */
 
 :root {
-  --char-aura-blue: rgba(58, 152, 255, 0.24);
-  --char-aura-sky: rgba(134, 202, 255, 0.34);
-  --char-shadow-soft: rgba(24, 122, 255, 0.16);
-  --size-orb-lg: 148px;
-  --size-orb-md: 128px;
-  --size-orb-sm: 82px;
-  --size-orb-xs: 62px;
+  --char-aura-blue: rgba(34, 152, 255, 0.24);
+  --char-aura-cyan: rgba(114, 214, 255, 0.34);
+  --size-orb-lg: 152px;
+  --size-orb-md: 132px;
+  --size-orb-sm: 84px;
+  --size-orb-xs: 64px;
   --size-orb-mini: 40px;
 }
 
@@ -41,14 +40,14 @@
   height: var(--size-orb-mini);
 }
 
-/* 과한 네온 대신 내부 빛이 아주 은은하게 번지는 듯한 부드러운 공기감 오라 */
+/* 내부 빛이 은은하게 퍼지는 공기감 오라 (과한 네온/유리 광택 없음) */
 .orb-aura {
   position: absolute;
   inset: -16px;
   border-radius: var(--radius-full);
   background:
-    radial-gradient(circle at 50% 54%, var(--char-aura-blue) 0%, transparent 58%),
-    radial-gradient(circle at 50% 50%, var(--char-aura-sky) 0%, transparent 68%);
+    radial-gradient(circle at 50% 48%, var(--char-aura-blue) 0%, transparent 56%),
+    radial-gradient(circle at 50% 54%, var(--char-aura-cyan) 0%, transparent 68%);
   filter: blur(18px);
   animation: orb-breathe 4.4s ease-in-out infinite;
   pointer-events: none;
@@ -75,11 +74,6 @@
   place-items: center;
   background: none;
   box-shadow: none;
-  animation: orb-float 4.2s ease-in-out infinite;
-}
-
-.orb-wrap--mini .orb-sphere {
-  animation: none;
 }
 
 .char-mount {
@@ -89,37 +83,80 @@
   height: 100%;
 }
 
-/* 플라스틱/유리 그림자 없이 아주 가벼운 부유감만 남긴다 */
 .char-svg {
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 12px 22px var(--char-shadow-soft));
 }
 
-.orb-wrap--sm .char-svg,
-.orb-wrap--xs .char-svg {
-  filter: drop-shadow(0 6px 14px var(--char-shadow-soft));
+/* 말랑한 점프 + 부드러운 숨쉬기 (영상 레퍼런스 스쿼시·스트레치 모션) */
+.char-body {
+  transform-box: fill-box;
+  transform-origin: 50% 96%;
+  animation: char-idle-hop 7.6s cubic-bezier(0.36, 0, 0.24, 1) infinite;
 }
 
-.orb-wrap--mini .char-svg {
-  filter: drop-shadow(0 3px 6px var(--char-shadow-soft));
+.char-shadow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: char-shadow-hop 7.6s cubic-bezier(0.36, 0, 0.24, 1) infinite;
 }
 
-/* 눈 깜빡임 (평소엔 주기적으로, 먹는 중·미니·동작 줄이기에서는 멈춤) */
+/* 영상 레퍼런스의 두리번 좌상단 시선 이동 (자연스럽게 한 번씩 둘러본 뒤 정면 복귀) */
+.char-gaze {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: char-gaze-look 7.6s ease-in-out infinite;
+}
+
 .char-eyes {
   transform-box: fill-box;
   transform-origin: center;
-  animation: char-blink 5.2s ease-in-out infinite;
+  animation: char-blink 5.4s ease-in-out infinite;
 }
 
-.orb-wrap--mini .char-eyes,
+/* 먹는 중(is-eating): style.css의 0.55s 바운스에 맞춰 그림자·시선·평면 미소를 연동 */
+.stage.is-eating .char-body {
+  animation: none;
+}
+
+.stage.is-eating .char-shadow {
+  animation: char-shadow-eat 0.55s ease-in-out infinite;
+}
+
+.stage.is-eating .char-gaze {
+  animation: none;
+  transform: translate(0, -3px);
+}
+
 .stage.is-eating .char-eyes {
   animation: none;
 }
 
-/* 먹는 중(is-eating)에만 나타나는 단순한 평면 미소 */
+/* 미니 크기(40px, 음식 찾기 헤더)에서는 그림자와 이동 모션을 끄고 정면 고정 */
+.orb-wrap--mini .char-shadow {
+  display: none;
+}
+
+.orb-wrap--mini .char-body,
+.orb-wrap--mini .char-gaze,
+.orb-wrap--mini .char-eyes {
+  animation: none;
+}
+
+/* 작은 크기(확장·알림 컴팩트)에서는 점프 폭을 더 차분하게 */
+.orb-wrap--sm .char-body,
+.orb-wrap--xs .char-body {
+  animation-name: char-idle-gentle;
+}
+
+.orb-wrap--sm .char-shadow,
+.orb-wrap--xs .char-shadow {
+  animation-name: char-shadow-gentle;
+}
+
+/* 먹는 중(is-eating)에만 나타나는 단순 평면 D형 미소 */
 .char-smile {
   opacity: 0;
   transform-box: fill-box;
@@ -138,8 +175,8 @@
   position: absolute;
   inset: -7px;
   border-radius: var(--radius-full);
-  border: 1.5px solid rgba(94, 178, 255, 0.55);
-  box-shadow: 0 0 0 4px rgba(134, 202, 255, 0.18);
+  border: 1.5px solid rgba(82, 196, 255, 0.52);
+  box-shadow: 0 0 0 4px rgba(122, 217, 255, 0.18);
   pointer-events: none;
 }
 
@@ -147,7 +184,7 @@
 .orb-prop {
   position: absolute;
   right: -12px;
-  bottom: 4px;
+  bottom: 8px;
   z-index: 3;
   height: 30px;
   padding: 0 9px;
@@ -171,14 +208,14 @@
 
 .orb-wrap--sm .orb-prop {
   right: -46px;
-  bottom: 6px;
+  bottom: 8px;
   height: 26px;
   padding: 0 8px;
 }
 
 .orb-wrap--xs .orb-prop {
   right: -4px;
-  bottom: -2px;
+  bottom: 0;
   width: 26px;
   height: 26px;
   padding: 0;
@@ -215,7 +252,7 @@
 .orb-action-badge {
   position: absolute;
   right: -6px;
-  bottom: 2px;
+  bottom: 6px;
   z-index: 3;
   width: 34px;
   height: 34px;
@@ -237,7 +274,7 @@
   width: 26px;
   height: 26px;
   right: -4px;
-  bottom: -2px;
+  bottom: 0;
 }
 
 .orb-wrap--xs .orb-action-badge svg {
@@ -245,9 +282,52 @@
   height: 14px;
 }
 
-@keyframes orb-float {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-4px) scale(1.012); }
+/* 7.6초 주기: 차분한 숨쉬기 → 살짝 웅크림 → 말랑한 통통 점프 → 부드러운 착지 스쿼시 */
+@keyframes char-idle-hop {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  20% { transform: translateY(-4px) scale(0.99, 1.01); }
+  40% { transform: translateY(0) scale(1, 1); }
+  58% { transform: translateY(2px) scale(1.06, 0.93); }
+  66% { transform: translateY(-15px) scale(0.94, 1.07); }
+  74% { transform: translateY(3px) scale(1.08, 0.91); }
+  80% { transform: translateY(-2px) scale(0.98, 1.02); }
+  86% { transform: translateY(0) scale(1, 1); }
+}
+
+@keyframes char-shadow-hop {
+  0%, 100% { transform: scaleX(1); opacity: 0.92; }
+  20% { transform: scaleX(0.90); opacity: 0.78; }
+  40% { transform: scaleX(1); opacity: 0.92; }
+  58% { transform: scaleX(1.08); opacity: 1; }
+  66% { transform: scaleX(0.72); opacity: 0.56; }
+  74% { transform: scaleX(1.14); opacity: 1; }
+  80% { transform: scaleX(0.96); opacity: 0.88; }
+  86% { transform: scaleX(1); opacity: 0.92; }
+}
+
+/* 작은 크기용 부드러운 숨쉬기 */
+@keyframes char-idle-gentle {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-4px) scale(0.99, 1.015); }
+}
+
+@keyframes char-shadow-gentle {
+  0%, 100% { transform: scaleX(1); opacity: 0.90; }
+  50% { transform: scaleX(0.86); opacity: 0.68; }
+}
+
+/* 먹는 중(0.55s) orb-eat-bounce와 역위상으로 바닥 고정 */
+@keyframes char-shadow-eat {
+  0%, 100% { transform: translateY(0) scaleX(1); opacity: 0.90; }
+  25% { transform: translateY(-2px) scaleX(1.10); opacity: 1; }
+  50% { transform: translateY(5px) scaleX(0.78); opacity: 0.62; }
+  75% { transform: translateY(-1px) scaleX(1.04); opacity: 0.94; }
+}
+
+/* 7.6초 주기 중 18%~38% 구간에서 좌상단으로 귀엽게 시선 이동 */
+@keyframes char-gaze-look {
+  0%, 15%, 42%, 100% { transform: translate(0, 0) scaleX(1); }
+  22%, 34% { transform: translate(-11px, -7px) scaleX(0.92); }
 }
 
 @keyframes orb-breathe {
@@ -263,8 +343,11 @@
 @media (prefers-reduced-motion: reduce) {
   .orb-aura,
   .orb-sphere,
+  .char-body,
+  .char-shadow,
+  .char-gaze,
   .char-eyes {
-    animation: none;
+    animation: none !important;
   }
   .char-smile {
     transition: none;
