@@ -556,8 +556,8 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 71.1%;
-  width: 8.9%;
+  left: var(--zone-left, 0%);
+  width: var(--zone-width, 0%);
   background: var(--color-gauge-zone);
 }
 
@@ -589,8 +589,8 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 71.1%;
-  width: 8.9%;
+  left: var(--zone-left, 0%);
+  width: var(--zone-width, 0%);
   border-inline: 1.5px solid var(--alpha-white-96);
   pointer-events: none;
 }

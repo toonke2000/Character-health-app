@@ -6,11 +6,8 @@
 (function () {
   'use strict';
 
-  var GOAL_KCAL = 1230;
-  var RANGE_LOW = 1200;
-  var RANGE_HIGH = 1350;
-  var AXIS_MAX = RANGE_HIGH * 1.25; // 1687.5 (990 / 1687.5 = 58.7%)
-  var MACRO_GOAL = { carb: 154, protein: 62, fat: 41 };
+  /* 지금 하루 목표 { kcal, low, high, axisMax, macros }. 목표가 없으면 null (계산은 goal.js) */
+  var goal = null;
   var EAT_DURATION_MS = 1600;
   var TOAST_DURATION_MS = 5000;
   var NOTICE_DURATION_MS = 2400;
@@ -422,6 +419,9 @@
     sheetDetail: document.getElementById('sheet-detail'),
     sumApprox: document.getElementById('sum-approx'),
     sumKcal: document.getElementById('sum-kcal'),
+    sumGoal: document.getElementById('sum-goal'),
+    detGoal: document.getElementById('det-goal'),
+    detRange: document.getElementById('det-range'),
     sumGauge: document.getElementById('sum-gauge'),
     sumGaugeFill: document.getElementById('sum-gauge-fill'),
     detUnknownNote: document.getElementById('det-unknown-note'),
@@ -498,22 +498,46 @@
   }
 
   function gaugePct(kcal) {
-    if (kcal <= 0) return 0;
-    return Math.min(100, Math.round((kcal / AXIS_MAX) * 1000) / 10);
+    if (kcal <= 0 || !goal) return 0;
+    return Math.min(100, Math.round((kcal / goal.axisMax) * 1000) / 10);
   }
 
-  function macroPct(val, goal) {
-    if (val <= 0 || goal <= 0) return 0;
-    return Math.min(100, Math.round((val / goal) * 100));
+  function macroPct(val, key) {
+    if (val <= 0 || !goal) return 0;
+    return Math.min(100, Math.round((val / goal.macros[key]) * 100));
   }
 
-  /* 막대 색 상태: 화면에 보이는 숫자를 기준으로 정한다 (1,350kcal 초과만 빨강) */
+  /* 막대 색 상태: 화면에 보이는 숫자를 기준으로 정한다 (목표 범위 위쪽을 넘을 때만 빨강) */
   function gaugeStateClass(kcal) {
-    return kcal > RANGE_HIGH ? 'is-over' : '';
+    return goal && kcal > goal.high ? 'is-over' : '';
   }
 
-  function macroStateClass(val, goal) {
-    return val > goal ? 'is-over' : '';
+  function macroStateClass(val, key) {
+    return goal && val > goal.macros[key] ? 'is-over' : '';
+  }
+
+  function kcalGoalText() {
+    return goal ? '/ ' + fmt(goal.kcal) + 'kcal' : 'kcal';
+  }
+
+  function goalRangeText() {
+    return '목표 범위 ' + fmt(goal.low) + '~' + fmt(goal.high) + 'kcal';
+  }
+
+  /* 목표가 바뀌면 목표 숫자, 범위 띠, 탄단지 목표를 한 번에 맞춘다. 목표가 없으면 막대와 목표 숫자를 숨긴다 */
+  function applyGoal(nextGoal) {
+    goal = nextGoal;
+    var phone = document.getElementById('app');
+    phone.classList.toggle('no-goal', !goal);
+    [els.sumGoal, els.detGoal].forEach(function (el) { el.textContent = kcalGoalText(); });
+    ['Carb', 'Protein', 'Fat'].forEach(function (name) {
+      els['det' + name].nextElementSibling.textContent = goal ? '/' + goal.macros[name.toLowerCase()] + 'g' : 'g';
+    });
+    if (!goal) return;
+    phone.style.setProperty('--zone-left', (goal.low / goal.axisMax * 100).toFixed(1) + '%');
+    phone.style.setProperty('--zone-width', ((goal.high - goal.low) / goal.axisMax * 100).toFixed(1) + '%');
+    els.detRange.textContent = goalRangeText();
+    [els.sumGauge, els.detGauge].forEach(function (el) { el.setAttribute('aria-valuemax', String(Math.round(goal.axisMax))); });
   }
 
   function applyGaugeColors(kcal, macros) {
@@ -521,9 +545,9 @@
     [els.sumGaugeFill, els.detGaugeFill].forEach(function (el) {
       el.classList.toggle('is-over', isOver);
     });
-    els.detCarbFill.classList.toggle('is-over', !!macroStateClass(macros.carb, MACRO_GOAL.carb));
-    els.detProteinFill.classList.toggle('is-over', !!macroStateClass(macros.protein, MACRO_GOAL.protein));
-    els.detFatFill.classList.toggle('is-over', !!macroStateClass(macros.fat, MACRO_GOAL.fat));
+    els.detCarbFill.classList.toggle('is-over', !!macroStateClass(macros.carb, 'carb'));
+    els.detProteinFill.classList.toggle('is-over', !!macroStateClass(macros.protein, 'protein'));
+    els.detFatFill.classList.toggle('is-over', !!macroStateClass(macros.fat, 'fat'));
   }
 
   function clearEatTimer() {
@@ -563,16 +587,19 @@
     }
   }
 
+  function hideNotice() {
+    if (noticeTimer) clearTimeout(noticeTimer);
+    noticeTimer = null;
+    state.noticeText = null;
+    els.noticeToast.classList.add('hidden');
+  }
+
   function showNotice(text) {
     if (noticeTimer) clearTimeout(noticeTimer);
     state.noticeText = text;
     els.noticeToast.textContent = text;
     els.noticeToast.classList.remove('hidden');
-    noticeTimer = setTimeout(function () {
-      state.noticeText = null;
-      els.noticeToast.classList.add('hidden');
-      noticeTimer = null;
-    }, NOTICE_DURATION_MS);
+    noticeTimer = setTimeout(hideNotice, NOTICE_DURATION_MS);
   }
 
   /* 양 · 영양성분 계산 (reference.md 4번, interaction.md 2장) */
@@ -943,11 +970,11 @@
     els.detGauge.setAttribute('aria-valuenow', String(kcal));
     els.detGaugeFill.style.setProperty('--fill', pct + '%');
     setMacroNum(els.detCarb, m.carb, unknown.carb);
-    els.detCarbFill.style.setProperty('--fill', macroPct(m.carb, MACRO_GOAL.carb) + '%');
+    els.detCarbFill.style.setProperty('--fill', macroPct(m.carb, 'carb') + '%');
     setMacroNum(els.detProtein, m.protein, unknown.protein);
-    els.detProteinFill.style.setProperty('--fill', macroPct(m.protein, MACRO_GOAL.protein) + '%');
+    els.detProteinFill.style.setProperty('--fill', macroPct(m.protein, 'protein') + '%');
     setMacroNum(els.detFat, m.fat, unknown.fat);
-    els.detFatFill.style.setProperty('--fill', macroPct(m.fat, MACRO_GOAL.fat) + '%');
+    els.detFatFill.style.setProperty('--fill', macroPct(m.fat, 'fat') + '%');
     applyGaugeColors(kcal, m);
 
     /* 기록 탭 (쫀득한 수평 슬라이드) */
@@ -1503,8 +1530,8 @@
       return (t.hasApprox && val > 0 ? '약 ' : '') + fmt(val) + unit;
     }
 
-    function macroText(key, goal) {
-      return nutText(key, t.macros[key], 'g') + (t.unknown[key] ? '' : ' / ' + goal + 'g');
+    function macroText(key) {
+      return nutText(key, t.macros[key], 'g') + (t.unknown[key] || !goal ? '' : ' / ' + goal.macros[key] + 'g');
     }
 
     var mealsHtml = '';
@@ -1537,19 +1564,19 @@
         '<div class="today-kcal-row">' +
           (p ? '<span class="kcal-approx">약</span>' : '') +
           '<span class="kcal-num tabular">' + fmt(t.kcal) + '</span>' +
-          '<span class="kcal-goal tabular">/ 1,230kcal</span>' +
+          '<span class="kcal-goal tabular">' + kcalGoalText() + '</span>' +
         '</div>' +
-        '<div class="smooth-gauge" role="progressbar" aria-valuenow="' + t.kcal + '" aria-valuemin="0" aria-valuemax="1688">' +
+        (goal ? '<div class="smooth-gauge" role="progressbar" aria-valuenow="' + t.kcal + '" aria-valuemin="0" aria-valuemax="' + Math.round(goal.axisMax) + '">' +
           '<span class="smooth-gauge__zone"></span>' +
           '<span class="smooth-gauge__fill ' + gaugeStateClass(t.kcal) + '" style="--fill: ' + pct + '%;"></span>' +
           '<span class="smooth-gauge__marks"></span>' +
         '</div>' +
-        '<small class="hint-text tabular">목표 범위 1,200~1,350kcal</small>' +
+        '<small class="hint-text tabular">' + goalRangeText() + '</small>': '') +
         '<p class="section-label" style="margin-top: 8px;">탄수화물·단백질·지방</p>' +
         '<div class="today-macro-list tabular">' +
-          '<div class="today-macro-item"><p><span>탄수화물</span><span>' + macroText('carb', MACRO_GOAL.carb) + '</span></p><div class="macro-bar macro-bar--lg"><span class="' + macroStateClass(t.macros.carb, MACRO_GOAL.carb) + '" style="--fill: ' + macroPct(t.macros.carb, MACRO_GOAL.carb) + '%;"></span></div></div>' +
-          '<div class="today-macro-item"><p><span>단백질</span><span>' + macroText('protein', MACRO_GOAL.protein) + '</span></p><div class="macro-bar macro-bar--lg"><span class="' + macroStateClass(t.macros.protein, MACRO_GOAL.protein) + '" style="--fill: ' + macroPct(t.macros.protein, MACRO_GOAL.protein) + '%;"></span></div></div>' +
-          '<div class="today-macro-item"><p><span>지방</span><span>' + macroText('fat', MACRO_GOAL.fat) + '</span></p><div class="macro-bar macro-bar--lg"><span class="' + macroStateClass(t.macros.fat, MACRO_GOAL.fat) + '" style="--fill: ' + macroPct(t.macros.fat, MACRO_GOAL.fat) + '%;"></span></div></div>' +
+          '<div class="today-macro-item"><p><span>탄수화물</span><span>' + macroText('carb') + '</span></p><div class="macro-bar macro-bar--lg"><span class="' + macroStateClass(t.macros.carb, 'carb') + '" style="--fill: ' + macroPct(t.macros.carb, 'carb') + '%;"></span></div></div>' +
+          '<div class="today-macro-item"><p><span>단백질</span><span>' + macroText('protein') + '</span></p><div class="macro-bar macro-bar--lg"><span class="' + macroStateClass(t.macros.protein, 'protein') + '" style="--fill: ' + macroPct(t.macros.protein, 'protein') + '%;"></span></div></div>' +
+          '<div class="today-macro-item"><p><span>지방</span><span>' + macroText('fat') + '</span></p><div class="macro-bar macro-bar--lg"><span class="' + macroStateClass(t.macros.fat, 'fat') + '" style="--fill: ' + macroPct(t.macros.fat, 'fat') + '%;"></span></div></div>' +
         '</div>' +
         '<div class="nutrition-table tabular" style="margin-top: 12px; border-top: 1px solid var(--surface-hairline); padding-top: 4px;">' +
           '<p><span>당류</span><span>' + nutText('sugar', t.sub.sugar, 'g') + '</span></p>' +
@@ -2037,10 +2064,12 @@
   }
 
   function applyLiveNumbers(kcalFloat, kcalInt, carbFloat, carbInt, proteinFloat, proteinInt, fatFloat, fatInt, showApprox, unknown, unknownCount) {
-    var kcalPct = kcalFloat <= 0 ? 0 : Math.min(100, (kcalFloat / AXIS_MAX) * 100);
-    var cPct = carbFloat <= 0 ? 0 : Math.min(100, (carbFloat / MACRO_GOAL.carb) * 100);
-    var pPct = proteinFloat <= 0 ? 0 : Math.min(100, (proteinFloat / MACRO_GOAL.protein) * 100);
-    var fPct = fatFloat <= 0 ? 0 : Math.min(100, (fatFloat / MACRO_GOAL.fat) * 100);
+    function fillPct(val, max) { return val <= 0 || !goal ? 0 : Math.min(100, val / max * 100); }
+    var macroGoal = goal ? goal.macros : {};
+    var kcalPct = fillPct(kcalFloat, goal && goal.axisMax);
+    var cPct = fillPct(carbFloat, macroGoal.carb);
+    var pPct = fillPct(proteinFloat, macroGoal.protein);
+    var fPct = fillPct(fatFloat, macroGoal.fat);
     var approxOn = showApprox && kcalInt > 0;
 
     state.displayedKcal = kcalInt;
@@ -2356,11 +2385,11 @@
     showNotice('프로필 화면은 아직 준비 중이에요');
   });
   document.getElementById('btn-reset').addEventListener('click', function () {
-    if (!window.confirm('이 브라우저에 저장한 기록을 모두 지울까요? 되돌릴 수 없어요.')) return;
+    if (!window.confirm('이 브라우저에 저장한 기록과 목표를 모두 지울까요? 되돌릴 수 없어요.')) return;
     try { window.localStorage.removeItem(STORE_KEY); } catch (err) { /* 저장 공간을 쓸 수 없음 */ }
-    if (noticeTimer) { clearTimeout(noticeTimer); noticeTimer = null; }
-    els.noticeToast.classList.add('hidden');
+    hideNotice();
     loadFromStore(createInitialState);
+    window.GoalScreens.reset();
   });
 
   els.modalOverlay.addEventListener('click', function () {
@@ -2763,6 +2792,21 @@
   if (stageCharMount && window.createCharacterSvg) {
     stageCharMount.innerHTML = window.createCharacterSvg('stage');
   }
+  /* 목표와 온보딩 화면(goal-screens.js)을 연결한다. 목표가 바뀔 때마다 onGoal을 부른다 */
+  window.GoalScreens.start({
+    hasRecords: function () { return Object.keys(store.days).length > 0; },
+    today: function () { return dayKey(); },
+    notice: showNotice,
+    hideNotice: hideNotice,
+    onGoal: function (nextGoal) {
+      applyGoal(nextGoal);
+      render();
+    },
+    onFirstHome: function () {
+      if (state.todayRecords.length === 0) state.speechText = '오늘 첫 기록은 뭘로 할까요?';
+      render();
+    }
+  });
   syncClock();
   loadFromStore();
   /* 첫 화면이 그려진 뒤에 음식 목록을 읽는다 */

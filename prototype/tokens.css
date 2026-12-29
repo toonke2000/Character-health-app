@@ -29,7 +29,7 @@
   --color-gauge-track: rgba(15, 23, 42, 0.08);
   --color-gauge-zone: rgba(29, 78, 216, 0.16);
   /* 게이지 상태 색 (2026-12-28 수호 승인): 막대에만 쓰고 글자·버튼에는 쓰지 않는다
-     칼로리 1,350kcal 이하: 파랑, 초과: 부드러운 코랄→로즈 / 탄단지 목표 초과: 앰버 */
+     칼로리 목표 범위 위쪽까지: 파랑, 초과: 부드러운 코랄→로즈 / 탄단지 목표 초과: 앰버 */
   --color-gauge-over-start: #FF9E8C;          /* 목표 범위 초과: 부드러운 코랄 */
   --color-gauge-over-end: #DB4463;            /* → 로즈 */
   --color-macro-over: #E07A14;                /* 탄단지 목표 초과: 앰버 */
@@ -109,6 +109,8 @@
   /* 글자 스케일 (Pretendard 단일 산세리프) */
   --font-ui: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   --type-hero: 700 30px/34px var(--font-ui);
+  --type-intro: 700 26px/35px var(--font-ui);   /* 시작 화면의 큰 문장 */
+  --type-screen: 700 22px/30px var(--font-ui);  /* 온보딩·목표 화면의 제목 */
   --type-title: 600 17px/22px var(--font-ui);
   --type-button: 600 16px/22px var(--font-ui);
   --type-ios-time: 600 16px/20px var(--font-ui);
