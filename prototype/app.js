@@ -1,5 +1,5 @@
 /* 1~3순위 인터랙션 프로토타입 (interaction.md 기준)
-   - 서버 저장·로그인·새로고침 유지(localStorage) 미사용 — 순수 메모리 상태
+   - 기록은 이 브라우저(localStorage)에만 저장한다. 서버 저장·로그인은 없다
    - 1순위: HM-01 ↔ LG-01 식사 기록 · 선(先) 먹기 반응 · 후(後) 숫자 상승 · 5초 실행 취소
    - 2순위: LG-01 ↔ LG-05 단위·양 조절 · 실시간 탄단지/8영양 계산 · 도킹 트레이 반영
    - 3순위: HM-01 ↔ HM-02 홈 확장 시트 · 탭 전환 · 오늘 숫자 시트 */
@@ -150,7 +150,7 @@
     nutrition.fat = form.fat;
     var hasAmount = form.amount > 0;
     var food = {
-      id: 'user:' + (++userFoodSeq),
+      id: 'user:' + newId(),
       name: form.name,
       kind: hasAmount ? 'custom' : 'named',
       isUser: true,
@@ -169,11 +169,152 @@
     return itemFoodId === foodId || FOOD_MAP[itemFoodId].sourceId === foodId;
   }
 
-  var DEFAULT_MEAL_SLOT = 'lunch';
+  /* ---------------------------------------------------------------
+     날짜와 끼니. 하루는 새벽 4시에 시작한다 (structure.md 10장)
+     --------------------------------------------------------------- */
+  var DAY_START_HOUR = 4;
+  var WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+  /* daysAgo일 전의 앱 날짜. 0이면 오늘 */
+  function appDate(daysAgo) {
+    var now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getHours() < DAY_START_HOUR ? 1 : 0) - (daysAgo || 0));
+  }
+
+  function dayKey(daysAgo) {
+    var d = appDate(daysAgo);
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+
+  /* 지금 시간에 맞는 끼니 */
+  function currentSlot() {
+    var now = new Date();
+    var h = now.getHours() + now.getMinutes() / 60;
+    if (h >= 4 && h < 10.5) return 'breakfast';
+    if (h >= 10.5 && h < 15) return 'lunch';
+    if (h >= 17 && h < 21.5) return 'dinner';
+    return 'snack';
+  }
+
+  var idSeq = 0;
+  function newId() {
+    return Date.now().toString(36) + '-' + (++idSeq) + Math.random().toString(36).slice(2, 6);
+  }
+
+  /* ---------------------------------------------------------------
+     저장. { version, days: { '2026-12-29': [기록] }, foods: { 음식 id: 기록할 때의 음식 값 } }
+     음식 값을 함께 남겨, 나중에 음식 목록이 바뀌어도 지난 기록의 숫자는 그대로다
+     --------------------------------------------------------------- */
+  var STORE_KEY = 'character-health.records';
+  var STORE_VERSION = 1;
+
+  function emptyStore() {
+    return { version: STORE_VERSION, days: {}, foods: {} };
+  }
+
+  function textHash(str) {
+    var h = 5381;
+    for (var i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+
+  /* 저장해 둔 음식을 쓸 수 있게 등록하고, 앱에서 쓸 id를 돌려준다.
+     목록의 음식 값이 그 뒤에 바뀌었으면 기록할 때의 값을 따로 등록한다 */
+  function registerStoredFood(id, food) {
+    if (!FOOD_MAP[id]) {
+      FOOD_MAP[id] = food;
+      return id;
+    }
+    var text = JSON.stringify(food);
+    if (text === JSON.stringify(FOOD_MAP[id])) return id;
+    var oldId = id + '~' + textHash(text);
+    if (!FOOD_MAP[oldId]) {
+      var copy = JSON.parse(text);
+      copy.id = oldId;
+      copy.sourceId = id;
+      FOOD_MAP[oldId] = copy;
+    }
+    return oldId;
+  }
+
+  function readStore() {
+    var raw = null;
+    try {
+      raw = window.localStorage.getItem(STORE_KEY);
+      if (!raw) return emptyStore();
+      var data = JSON.parse(raw);
+      if (!data || data.version !== STORE_VERSION || !data.days || !data.foods) throw new Error('unknown store');
+      var ids = {};
+      Object.keys(data.foods).forEach(function (id) { ids[id] = registerStoredFood(id, data.foods[id]); });
+      var store = emptyStore();
+      Object.keys(data.days).forEach(function (day) {
+        store.days[day] = data.days[day].map(function (rec) {
+          return {
+            id: rec.id,
+            slot: rec.slot,
+            createdAt: rec.createdAt,
+            items: rec.items
+              .filter(function (it) { return ids[it.foodId] || FOOD_MAP[it.foodId]; })
+              .map(function (it) {
+                return { foodId: ids[it.foodId] || it.foodId, unit: it.unit, amount: it.amount, roughSize: it.roughSize };
+              })
+          };
+        });
+      });
+      return store;
+    } catch (err) {
+      /* 읽지 못한 기록은 덮어쓰지 않게 따로 남겨 둔다 */
+      try { if (raw) window.localStorage.setItem(STORE_KEY + '.unreadable', raw); } catch (e) { /* 저장 공간을 쓸 수 없음 */ }
+      return emptyStore();
+    }
+  }
+
+  var store = readStore();
+
+  /* 오늘 기록이 바뀔 때마다 부른다. 실패해도 화면의 기록은 그대로 둔다 */
+  function saveToday() {
+    var next = readStore();
+    if (state.todayRecords.length > 0) next.days[state.day] = state.todayRecords;
+    else delete next.days[state.day];
+    Object.keys(next.days).forEach(function (day) {
+      next.days[day].forEach(function (rec) {
+        rec.items.forEach(function (it) { next.foods[it.foodId] = FOOD_MAP[it.foodId]; });
+      });
+    });
+    store = next;
+    try {
+      window.localStorage.setItem(STORE_KEY, JSON.stringify(next));
+    } catch (err) {
+      showNotice('저장하지 못했어요. 다시 시도해 주세요');
+    }
+  }
+
+  /* 이어진 날수. 오늘 아직 기록하지 않았으면 어제부터 센다 (reference.md 7번) */
+  function streakDays() {
+    function has(daysAgo) {
+      var recs = daysAgo === 0 ? state.todayRecords : store.days[dayKey(daysAgo)];
+      return !!recs && recs.length > 0;
+    }
+    var count = 0;
+    for (var ago = has(0) ? 0 : 1; has(ago); ago++) count++;
+    return count;
+  }
+
+  /* 같은 끼니에 가장 최근에 먹은 음식. 메뉴 없이 남긴 기록은 건너뛴다 */
+  function findLastMeal(slotId) {
+    var days = Object.keys(store.days).filter(function (day) { return day < state.day; }).sort().reverse();
+    for (var i = 0; i < days.length; i++) {
+      var items = [];
+      store.days[days[i]].forEach(function (rec) {
+        if (rec.slot === slotId) items = items.concat(rec.items);
+      });
+      if (items.length > 0) return { isYesterday: days[i] === dayKey(1), items: items };
+    }
+    return null;
+  }
+
   var TAB_INDEX = { meal: 0, water: 1, exercise: 2 };
-  var recordSeq = 0;
   var draftSeq = 0;
-  var userFoodSeq = 0;
   var eatTimer = null;
   var eatRaf = null;
   var toastTimer = null;
@@ -186,9 +327,10 @@
       homeSheetMode: 'summary', // 'summary' | 'expanded'
       activeLogTab: 'meal',     // 'meal' | 'water' | 'exercise'
       activeModal: 'none',      // 'none' | 'LG-01' | 'LG-02' | 'LG-02-form' | 'LG-04' | 'LG-05' | 'HM-02'
-      selectedMealSlot: DEFAULT_MEAL_SLOT,
+      day: dayKey(),
+      selectedMealSlot: currentSlot(),
       showSlotPicker: false,
-      summaryFocusSlot: DEFAULT_MEAL_SLOT,
+      summaryFocusSlot: null,   // 방금 기록한 끼니. 없으면 지금 끼니
       draftItems: [],
       editSlotOriginal: null,
       editSlotTarget: null,
@@ -211,7 +353,7 @@
       characterState: 'idle',   // 'idle' | 'peek' | 'peekFood' | 'eating'
       characterProp: 'none',    // 'none' | 'emptyBowl'
       speechText: '안녕하세요! 오늘도 반가워요',
-      todayRecords: [],
+      todayRecords: store.days[dayKey()] || [],
       displayedKcal: 0,
       displayedHasApprox: false,
       displayedMacros: { carb: 0, protein: 0, fat: 0 },
@@ -264,6 +406,8 @@
     undoToast: document.getElementById('undo-toast'),
     undoToastMsg: document.getElementById('undo-toast-msg'),
     noticeToast: document.getElementById('notice-toast'),
+    homeDate: document.getElementById('home-date'),
+    statusTime: document.getElementById('status-time'),
     modalOverlay: document.getElementById('modal-overlay'),
     modalSheet: document.getElementById('modal-sheet'),
     modalHomeIndicator: document.getElementById('modal-home-indicator')
@@ -651,13 +795,15 @@
     var showProp = !isModalOpen && state.characterState !== 'eating' && state.characterProp === 'emptyBowl';
     els.orbProp.classList.toggle('hidden', !showProp);
 
-    els.stageName.textContent = state.todayRecords.length > 0 ? '6일째 함께' : '5일째 함께';
+    /* 이틀 이상 이어질 때만 보여 주고, 끊기면 조용히 비워 둔다 */
+    var streak = streakDays();
+    els.stageName.textContent = streak >= 2 ? streak + '일째 함께' : '';
   }
 
   function renderMealRowHtml(slot, opts) {
     opts = opts || {};
     var sum = summarizeSlot(slot.id);
-    var isCurrent = !sum && slot.id === DEFAULT_MEAL_SLOT;
+    var isCurrent = !sum && slot.id === currentSlot();
     var rowCls = opts.quick ? 'meal-row meal-row--quick' : 'meal-row';
     var iconCls = isCurrent ? 'meal-icon meal-icon--active' : 'meal-icon';
     var plusCls = isCurrent ? 'plus-btn plus-btn--accent' : 'plus-btn';
@@ -746,7 +892,7 @@
     els.sumGaugeFill.style.setProperty('--fill', pct + '%');
     els.sumMacroLine.textContent = macroLineText(m.carb, m.protein, m.fat, unknown, state.displayedUnknownCount);
 
-    var focusMeta = slotMeta(state.summaryFocusSlot);
+    var focusMeta = slotMeta(state.summaryFocusSlot || currentSlot());
     els.summaryMealSlot.innerHTML = renderMealRowHtml(focusMeta, { quick: true });
 
     /* 상세 수치 */
@@ -850,12 +996,13 @@
     /* 고치는 중에는 기존 기록을 덮어쓰는 '바로 기록'을 보여 주지 않는다 */
     var isEditing = !!state.editingReplaceSlot;
     var lastMealHtml = '';
-    if (!hasDraft && !isEditing) {
+    var lastMeal = !hasDraft && !isEditing ? findLastMeal(slot.id) : null;
+    if (lastMeal) {
       lastMealHtml =
         '<div class="last-meal-card">' +
           '<div class="last-meal-copy">' +
             '<b>지난번과 같게</b>' +
-            '<small>어제 점심 · 제육덮밥, 콜라</small>' +
+            '<small>' + esc((lastMeal.isYesterday ? '어제 ' : '지난번 ') + slot.label + ' · ' + lastMeal.items.map(function (it) { return FOOD_MAP[it.foodId].name; }).join(', ')) + '</small>' +
           '</div>' +
           '<button type="button" class="btn-sm-primary" data-action="quick-last-meal">바로 기록</button>' +
         '</div>';
@@ -1325,8 +1472,8 @@
   }
 
   function renderLG04() {
-    var origSlot = slotMeta(state.editSlotOriginal || DEFAULT_MEAL_SLOT);
-    var targetSlotId = state.editSlotTarget || state.editSlotOriginal || DEFAULT_MEAL_SLOT;
+    var origSlot = slotMeta(state.editSlotOriginal || currentSlot());
+    var targetSlotId = state.editSlotTarget || state.editSlotOriginal || currentSlot();
 
     var itemsHtml = '';
     if (state.editItems.length === 0) {
@@ -1503,7 +1650,7 @@
      액션 함수
      --------------------------------------------------------------- */
   function openLG01(slotId) {
-    state.selectedMealSlot = slotId || DEFAULT_MEAL_SLOT;
+    state.selectedMealSlot = slotId || currentSlot();
     state.showSlotPicker = false;
     state.returnModal = 'LG-01';
     state.editingReplaceSlot = null;
@@ -1556,6 +1703,7 @@
     cancelEatAnim();
     clearToastTimer();
     state.todayRecords = state.todayRecords.filter(function (r) { return r.slot !== slotId; });
+    saveToday();
     state.activeModal = 'none';
     state.editSlotOriginal = null;
     state.editSlotTarget = null;
@@ -1586,7 +1734,8 @@
     });
     state.todayRecords = previousRecords
       .filter(function (r) { return r.slot !== origSlot; })
-      .concat([{ id: 'rec-' + (++recordSeq), slot: targetSlot, items: cloned }]);
+      .concat([{ id: 'rec-' + newId(), slot: targetSlot, items: cloned, createdAt: new Date().toISOString() }]);
+    saveToday();
     state.summaryFocusSlot = targetSlot;
     applyTotalsToDisplayed();
     state.speechText = '같이 먹으니까 좋아요!';
@@ -1831,6 +1980,7 @@
       replaceSlotRecords(state.editingReplaceSlot, state.selectedMealSlot, items);
       return;
     }
+    syncClock();
     state.isSaving = true;
 
     cancelEatAnim();
@@ -1842,14 +1992,15 @@
       fat: state.displayedMacros.fat
     };
 
-    var recordId = 'rec-' + (++recordSeq);
+    var recordId = 'rec-' + newId();
     var cloned = items.map(function (it) {
       return { foodId: it.foodId, unit: it.unit, amount: it.amount, roughSize: it.roughSize };
     });
     var slot = state.selectedMealSlot;
 
     clearToastTimer();
-    state.todayRecords.push({ id: recordId, slot: slot, items: cloned });
+    state.todayRecords = state.todayRecords.concat([{ id: recordId, slot: slot, items: cloned, createdAt: new Date().toISOString() }]);
+    saveToday();
     state.summaryFocusSlot = slot;
     state.draftItems = [];
     state.editingFoodId = null;
@@ -1945,13 +2096,12 @@
       state.todayRecords = action.previousRecords;
       state.summaryFocusSlot = action.previousFocusSlot;
     } else if (action.type === 'delete' && action.deletedRecords) {
-      action.deletedRecords.forEach(function (rec) {
-        state.todayRecords.push(rec);
-      });
+      state.todayRecords = state.todayRecords.concat(action.deletedRecords);
     } else if (action.targetRecordId) {
       state.todayRecords = state.todayRecords.filter(function (r) { return r.id !== action.targetRecordId; });
     }
 
+    saveToday();
     state.undoToast = null;
     applyTotalsToDisplayed();
     state.characterState = 'idle';
@@ -2112,12 +2262,11 @@
     showNotice('프로필 화면은 아직 준비 중이에요');
   });
   document.getElementById('btn-reset').addEventListener('click', function () {
-    cancelEatAnim();
-    clearToastTimer();
+    if (!window.confirm('이 브라우저에 저장한 기록을 모두 지울까요? 되돌릴 수 없어요.')) return;
+    try { window.localStorage.removeItem(STORE_KEY); } catch (err) { /* 저장 공간을 쓸 수 없음 */ }
     if (noticeTimer) { clearTimeout(noticeTimer); noticeTimer = null; }
-    state = createInitialState();
     els.noticeToast.classList.add('hidden');
-    render();
+    loadFromStore(createInitialState);
   });
 
   els.modalOverlay.addEventListener('click', function () {
@@ -2332,7 +2481,7 @@
         state.draftItems = state.editItems.map(function (it) {
           return { draftId: it.draftId, foodId: it.foodId, unit: it.unit, amount: it.amount, roughSize: it.roughSize };
         });
-        state.selectedMealSlot = state.editSlotTarget || state.editSlotOriginal || DEFAULT_MEAL_SLOT;
+        state.selectedMealSlot = state.editSlotTarget || state.editSlotOriginal || currentSlot();
         state.editingReplaceSlot = state.editSlotOriginal;
         state.showSlotPicker = false;
         state.returnModal = 'LG-01';
@@ -2347,10 +2496,8 @@
         state.showSlotPicker = !state.showSlotPicker;
         render();
       } else if (act === 'quick-last-meal') {
-        commitMealRecord([
-          { foodId: 'jeyuk', unit: 'weight', amount: 400, roughSize: 'normal' },
-          { foodId: 'cola', unit: 'package', amount: 1, roughSize: 'normal' }
-        ], '제육덮밥' + TASTY_SUFFIX);
+        var last = findLastMeal(state.selectedMealSlot);
+        if (last) commitMealRecord(last.items);
       } else if (act === 'save-empty-meal') {
         commitMealRecord([], '같이 먹으니까 좋아요!');
       } else if (act === 'save-meal') {
@@ -2476,10 +2623,52 @@
     }
   });
 
+  /* 저장된 기록으로 오늘 화면을 다시 맞춘다 */
+  function loadFromStore(resetState) {
+    cancelEatAnim();
+    clearToastTimer();
+    store = readStore();
+    if (resetState) state = resetState();
+    state.day = dayKey();
+    state.todayRecords = store.days[state.day] || [];
+    state.undoToast = null;
+    applyTotalsToDisplayed();
+    state.characterState = state.activeModal === 'none' ? 'idle' : 'peek';
+    state.speechText = state.todayRecords.length > 0 ? '같이 먹으니까 좋아요!' : '안녕하세요! 오늘도 반가워요';
+    /* 고치던 기록이 바뀌었을 수 있어 고치기는 닫는다. 새로 담던 음식은 그대로 둔다 */
+    if (state.editSlotOriginal || state.editingReplaceSlot) closeModalDiscard();
+    else render();
+  }
+
+  /* 켜 둔 채로 날짜(새벽 4시)나 끼니 시간이 바뀌면 화면도 맞춘다 */
+  var shownSlot = currentSlot();
+  function syncClock() {
+    var d = appDate();
+    var now = new Date();
+    els.homeDate.textContent = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WEEKDAYS[d.getDay()] + '요일';
+    els.statusTime.textContent = now.getHours() + ':' + ('0' + now.getMinutes()).slice(-2);
+    var isNewDay = state.day !== dayKey();
+    if (!isNewDay && shownSlot === currentSlot()) return;
+    shownSlot = currentSlot();
+    state.summaryFocusSlot = null;
+    if (isNewDay) loadFromStore();
+    else if (state.activeModal === 'none') renderHome();
+  }
+
+  setInterval(syncClock, 15000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) syncClock();
+  });
+  /* 다른 탭에서 기록했으면 이 탭에도 보여 준다 */
+  window.addEventListener('storage', function (e) {
+    if (e.key === STORE_KEY || e.key === null) loadFromStore();
+  });
+
   /* 컴패니언 오브 장착 & 초기 렌더 */
   var stageCharMount = document.getElementById('stage-char-mount');
   if (stageCharMount && window.createCharacterSvg) {
     stageCharMount.innerHTML = window.createCharacterSvg('stage');
   }
-  render();
+  syncClock();
+  loadFromStore();
 })();

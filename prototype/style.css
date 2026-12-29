@@ -385,6 +385,7 @@ svg {
 .stage-name {
   flex: none;
   white-space: nowrap;
+  min-height: 18px; /* 날수가 비어 있어도 오브가 움직이지 않게 자리를 남긴다 */
   margin-top: 20px;
   font: 600 13px/18px var(--font-ui);
   color: var(--color-ink-secondary);
