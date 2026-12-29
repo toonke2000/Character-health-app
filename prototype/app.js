@@ -46,63 +46,124 @@
   }
 
   /* ---------------------------------------------------------------
-     음식 목록. foods/ 안의 파일에서 읽는다 (만드는 법: food-data/convert.py)
-     kind: 'general' 1인분을 아는 음식, 'packaged' 1개·1잔·1판으로 세는 음식, 'base' 1인분을 몰라 무게로만 적는 음식
+     음식 목록. foods/ 안의 파일에서 읽는다 (만드는 법과 줄의 순서: food-data/convert.py)
+     음식이 수십만 개라 첫 화면을 그린 뒤에 불러오고, 한 줄은 화면에 필요할 때만 음식으로 바꾼다.
+     kind: 'general' 1인분을 아는 음식, 'packaged' 1개·1잔·1회분으로 세는 음식, 'base' 1인분을 몰라 무게로만 적는 음식
      --------------------------------------------------------------- */
-  function buildFood(row, data) {
-    var baseUnit = row[5] ? 'ml' : 'g';
-    var unit = data.units[row[6]];
-    var amount = row[7];
+  var FOOD_FILES = ['dishes', 'ingredients', 'packaged', 'supplements'];
+  var foodLists = [];
+  var foodFilesLeft = FOOD_FILES.length;
+
+  /* 지금 목록의 음식과 직접 적은 음식, 저장해 둔 음식을 id로 찾는다 */
+  var FOOD_MAP = {};
+
+  function buildFood(list, index) {
+    var cells = list.rows[index].split('\t');
+    if (FOOD_MAP[cells[4]]) return FOOD_MAP[cells[4]];
+    var amount = Number(cells[8] || 0);
+    /* '회분(2정)'이면 단위는 회분, 1회분에 2정 */
+    var unit = /^([^(]*)(.*)$/.exec(list.units[cells[7]] || '');
     var food = {
-      id: row[0],
-      name: row[1],
-      kind: !amount ? 'base' : (unit === '인분' ? 'general' : 'packaged'),
-      source: data.labels[row[3]],
-      baseUnit: baseUnit,
-      baseAmount: 100,
-      servingLabel: amount ? '1' + unit + ' ' + amount + baseUnit : '100' + baseUnit,
-      kcal: row[8],
+      id: cells[4],
+      name: cells[0],
+      kind: !amount ? 'base' : (unit[1] === '인분' ? 'general' : 'packaged'),
+      source: list.labels[cells[2]],
+      baseUnit: cells[6] ? 'ml' : 'g',
+      baseAmount: Number(cells[5] || 100),
+      kcal: Number(cells[9]),
       nutrition: {}
     };
+    food.servingLabel = amount ? '1' + unit[0] + ' ' + amount + food.baseUnit : food.baseAmount + food.baseUnit;
     if (food.kind === 'general') food.servingAmount = amount;
     if (food.kind === 'packaged') {
-      food.packageUnit = unit;
+      food.packageUnit = unit[1];
       food.packageAmount = amount;
     }
-    /* 줄 끝의 빈 값은 파일에서 생략되어 있다 */
+    /* 빈칸은 0이 아니라 정보 없음이다. 줄 끝의 빈칸은 파일에서 생략되어 있다 */
     NUTRIENT_ROWS.forEach(function (nutrient, i) {
-      var value = row[9 + i];
-      food.nutrition[nutrient.key] = value === undefined ? null : value;
+      var cell = cells[10 + i];
+      food.nutrition[nutrient.key] = cell ? Number(cell) : null;
     });
+    FOOD_MAP[food.id] = food;
     return food;
   }
 
-  var FOOD_MAP = {};
-  /* 찾을 때마다 이름을 다듬지 않도록 미리 만들어 둔다 */
-  var searchIndex = [];
-
-  (window.FOOD_DATA || []).forEach(function (data) {
-    data.foods.forEach(function (row) {
-      var food = buildFood(row, data);
-      FOOD_MAP[food.id] = food;
-      var name = searchKey(food.name);
-      /* '볶음밥 (김치)'는 '김치볶음밥'으로도 찾는다 */
-      var parts = /^(.+)\((.+)\)$/.exec(name);
-      searchIndex.push({
-        food: food,
-        name: name,
-        altName: parts && !row[4] ? parts[2].replace(/,/g, '') + parts[1] : '',
-        words: name + ' ' + searchKey(data.kinds[row[2]]) + ' ' + searchKey(food.source),
-        isBrand: !!row[4]
-      });
+  /* foods/ 안의 파일이 부른다 */
+  window.addFoods = function (file) {
+    var list = {
+      rows: file.rows.split('\n'),
+      labels: file.labels.split('\n'),
+      units: file.units.split('\n')
+    };
+    var count = list.rows.length;
+    list.kindKeys = searchKeys(file.kinds);
+    list.labelKeys = searchKeys(file.labels);
+    list.kindOf = new Uint16Array(count);
+    list.labelOf = new Uint16Array(count);
+    list.groupOf = new Uint8Array(count);
+    /* 이름만 모아 한꺼번에 다듬는다. 하나씩 하면 느리다 */
+    list.nameKeys = searchKeys(list.rows.map(function (row, i) {
+      var a = row.indexOf('\t');
+      var b = row.indexOf('\t', a + 1);
+      var c = row.indexOf('\t', b + 1);
+      list.kindOf[i] = Number(row.slice(a + 1, b));
+      list.labelOf[i] = Number(row.slice(b + 1, c));
+      list.groupOf[i] = Number(row[c + 1]);
+      return row.slice(0, a);
+    }).join('\n'));
+    /* 가게 이름이 없는 '볶음밥 (김치)'는 '볶음밥'과 '김치볶음밥'으로도 찾는다 */
+    list.parts = {};
+    list.nameKeys.forEach(function (key, i) {
+      if (list.groupOf[i] !== 0) return;
+      var m = /^(.+?)\((.+)\)$/.exec(key);
+      if (m) list.parts[i] = { head: m[1], joined: m[2].replace(/,/g, '') + m[1] };
     });
-  });
+    foodLists.push(list);
+  };
 
-  /* 처음 화면의 '자주 먹는 음식'. 김치찌개, 비빔밥, 김밥, 라면, 자장면, 현미밥 */
-  var FREQUENT_FOODS = [
-    'D306-266000000-0001', 'D101-018000000-0001', 'D101-007000000-0001',
-    'D103-148000000-0001', 'D303-168000000-0001', 'D101-050000000-0001'
-  ].map(function (id) { return FOOD_MAP[id]; }).filter(Boolean);
+  /* 첫 화면을 그린 다음 부른다 */
+  function loadFoodFiles() {
+    FOOD_FILES.forEach(function (name) {
+      var script = document.createElement('script');
+      script.src = 'foods/' + name + '.js';
+      script.onload = script.onerror = function (e) {
+        foodFilesLeft--;
+        if (e.type === 'error') showNotice('음식 목록을 모두 불러오지 못했어요');
+        if (state.activeModal === 'LG-01') render();
+        if (state.activeModal === 'LG-02') renderSearchResults();
+      };
+      document.body.appendChild(script);
+    });
+  }
+
+  /* 처음 화면의 '자주 먹는 음식'. 음식 파일(dishes)에서 찾는다 */
+  var FREQUENT_IDS = [
+    'D306-266000000-0001', /* 김치찌개 */
+    'D101-018000000-0001', /* 비빔밥 */
+    'D101-007000000-0001', /* 김밥 */
+    'D103-148000000-0001', /* 라면 */
+    'D303-168000000-0001', /* 자장면 */
+    'D101-050000000-0001'  /* 현미밥 */
+  ];
+  var frequentFoods = [];
+
+  function getFrequentFoods() {
+    if (frequentFoods.length === 0) {
+      /* 음식 6개가 모두 있는 파일을 찾으면 큰 가공식품 파일은 훑지 않는다 */
+      foodLists.some(function (list) {
+        FREQUENT_IDS.forEach(function (id, order) {
+          for (var i = 0; i < list.rows.length; i++) {
+            if (list.rows[i].indexOf('\t' + id + '\t') >= 0) {
+              frequentFoods[order] = buildFood(list, i);
+              return;
+            }
+          }
+        });
+        return frequentFoods.length > 0;
+      });
+    }
+    return frequentFoods.filter(Boolean);
+  }
 
   /* 목록에 보이는 한 줄: 파리바게뜨 · 1개 75g · 158kcal */
   function foodSubText(food) {
@@ -197,14 +258,14 @@
   }
 
   /* 저장해 둔 음식을 쓸 수 있게 등록하고, 앱에서 쓸 id를 돌려준다.
-     목록의 음식 값이 그 뒤에 바뀌었으면 기록할 때의 값을 따로 등록한다 */
+     목록의 id는 지금 목록의 값만 쓴다. 저장해 둔 값은 따로 등록해, 목록이 바뀌어도 기록할 때의 값을 지킨다 */
   function registerStoredFood(id, food) {
-    if (!FOOD_MAP[id]) {
+    if (!FOOD_MAP[id] && /^(user|name):|~/.test(id)) {
       FOOD_MAP[id] = food;
       return id;
     }
     var text = JSON.stringify(food);
-    if (text === JSON.stringify(FOOD_MAP[id])) return id;
+    if (FOOD_MAP[id] && text === JSON.stringify(FOOD_MAP[id])) return id;
     var oldId = id + '~' + textHash(text);
     if (!FOOD_MAP[oldId]) {
       var copy = JSON.parse(text);
@@ -546,7 +607,9 @@
       return Math.round(amount * (food.servingAmount || food.baseAmount) * 10) / 10;
     }
     if (unit === 'package') {
-      return Math.round(amount * (food.packageAmount || food.baseAmount) * 10) / 10;
+      /* 1알에 0.5g인 건강기능식품은 소수점 셋째 자리까지 쓴다 */
+      var digits = food.packageAmount < 10 ? 1000 : 10;
+      return Math.round(amount * (food.packageAmount || food.baseAmount) * digits) / digits;
     }
     return amount;
   }
@@ -986,7 +1049,7 @@
         '</div>';
     }
 
-    var rowsHtml = FREQUENT_FOODS.map(function (f) {
+    var rowsHtml = getFrequentFoods().map(function (f) {
       var isAdded = state.draftItems.some(function (it) { return isSameFood(it.foodId, f.id); });
       var subText = foodSubText(f);
       return (
@@ -1084,33 +1147,55 @@
     return str.replace(/\s+/g, '').toLowerCase();
   }
 
-  /* 같은 음식인데 적는 법이 다른 이름을 하나로 맞춘다 */
+  /* 같은 음식인데 적는 법이 다른 이름을 하나로 맞춘다. 줄바꿈으로 나눈 이름 여러 개를 한 번에 받는다 */
+  function searchKeys(text) {
+    return text.replace(/[^\S\n]+/g, '').toLowerCase()
+      .replace(/돈까스/g, '돈가스').replace(/자장/g, '짜장').replace(/달걀/g, '계란').replace(/후라이/g, '프라이')
+      .split('\n');
+  }
+
   function searchKey(str) {
-    return normalizeName(str).replace(/돈까스/g, '돈가스').replace(/자장/g, '짜장').replace(/달걀/g, '계란').replace(/후라이/g, '프라이');
+    return searchKeys(str.replace(/\n/g, ' '))[0];
   }
 
   var SEARCH_LIMIT = 30;
 
   /* 이름이 같은 음식, 그 이름으로 시작하는 음식, 이름에 들어 있는 음식,
-     종류·가게 이름까지 합쳐 적은 낱말이 모두 들어 있는 음식 순서. 같은 순서 안에서는 가게 이름이 없는 음식과 짧은 이름이 먼저다 */
+     종류·회사 이름까지 합쳐 적은 낱말이 모두 들어 있는 음식 순서.
+     같은 순서 안에서는 일반 음식, 제품, 건강기능식품 순서이고 짧은 이름이 먼저다.
+     전체 개수와 앞의 SEARCH_LIMIT개만 돌려준다 */
   function searchFoods(query) {
     var q = searchKey(query);
-    if (!q) return [];
     var words = query.trim().split(/\s+/).map(searchKey);
-    function rank(entry) {
-      if (entry.name === q || entry.altName === q) return 0;
-      var at = entry.name.indexOf(q);
-      if (at === 0 || entry.altName.indexOf(q) === 0) return 1;
-      if (at > 0) return 2;
-      return words.every(function (w) { return entry.words.indexOf(w) >= 0; }) ? 3 : -1;
-    }
-    return searchIndex
-      .map(function (entry, order) { return { entry: entry, rank: rank(entry), order: order }; })
-      .filter(function (r) { return r.rank >= 0; })
-      .sort(function (a, b) {
-        return a.rank - b.rank || a.entry.isBrand - b.entry.isBrand || a.entry.name.length - b.entry.name.length || a.order - b.order;
-      })
-      .map(function (r) { return r.entry.food; });
+    var matches = [];
+    foodLists.forEach(function (list, listOrder) {
+      function matching(keys) {
+        return words.map(function (w) { return keys.map(function (key) { return key.indexOf(w) >= 0; }); });
+      }
+      var kindHas = matching(list.kindKeys);
+      var labelHas = matching(list.labelKeys);
+      for (var i = 0; i < list.nameKeys.length; i++) {
+        var key = list.nameKeys[i];
+        var at = key.indexOf(q);
+        var parts = list.parts[i];
+        var rank = -1;
+        if (key === q || (parts && (parts.head === q || parts.joined === q))) rank = 0;
+        else if (at === 0 || (parts && parts.joined.indexOf(q) === 0)) rank = 1;
+        else if (at > 0) rank = 2;
+        else {
+          var w = 0;
+          while (w < words.length && (key.indexOf(words[w]) >= 0 || kindHas[w][list.kindOf[i]] || labelHas[w][list.labelOf[i]])) w++;
+          if (w === words.length) rank = 3;
+        }
+        /* 순서를 숫자 하나로 만들어 빠르게 정렬한다 */
+        if (rank >= 0) matches.push({ order: rank * 1e4 + list.groupOf[i] * 1e3 + Math.min(key.length, 999), list: listOrder, index: i });
+      }
+    });
+    matches.sort(function (a, b) { return a.order - b.order || a.list - b.list || a.index - b.index; });
+    return {
+      total: matches.length,
+      foods: matches.slice(0, SEARCH_LIMIT).map(function (m) { return buildFood(foodLists[m.list], m.index); })
+    };
   }
 
   var FORM_OPEN_BTN_HTML = '<button type="button" class="btn-secondary btn-secondary--form" data-action="open-food-form">무게·영양성분 적기 (선택)</button>';
@@ -1125,7 +1210,12 @@
       box.innerHTML = '<p class="search-guide">먹은 음식의 이름을 적어 주세요.</p>';
       return;
     }
-    var found = searchFoods(name);
+    var result = searchFoods(name);
+    var found = result.foods;
+    if (found.length === 0 && foodFilesLeft > 0) {
+      box.innerHTML = '<p class="search-guide">음식 목록을 불러오고 있어요.</p>';
+      return;
+    }
     if (found.length === 0) {
       box.innerHTML =
         '<div class="empty-search">' +
@@ -1138,9 +1228,9 @@
     }
     var hasExact = normalizeName(found[0].name) === normalizeName(name);
     box.innerHTML =
-      '<p class="section-label">찾은 음식 ' + fmt(found.length) + '개' + (found.length > SEARCH_LIMIT ? ' 중 ' + SEARCH_LIMIT + '개' : '') + '</p>' +
+      '<p class="section-label">찾은 음식 ' + fmt(result.total) + '개' + (result.total > SEARCH_LIMIT ? ' 중 ' + SEARCH_LIMIT + '개' : '') + '</p>' +
       '<ul class="food-list">' +
-        found.slice(0, SEARCH_LIMIT).map(function (f) {
+        found.map(function (f) {
           var isAdded = state.draftItems.some(function (it) { return isSameFood(it.foodId, f.id); });
           var subText = foodSubText(f);
           return (
@@ -1158,7 +1248,7 @@
             '<button type="button" class="btn-sm-secondary btn-sm-secondary--wide" data-action="use-typed-name" aria-label="' + esc('‘' + name + '’ 그대로 ' + (addOnly ? '담기' : '기록하기')) + '">' + (addOnly ? '담기' : '바로 기록') + '</button>' +
           '</li>') +
       '</ul>' +
-      (found.length > SEARCH_LIMIT ? '<p class="search-guide">가게 이름이나 맛을 함께 적으면 더 정확히 찾아요.</p>' : '') +
+      (result.total > SEARCH_LIMIT ? '<p class="search-guide">회사 이름이나 맛을 함께 적으면 더 정확히 찾아요.</p>' : '') +
       (hasExact ? '' : FORM_OPEN_BTN_HTML);
   }
 
@@ -1256,6 +1346,8 @@
         { id: 'package', label: food.packageUnit + ' (' + food.packageAmount + food.baseUnit + ')' },
         { id: 'weight', label: food.baseUnit }
       ];
+      /* 5g이 안 되면 1g씩 재기 어려워 1회분으로만 적는다 */
+      if (food.packageAmount < 5) unitTabs.pop();
     } else if (food.kind === 'base') {
       unitTabs = [{ id: 'weight', label: food.baseUnit }];
     } else {
@@ -2673,4 +2765,6 @@
   }
   syncClock();
   loadFromStore();
+  /* 첫 화면이 그려진 뒤에 음식 목록을 읽는다 */
+  requestAnimationFrame(function () { setTimeout(loadFoodFiles, 0); });
 })();
