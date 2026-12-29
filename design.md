@@ -15,7 +15,7 @@
 | 휴대폰 크기 | `390 × 844` 고정 | **실제 화면의 폭과 높이에 맞춤** (4장) |
 | `LG-05` 버튼 | 처음 담기·다시 담기 모두 `목록에 담기` | **이미 담은 음식은 `이 양으로 바꾸기`** |
 | 준비 중 알림 | 규칙 없음 | **화면 정가운데 `NoticeToast`** |
-| `LG-02`·`LG-04` | 정적 화면 | **실제로 동작** (이름 그대로 기록, 고치기·삭제 + 5초 실행 취소) |
+| `LG-02`·`LG-04` | 정적 화면 | **실제로 동작** (이름 그대로 기록, 무게·영양성분 적기, 고치기·삭제 + 5초 실행 취소) |
 
 아래는 2차 개정 때의 설명이다. 2026-12-24 2차 개정. 수호가 확정·개선한 **전체 25개 화면(`wireframe-design/` · `tokens.css` · `character/orb.css` · `style.css` · `index.html`)**과 홈 인터랙션 기준 시안(`s01-preview/`)을 실제로 분석해, 기존 `design.md`(1차 개정, S01 홈만 구현 상태)와 달라진 부분을 모두 반영했다.
 
@@ -254,7 +254,7 @@
 | 화면 | 시트 클래스 / 높이 | 좌우 여백 | 캐릭터 처리 |
 | --- | --- | --- | --- |
 | `LG-01` 음식 고르기 / `LG-05` 음식 상세 / `LG-04` 고치기 / `HM-02` 오늘 숫자 | `.modal-sheet` / **`560px`** | `20px` (푸터 `18px`, 트레이 `16px`) | 시트 위 열린 하늘에 `96×96px` 오브 (`.stage--peek`, `z: 35`). 상태 배지는 쓰지 않는다 |
-| `LG-02` 음식 찾기 (영양성분 직접 적기는 준비 중) | `.modal-sheet--full` / **`790px`** (`54px` 상태바 바로 아래) | `20px` | 제목 줄 왼쪽 `40×40px` 미니 오브 (`.orb-wrap--mini`, 움직임 없이 정면 고정) |
+| `LG-02` 음식 찾기, 무게·영양성분 적기 | `.modal-sheet--full` / **`790px`** (`54px` 상태바 바로 아래) | `20px` | 제목 줄 왼쪽 `40×40px` 미니 오브 (`.orb-wrap--mini`, 움직임 없이 정면 고정) |
 | `LG-03` 운동 시간 고르기 | `.modal-sheet--low` / **`300px`** | `20px` | `.stage--peek` `96×96px` 오브 유지 |
 
 ### `z-index` 레이어 계층 (`tokens.css`)
@@ -349,9 +349,10 @@
 | `ListTabs` | `.list-tabs`, `.list-tab` | 2단 알약 탭 **`자주 먹는 음식` / `★ 즐겨찾기`**, 각 `44px` | 자주 먹는 음식 / 즐겨찾기 |
 | `FoodRow` | `.food-list`, `.food-row`, `.food-row-btn` | 기본 `50px`, `--tall` `56px`(`LG-02`), `--edit`(`LG-04`). **줄 전체가 버튼 하나이고, 이름·설명·아이콘 어디를 눌러도 `LG-05`가 열린다** | 담기 전 / 담음 |
 | `PickIcon` | `.pick-icon-btn`, `.pick-icon-btn--added` | 음식 줄 오른쪽의 원형 표시. 따로 눌리는 버튼이 아니라 줄 버튼의 일부다. 미선택 `#F1F5FB` `+` / 담음 `#1D4ED8` 흰 `✓` | 담기 전 / 담음 |
-| `PickedTray` | `.sheet-footer--tray`, `.picked-tray`, `.picked-badge`, `.picked-card` | 연파랑 그라데이션 + `1.5px` 상단 파랑 테두리 + 상향 그림자 + `20px` 파란 개수 배지 + 순백 `.picked-card`(`54px`, `양 바꾸기`·`빼기`). 목록 최대 높이 `120px`, 3개부터 `138px` 안에서 스크롤 | 1개 / 2개 / 3개 이상 |
+| `PickedTray` | `.sheet-footer--tray`, `.picked-tray`, `.picked-badge`, `.picked-card` | 연파랑 그라데이션 + `1.5px` 상단 파랑 테두리 + 상향 그림자 + `20px` 파란 개수 배지 + 순백 `.picked-card`(`54px`, `양 바꾸기`·`빼기`. 무게를 모르는 음식은 `정보 적기`·`빼기`). 목록 최대 높이 `120px`, 3개부터 `138px` 안에서 스크롤 | 1개 / 2개 / 3개 이상 |
 | `FavToggleBtn` | `.fav-toggle-btn`, `.fav-toggle-btn--on` | `44×44`, 제목 줄 `#i-star` / `#i-star-fill`(`#1D4ED8`) | 해제 / 등록 |
 | `MacroBubbles` | `.macro-bubbles`, `.macro-bubble` | `84×84` 3원(`-10px` 겹침, 가운데 단백질 `z: 2`+흰 테두리), `--compact` `70×70` | 숫자 / `정보 없음` |
+| `FoodForm` | `.form-field`, `.form-label`, `.form-row--2/--3`, `.text-field` | `LG-02` 무게·영양성분 적기. 이름 1칸, 먹은 양·칼로리 2열, 탄·단·지 3열(간격 `8px`). 입력칸 `h: 48`, 글자 `16px`, 단위는 오른쪽 `13px`. 버튼 `48px`(위 여백 `16px`). 라벨 옆에 옅은 `(선택)` | 기본 / 포커스(`2px solid #1D4ED8` + `3px` 반투명 링) |
 | `DetailKcalBar` | `.detail-kcal-bar`, `.detail-kcal-link` | 좌측 `22px` kcal + 기준량, 우측 `영양소 상세 ›` / `영양성분 적기 ›`(`44px`) | 기본 / `--compact` |
 | `UnitPill` | `.unit-pill`, `.unit-pill-btn` | `h: 48` 캡슐 홈, 내부 버튼 `44px`, `--sub` 눈대중 `조금·보통·많이` | 미선택 / 선택(순백 알약+`#1D4ED8`) |
 | `CapsuleStepper` | `.capsule-stepper`, `.capsule-stepper__btn` | `h: 50` 캡슐(`#F3F7FD`), 좌우 `44×44` 원형 `−`/`+`, 중앙 `22px` 숫자 | 기본 / `--focused`(`2px solid #1D4ED8`) |
