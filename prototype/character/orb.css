@@ -5,10 +5,10 @@
 :root {
   --char-aura-blue: rgba(34, 152, 255, 0.24);
   --char-aura-cyan: rgba(114, 214, 255, 0.34);
-  --size-orb-lg: 152px;
-  --size-orb-md: 132px;
-  --size-orb-sm: 84px;
-  --size-orb-xs: 64px;
+  --size-orb-lg: 180px;
+  --size-orb-md: 154px;
+  --size-orb-sm: 96px;
+  --size-orb-xs: 68px;
   --size-orb-mini: 40px;
 }
 
