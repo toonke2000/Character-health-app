@@ -3,12 +3,23 @@
 ## 현재 상태
 - 상태: 비어 있음
 - 담당 AI: 없음
-- 현재 단계: 기존 prototype 백업(prototype-backup-sky/) 및 유령 고양이용 로폴리 트와일라잇 집 배경 임시 적용 완료 (수호 확인 전)
+- 현재 단계: prototype 캐릭터·배경을 발광 오브 + 밝은 하늘 배경 상태로 복원 완료 (수호 확인 전)
 
 상태는 "비어 있음" 또는 "작업 중"으로만 적는다.
 
 ## 기록
 새 기록을 맨 위에 쓴다.
+
+### 2026-12-29 · 안티그래비티 (prototype 캐릭터·배경을 발광 오브 + 밝은 하늘 배경으로 복원)
+- 한 일: Git 기록은 되돌리지 않고 파일도 삭제하지 않은 채, `prototype/`의 캐릭터와 배경만 커밋 `41a177c` 시점(**밝은 Nature 하늘 배경 + 발광 퍼리윙클-블루 3D 오브**)으로 되돌렸다. 그 이후 추가한 기능 수정(게이지 파랑/빨강·탄단지 주황, 음식 줄 전체 눌러 `LG-05` 열기, 가운데 알림 정렬, `LG-02` 음식 찾기)은 그대로 유지했다.
+  - `prototype/character/orb.css`: `41a177c` 버전 그대로 복원.
+  - `prototype/index.html`: `character/room.css`·`character/character.js` 연결 제거, 홈 오브의 `#i-orb-sparkle` 복원.
+  - `prototype/app.js`: `LG-02` 헤더 미니 오브의 `#i-orb-sparkle` 복원, `stageCharMount` 장착 코드 제거.
+  - 안 쓰는 임시 파일(`prototype-backup-sky/`, `prototype/character/character.js`, `prototype/character/room.css`, `prototype/character/room-bg.png`)은 `AGENTS.md` 규칙(삭제 전 먼저 묻기)에 따라 남겨 두었다.
+  - 기준 문서 네 개, `AGENTS.md`, `design.md`, `interaction.md`, `prototype/tokens.css`, `prototype/style.css`는 고치지 않았다.
+- 확인한 것: `node --check prototype/app.js` 통과, 남은 참조(`char-svg`, `room.css`, `stage-char-mount`) 0건. 브라우저(`390×844`)에서 밝은 하늘 배경·발광 오브(`svg.orb-sparkle` 1, `.char-svg` 0), 가운데 알림(`diffX = 0px`), 확장 `504px`, `LG-02` 미니 오브, `+` → `LG-05` 열기, `1,250kcal`(파랑 게이지·탄수화물 주황) → `1,730kcal`(빨강 게이지·탄단지 모두 주황), 콘솔 오류 `0건`, 실패 요청 `0건`, 가로 넘침 `0px`을 확인하고 스크린샷으로 검수했다. 실제 iPhone에서는 확인하지 않았다.
+- 남은 문제: 1번(밝은 순한 캐릭터)과 2번(오브형 스마트 비서)을 섞은 새 캐릭터 방향을 수호가 고르면 `prototype/character/`에 반영한다. 남겨 둔 임시/백업 파일 삭제 여부도 수호 결정 대기.
+- 다음 할 일: 수호가 [prototype/index.html](file:///Users/toonke/Desktop/Toonke/Character-health-app/prototype/index.html) 복원 상태를 확인하고, 1+2번 혼합 방향 중 하나를 고른다.
 
 ### 2026-12-28 · 안티그래비티 (기존 prototype 백업 및 로폴리 트와일라잇 집 배경 임시 적용)
 - 한 일: 기존 하늘색 배경 버전을 그대로 보존하고, 무광 네온 유령 고양이와 어울리는 **임시 캐릭터 집 배경(로폴리 트와일라잇 룸)**을 `prototype/character/` 안에만 분리해 적용했다.

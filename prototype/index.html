@@ -8,7 +8,6 @@
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="character/orb.css">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="character/room.css">
 </head>
 <body>
 
@@ -175,7 +174,7 @@
       <div id="orb-wrap" class="orb-wrap" role="img" aria-label="몽이">
         <span class="orb-aura" aria-hidden="true"></span>
         <span id="orb-action-ring" class="orb-action-ring hidden" aria-hidden="true"></span>
-        <span class="orb-sphere"><span id="stage-char-mount" class="char-mount"></span></span>
+        <span class="orb-sphere"><svg class="orb-sparkle" aria-hidden="true"><use href="#i-orb-sparkle"/></svg></span>
         <span id="orb-action-badge" class="orb-action-badge hidden" aria-hidden="true"><svg><use href="#i-tab-meal"/></svg></span>
         <span id="orb-prop" class="orb-prop hidden"><svg aria-hidden="true"><use href="#i-bowl"/></svg><span class="orb-prop__label">빈 그릇</span></span>
       </div>
@@ -324,7 +323,6 @@
 
   </main>
 
-  <script defer src="character/character.js"></script>
   <script defer src="app.js"></script>
 </body>
 </html>
