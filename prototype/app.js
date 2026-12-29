@@ -141,10 +141,39 @@
     return FOOD_MAP[id];
   }
 
+  /* 직접 적은 음식: 아는 값만 채우고 나머지는 비워 둔다.
+     고칠 때마다 새로 만들어, 이미 남긴 기록과 실행 취소가 예전 값을 그대로 쓴다 */
+  function createUserFood(form) {
+    var nutrition = unknownNutrition();
+    nutrition.carb = form.carb;
+    nutrition.protein = form.protein;
+    nutrition.fat = form.fat;
+    var hasAmount = form.amount > 0;
+    var food = {
+      id: 'user:' + (++userFoodSeq),
+      name: form.name,
+      kind: hasAmount ? 'custom' : 'named',
+      isUser: true,
+      sourceId: form.sourceId,
+      baseUnit: 'g',
+      baseAmount: hasAmount ? form.amount : 1,
+      kcal: form.kcal,
+      nutrition: nutrition
+    };
+    FOOD_MAP[food.id] = food;
+    return food;
+  }
+
+  /* 목록의 음식에 영양성분을 직접 적었으면 그 음식으로 본다 */
+  function isSameFood(itemFoodId, foodId) {
+    return itemFoodId === foodId || FOOD_MAP[itemFoodId].sourceId === foodId;
+  }
+
   var DEFAULT_MEAL_SLOT = 'lunch';
   var TAB_INDEX = { meal: 0, water: 1, exercise: 2 };
   var recordSeq = 0;
   var draftSeq = 0;
+  var userFoodSeq = 0;
   var eatTimer = null;
   var eatRaf = null;
   var toastTimer = null;
@@ -156,7 +185,7 @@
     return {
       homeSheetMode: 'summary', // 'summary' | 'expanded'
       activeLogTab: 'meal',     // 'meal' | 'water' | 'exercise'
-      activeModal: 'none',      // 'none' | 'LG-01' | 'LG-02' | 'LG-04' | 'LG-05' | 'HM-02'
+      activeModal: 'none',      // 'none' | 'LG-01' | 'LG-02' | 'LG-02-form' | 'LG-04' | 'LG-05' | 'HM-02'
       selectedMealSlot: DEFAULT_MEAL_SLOT,
       showSlotPicker: false,
       summaryFocusSlot: DEFAULT_MEAL_SLOT,
@@ -176,6 +205,7 @@
       keypadBuffer: '',
       keypadFresh: false,       // 키보드를 막 열어, 처음 누른 숫자가 기존 숫자를 대신하는 상태
       searchQuery: '',
+      foodForm: null,           // 무게·영양성분 적기에서 적는 중인 값
       extremeConfirmOpen: false,
       isSaving: false,
       characterState: 'idle',   // 'idle' | 'peek' | 'peekFood' | 'eating'
@@ -402,7 +432,8 @@
   function calcNutrition(food, unit, amount, roughSize) {
     var grams = getItemGrams(food, unit, amount, roughSize);
     var isApprox = unit === 'rough';
-    var factor = grams / food.baseAmount;
+    /* 무게를 모르는 음식은 적은 값이 곧 먹은 값이다 */
+    var factor = unit === 'none' ? 1 : grams / food.baseAmount;
     var kcal = food.kcal === null ? null : isApprox
       ? Math.round((food.kcal * factor) / 10) * 10
       : Math.round(food.kcal * factor);
@@ -438,7 +469,7 @@
   }
 
   function formatAmountText(food, unit, amount, roughSize) {
-    if (unit === 'none') return '이름만 적었어요';
+    if (unit === 'none') return food.isUser ? '양 정보 없음' : '이름만 적었어요';
     var grams = getItemGrams(food, unit, amount, roughSize);
     if (unit === 'rough') {
       return ROUGH_META[roughSize].label + ' 약 ' + fmt(grams) + food.baseUnit;
@@ -456,11 +487,13 @@
     var kcal = 0;
     var hasApprox = false;
     var kcalKnown = false;
+    var kcalMissing = false;
     var macros = { carb: 0, protein: 0, fat: 0 };
     var sub = { sugar: 0, sodiumMg: 0, satFat: 0, cholesterolMg: 0 };
     var unknownCount = 0;
     var hasKnown = {};
     var hasMissing = {};
+    var isPartial = false;
 
     items.forEach(function (it) {
       var food = FOOD_MAP[it.foodId];
@@ -469,6 +502,8 @@
       if (c.kcal !== null) {
         kcal += c.kcal;
         kcalKnown = true;
+      } else {
+        kcalMissing = true;
       }
       if (c.isApprox) hasApprox = true;
       NUTRIENT_ROWS.forEach(function (row) {
@@ -479,6 +514,10 @@
       if (allNull) {
         unknownCount++;
       } else {
+        if (c.kcal === null || c.nutrition.carb === null || c.nutrition.protein === null || c.nutrition.fat === null) {
+          unknownCount++;
+          isPartial = true;
+        }
         if (c.nutrition.carb !== null) macros.carb += c.nutrition.carb;
         if (c.nutrition.protein !== null) macros.protein += c.nutrition.protein;
         if (c.nutrition.fat !== null) macros.fat += c.nutrition.fat;
@@ -493,6 +532,11 @@
     var unknown = {};
     NUTRIENT_ROWS.forEach(function (row) {
       unknown[row.key] = !!hasMissing[row.key] && !hasKnown[row.key];
+    });
+    /* 아는 값만 더한 합계인지 (일부만 적은 음식이 섞였을 때) */
+    unknown.isPartial = isPartial;
+    unknown.isMixed = (kcalKnown && kcalMissing) || ['carb', 'protein', 'fat'].some(function (key) {
+      return hasKnown[key] && hasMissing[key];
     });
 
     return {
@@ -649,12 +693,13 @@
 
   /* 합계에서 빠진 음식이 있으면 알린다. 모두 모르면 '정보 없음'만으로 충분하다 */
   function unknownNoteText(unknown, unknownCount) {
-    return unknownCount > 0 && !isAllMacroUnknown(unknown) ? '정보가 없는 음식 ' + unknownCount + '개' : '';
+    if (unknownCount === 0 || isAllMacroUnknown(unknown) || !unknown.isMixed) return '';
+    return (unknown.isPartial ? '정보가 빠진 음식 ' : '정보가 없는 음식 ') + unknownCount + '개';
   }
 
   function renderUnknownNote() {
     var note = unknownNoteText(state.displayedUnknown, state.displayedUnknownCount);
-    els.detUnknownNote.textContent = note ? note + '는 합계에 넣지 않았어요' : '';
+    els.detUnknownNote.textContent = note ? note + (state.displayedUnknown.isPartial ? '는 아는 값만 더했어요' : '는 합계에 넣지 않았어요') : '';
     els.detUnknownNote.classList.toggle('hidden', !note);
     els.expandSheet.classList.toggle('expand-sheet--note', !!note);
   }
@@ -765,6 +810,28 @@
     return '<p class="merge-note" role="status">' + slotMeta(toSlot).label + '에 이미 기록이 있어요. 저장하면 하나로 합쳐져요.</p>';
   }
 
+  /* 담은 음식 줄의 탄·단·지. 일부만 알면 모르는 값만 '정보 없음'으로 쓴다 */
+  function pickedMacroText(calc) {
+    var n = calc.nutrition;
+    if (n.carb === null && n.protein === null && n.fat === null) {
+      return calc.kcal === null ? '칼로리 정보 없음' : '영양성분 정보 없음';
+    }
+    if (n.carb !== null && n.protein !== null && n.fat !== null) {
+      return '탄 ' + n.carb + ' · 단 ' + n.protein + ' · 지 ' + n.fat + 'g';
+    }
+    return [['탄', n.carb], ['단', n.protein], ['지', n.fat]]
+      .filter(function (p) { return p[1] !== null; })
+      .map(function (p) { return p[0] + ' ' + p[1] + 'g'; })
+      .join(' · ') + ' · 나머지 정보 없음';
+  }
+
+  /* 무게를 모르는 음식은 '양 바꾸기' 대신 아는 값을 적게 한다 */
+  function amountBtnHtml(food, draftId, editAttr) {
+    var isNamed = food.kind === 'named';
+    var label = isNamed ? '정보 적기' : '양 바꾸기';
+    return '<button type="button" class="btn-sm-secondary btn-sm-secondary--wide" ' + (isNamed ? 'data-edit-info' : editAttr) + '="' + draftId + '" aria-label="' + esc(food.name) + (isNamed ? ' 무게·영양성분 적기' : ' 양 바꾸기') + '">' + label + '</button>';
+  }
+
   function renderLG01() {
     var slot = slotMeta(state.selectedMealSlot);
     var hasDraft = state.draftItems.length > 0;
@@ -794,11 +861,8 @@
         '</div>';
     }
 
-    var pickedFoodIds = {};
-    state.draftItems.forEach(function (it) { pickedFoodIds[it.foodId] = true; });
-
     var rowsHtml = FOODS.map(function (f) {
-      var isAdded = !!pickedFoodIds[f.id];
+      var isAdded = state.draftItems.some(function (it) { return isSameFood(it.foodId, f.id); });
       var subText = f.servingLabel + ' · ' + fmt(f.kcal) + 'kcal';
       return (
         '<li class="food-row">' +
@@ -821,9 +885,7 @@
         var f = FOOD_MAP[it.foodId];
         var calc = calcNutrition(f, it.unit, it.amount, it.roughSize);
         var amtText = formatAmountText(f, it.unit, it.amount, it.roughSize);
-        var macroText = calc.nutrition.carb === null
-          ? (calc.kcal === null ? '칼로리 정보 없음' : '영양성분 정보 없음')
-          : ('탄 ' + calc.nutrition.carb + ' · 단 ' + calc.nutrition.protein + ' · 지 ' + calc.nutrition.fat + 'g');
+        var macroText = pickedMacroText(calc);
         return (
           '<div class="picked-card">' +
             '<div class="picked-card__copy">' +
@@ -831,7 +893,7 @@
               '<small class="tabular">' + esc(amtText) + ' · ' + esc(macroText) + '</small>' +
             '</div>' +
             '<div class="picked-card__actions">' +
-              (f.kind === 'named' ? '' : '<button type="button" class="btn-sm-secondary btn-sm-secondary--wide" data-edit-draft="' + it.draftId + '" aria-label="' + esc(f.name) + ' 양 바꾸기">양 바꾸기</button>') +
+              amountBtnHtml(f, it.draftId, 'data-edit-draft') +
               '<button type="button" class="btn-sm-secondary" data-remove-draft="' + it.draftId + '" aria-label="' + esc(f.name) + ' 빼기">빼기</button>' +
             '</div>' +
           '</div>'
@@ -911,6 +973,8 @@
       .map(function (r) { return r.food; });
   }
 
+  var FORM_OPEN_BTN_HTML = '<button type="button" class="btn-secondary btn-secondary--form" data-action="open-food-form">무게·영양성분 적기 (선택)</button>';
+
   function renderSearchResults() {
     var name = state.searchQuery.trim().replace(/\s+/g, ' ');
     var box = document.getElementById('search-results');
@@ -928,17 +992,16 @@
           '<b>목록에 없는 음식이에요</b>' +
           '<p>이름만으로도 ' + (addOnly ? '담을' : '기록할') + ' 수 있어요.</p>' +
         '</div>' +
-        '<button type="button" class="btn-primary btn-primary--compact" data-action="use-typed-name"><span class="btn-ellipsis">‘' + esc(name) + '’</span><span class="btn-fixed">그대로 ' + (addOnly ? '담기' : '기록하기') + '</span></button>';
+        '<button type="button" class="btn-primary btn-primary--compact" data-action="use-typed-name"><span class="btn-ellipsis">‘' + esc(name) + '’</span><span class="btn-fixed">그대로 ' + (addOnly ? '담기' : '기록하기') + '</span></button>' +
+        FORM_OPEN_BTN_HTML;
       return;
     }
-    var picked = {};
-    state.draftItems.forEach(function (it) { picked[it.foodId] = true; });
     var hasExact = normalizeName(found[0].name) === normalizeName(name);
     box.innerHTML =
       '<p class="section-label">찾은 음식</p>' +
       '<ul class="food-list">' +
         found.map(function (f) {
-          var isAdded = !!picked[f.id];
+          var isAdded = state.draftItems.some(function (it) { return isSameFood(it.foodId, f.id); });
           var subText = (f.kind === 'packaged' ? '완제품 · ' : '') + f.servingLabel + ' · ' + fmt(f.kcal) + 'kcal';
           return (
             '<li class="food-row food-row--tall">' +
@@ -954,7 +1017,8 @@
             '<div class="food-copy"><b>찾는 음식이 없나요?</b><small>‘' + esc(name) + '’ 그대로 ' + (addOnly ? '담기' : '기록하기') + '</small></div>' +
             '<button type="button" class="btn-sm-secondary btn-sm-secondary--wide" data-action="use-typed-name" aria-label="' + esc('‘' + name + '’ 그대로 ' + (addOnly ? '담기' : '기록하기')) + '">' + (addOnly ? '담기' : '바로 기록') + '</button>' +
           '</li>') +
-      '</ul>';
+      '</ul>' +
+      (hasExact ? '' : FORM_OPEN_BTN_HTML);
   }
 
   /* 글자를 적는 도중에 입력칸을 다시 만들면 한글이 끊기므로, 열 때 한 번만 만들고 그 뒤에는 결과만 바꾼다 */
@@ -979,6 +1043,51 @@
       document.getElementById('search-input').value = state.searchQuery;
     }
     renderSearchResults();
+  }
+
+  var FORM_FIELDS = [
+    { key: 'amount', label: '먹은 양', unit: 'g' },
+    { key: 'kcal', label: '칼로리', unit: 'kcal' },
+    { key: 'carb', label: '탄수화물', unit: 'g' },
+    { key: 'protein', label: '단백질', unit: 'g' },
+    { key: 'fat', label: '지방', unit: 'g' }
+  ];
+
+  /* 무게·영양성분 적기. 음식 찾기처럼 열 때 한 번만 만든다 */
+  function renderFoodForm() {
+    var form = state.foodForm;
+    function fieldHtml(f) {
+      return '<label class="form-field"><span class="form-label">' + f.label + ' <small>(선택)</small></span>' +
+        '<span class="text-field tabular"><input class="search-input" type="text" inputmode="decimal" autocomplete="off" data-form-field="' + f.key + '" id="form-' + f.key + '" value="' + esc(form.values[f.key]) + '" aria-label="' + f.label + ' (선택), ' + f.unit + '">' +
+        '<span class="text-field__unit" aria-hidden="true">' + f.unit + '</span></span></label>';
+    }
+    if (renderedModal !== 'LG-02-form') {
+      els.modalSheet.innerHTML =
+        '<div class="sheet-handle-btn" aria-hidden="true"><span class="sheet-handle-pill"></span></div>' +
+        '<div class="sheet-title-row sheet-title-row--with-back">' +
+          BACK_BTN_HTML +
+          '<div class="orb-wrap orb-wrap--mini" aria-hidden="true"><span class="orb-aura"></span><span class="orb-sphere">' + (window.createCharacterSvg ? window.createCharacterSvg('mini') : '') + '</span></div>' +
+          '<h3 id="modal-title">무게·영양성분 적기</h3>' +
+          '<button type="button" class="sheet-icon-btn" data-action="close-modal" aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>' +
+        '</div>' +
+        '<div class="modal-sheet-body">' +
+          '<label class="form-field"><span class="form-label">음식 이름</span>' +
+            '<span class="text-field"><input class="search-input" type="text" maxlength="30" autocomplete="off" data-form-field="name" id="form-name" value="' + esc(form.values.name) + '"></span></label>' +
+          '<div class="form-row form-row--2">' + FORM_FIELDS.slice(0, 2).map(fieldHtml).join('') + '</div>' +
+          '<div class="form-row form-row--3">' + FORM_FIELDS.slice(2).map(fieldHtml).join('') + '</div>' +
+          '<div id="form-confirm"></div>' +
+          '<button type="button" class="btn-primary btn-primary--compact btn-primary--form" data-action="save-food-form">' + (form.draftId ? '이 내용으로 바꾸기' : '목록에 담기') + '</button>' +
+          '<small class="hint-text">아는 것만 적어도 돼요. 나머지는 ‘정보 없음’으로 남아요.</small>' +
+        '</div>';
+    }
+    document.getElementById('form-confirm').innerHTML = !state.extremeConfirmOpen ? '' :
+      '<div class="extreme-confirm" role="alert">' +
+        '<p>' + fmt(formNumber('kcal')) + 'kcal예요. 이 양이 맞나요?</p>' +
+        '<div class="extreme-confirm__btns">' +
+          '<button type="button" class="btn-sm-secondary" data-action="cancel-extreme">다시 적기</button>' +
+          '<button type="button" class="btn-sm-primary" data-action="confirm-food-form">그대로 담기</button>' +
+        '</div>' +
+      '</div>';
   }
 
   function renderLG05() {
@@ -1109,7 +1218,7 @@
     }
 
     var rightMetaLink = food.kind === 'custom'
-      ? '<button type="button" class="detail-kcal-link" data-notice="영양성분 직접 적기는 아직 준비 중이에요"><span>영양성분 적기</span><svg aria-hidden="true"><use href="#i-chevron"/></svg></button>'
+      ? '<button type="button" class="detail-kcal-link" data-action="open-food-form"><span>영양성분 적기</span><svg aria-hidden="true"><use href="#i-chevron"/></svg></button>'
       : '';
 
     els.modalSheet.innerHTML =
@@ -1130,7 +1239,7 @@
         '</div>' +
         '<div class="detail-kcal-bar' + (kbOpen ? ' detail-kcal-bar--compact' : '') + '">' +
           '<div class="detail-kcal-group tabular">' +
-            '<strong class="detail-kcal-num">' + prefix + fmt(calc.kcal) + 'kcal</strong>' +
+            '<strong class="detail-kcal-num">' + (calc.kcal === null ? '칼로리 정보 없음' : prefix + fmt(calc.kcal) + 'kcal') + '</strong>' +
             '<span class="detail-kcal-base">' + prefix + fmt(calc.grams) + food.baseUnit + ' 기준</span>' +
           '</div>' +
           (kbOpen ? '' : rightMetaLink) +
@@ -1207,7 +1316,9 @@
           '<p><span>포화지방</span><span>' + nutText('satFat', t.sub.satFat, 'g') + '</span></p>' +
           '<p><span>콜레스테롤</span><span>' + nutText('cholesterolMg', t.sub.cholesterolMg, 'mg') + '</span></p>' +
         '</div>' +
-        (t.unknownCount > 0 ? '<small class="hint-text">영양성분을 모르는 음식 ' + t.unknownCount + '개는 합계에 넣지 않았어요.</small>' : '') +
+        (t.unknownCount > 0 ? '<small class="hint-text">' + (t.unknown.isPartial
+          ? '정보가 빠진 음식 ' + t.unknownCount + '개는 아는 값만 더했어요.'
+          : '영양성분을 모르는 음식 ' + t.unknownCount + '개는 합계에 넣지 않았어요.') + '</small>' : '') +
         '<p class="section-label" style="margin-top: 8px;">끼니별</p>' +
         mealsHtml +
       '</div>';
@@ -1233,7 +1344,7 @@
               '<b class="tabular">' + esc(f.name + ' · ' + itemKcal) + '</b>' +
               '<small class="tabular">' + esc(amtText) + '</small>' +
             '</div>' +
-            (f.kind === 'named' ? '' : '<button type="button" class="btn-sm-secondary btn-sm-secondary--wide" data-edit-item="' + it.draftId + '" aria-label="' + esc(f.name) + ' 양 바꾸기">양 바꾸기</button>') +
+            amountBtnHtml(f, it.draftId, 'data-edit-item') +
             '<button type="button" class="btn-sm-secondary" data-remove-edit-item="' + it.draftId + '" aria-label="' + esc(f.name) + ' 빼기">빼기</button>' +
           '</li>'
         );
@@ -1281,7 +1392,7 @@
   /* ---------------------------------------------------------------
      키보드 · 화면 읽기 기능: 창을 열고 닫거나 다시 그려도 선택 위치를 잃지 않게 한다
      --------------------------------------------------------------- */
-  var FOCUS_ATTRS = ['data-open-meal', 'data-edit-meal', 'data-open-detail', 'data-edit-draft', 'data-remove-draft', 'data-edit-item', 'data-remove-edit-item', 'data-edit-slot', 'data-pick-slot', 'data-unit', 'data-rough', 'data-step', 'data-key', 'data-action', 'data-notice'];
+  var FOCUS_ATTRS = ['data-open-meal', 'data-edit-meal', 'data-open-detail', 'data-edit-draft', 'data-remove-draft', 'data-edit-item', 'data-edit-info', 'data-remove-edit-item', 'data-edit-slot', 'data-pick-slot', 'data-unit', 'data-rough', 'data-step', 'data-key', 'data-action', 'data-notice'];
   var modalOpener = null;
   /* 양 정하기를 연 버튼. 담거나 돌아오면 이 버튼으로 선택 위치를 돌려놓는다 */
   var detailOpener = null;
@@ -1330,7 +1441,7 @@
     var focusedInModal = els.modalSheet.contains(document.activeElement) ? describeFocus(document.activeElement) : null;
     els.modalOverlay.classList.toggle('hidden', !open);
     els.modalSheet.classList.toggle('hidden', !open);
-    els.modalSheet.classList.toggle('modal-sheet--full', state.activeModal === 'LG-02');
+    els.modalSheet.classList.toggle('modal-sheet--full', state.activeModal === 'LG-02' || state.activeModal === 'LG-02-form');
     els.modalHomeIndicator.classList.toggle('hidden', !open);
     setBackgroundInert(open);
     var oldBody = els.modalSheet.querySelector('.modal-sheet-body');
@@ -1351,6 +1462,7 @@
     if (state.activeModal === 'LG-05' && renderedModal !== 'LG-05') modalScroll['LG-05'] = 0;
     if (state.activeModal === 'LG-01') renderLG01();
     else if (state.activeModal === 'LG-02') renderLG02();
+    else if (state.activeModal === 'LG-02-form') renderFoodForm();
     else if (state.activeModal === 'LG-04') renderLG04();
     else if (state.activeModal === 'LG-05') renderLG05();
     else if (state.activeModal === 'HM-02') renderHM02();
@@ -1362,10 +1474,12 @@
       trayToEnd = false;
     }
     if (screenChanged) {
-      var backToRow = previousModal === 'LG-05' &&
+      var fromDetail = previousModal === 'LG-05' || previousModal === 'LG-02-form';
+      var backToRow = fromDetail &&
         (restoreFocus(detailOpener, els.modalSheet) || restoreFocus(detailResult, els.modalSheet));
-      if (previousModal === 'LG-05') detailOpener = detailResult = null;
+      if (fromDetail && state.activeModal !== 'LG-02-form' && state.activeModal !== 'LG-05') detailOpener = detailResult = null;
       if (backToRow) { /* 누르던 음식 줄로 돌아갔다 */ }
+      else if (state.activeModal === 'LG-02-form') document.getElementById('form-amount').focus({ preventScroll: true });
       else if (state.activeModal === 'LG-02') document.getElementById('search-input').focus({ preventScroll: true });
       else els.modalSheet.focus({ preventScroll: true });
     } else if (focusedInModal && !els.modalSheet.contains(document.activeElement)) {
@@ -1516,6 +1630,7 @@
     state.extremeConfirmOpen = false;
     state.showSlotPicker = false;
     state.searchQuery = '';
+    state.foodForm = null;
     if (state.characterState !== 'eating') {
       state.characterState = 'idle';
     }
@@ -1524,7 +1639,11 @@
 
   /* 한 단계 앞으로 돌아간다. 담은 음식과 고치던 내용은 그대로 둔다 */
   function goBack() {
-    if (state.activeModal === 'LG-05') {
+    if (state.activeModal === 'LG-02-form') {
+      state.activeModal = state.foodForm.from;
+      state.foodForm = null;
+      state.extremeConfirmOpen = false;
+    } else if (state.activeModal === 'LG-05') {
       state.editingFoodId = null;
       state.editingDraftId = null;
       state.isKeyboardOpen = false;
@@ -1547,7 +1666,7 @@
 
   /* 닫기(×), 쓸어 내리기, ESC: 안쪽 화면이면 한 단계 앞으로, 처음 화면이면 홈으로 */
   function closeCurrentModal() {
-    var isInner = state.activeModal === 'LG-05' || state.activeModal === 'LG-02' ||
+    var isInner = state.activeModal === 'LG-05' || state.activeModal === 'LG-02' || state.activeModal === 'LG-02-form' ||
       (state.activeModal === 'LG-01' && state.editingReplaceSlot);
     if (isInner) goBack();
     else closeModalDiscard();
@@ -1565,6 +1684,87 @@
     if (!state.draftItems.some(function (it) { return it.foodId === item.foodId; })) state.draftItems.push(item);
     trayToEnd = true;
     goBack();
+  }
+
+  /* 무게·영양성분 적기를 연다. item이 있으면 이미 담은 음식의 값을 채워 두고 그 음식을 바꾼다 */
+  function openFoodForm(food, item, name) {
+    var isEditList = state.activeModal === 'LG-04' || (state.activeModal === 'LG-05' && state.returnModal === 'LG-04');
+    var values = { name: food ? food.name : name, amount: '', kcal: '', carb: '', protein: '', fat: '' };
+    if (food) {
+      var isDetail = state.activeModal === 'LG-05';
+      var unit = isDetail ? state.portionUnit : item.unit;
+      var calc = calcNutrition(food, unit, isDetail ? state.portionAmount : item.amount, isDetail ? state.roughSize : item.roughSize);
+      if (unit !== 'none') values.amount = String(calc.grams);
+      if (calc.kcal !== null) values.kcal = String(calc.kcal);
+      ['carb', 'protein', 'fat'].forEach(function (key) {
+        if (calc.nutrition[key] !== null) values[key] = String(calc.nutrition[key]);
+      });
+    }
+    state.foodForm = {
+      from: state.activeModal,
+      isEditList: isEditList,
+      draftId: item ? item.draftId : null,
+      sourceId: food && food.kind !== 'named' ? (food.sourceId || (food.isUser ? null : food.id)) : null,
+      originalName: values.name,
+      values: values
+    };
+    state.extremeConfirmOpen = false;
+    state.isKeyboardOpen = false;
+    state.activeModal = 'LG-02-form';
+    state.characterState = 'peek';
+    render();
+  }
+
+  /* 비워 둔 칸은 0이 아니라 null(정보 없음)이다 */
+  function formNumber(key) {
+    var val = parseFloat(state.foodForm.values[key]);
+    return isNaN(val) ? null : val;
+  }
+
+  function saveFoodForm(forceExtreme) {
+    var form = state.foodForm;
+    var name = form.values.name.trim().replace(/\s+/g, ' ') || form.originalName;
+    if (!forceExtreme && formNumber('kcal') > EXTREME_KCAL) {
+      state.extremeConfirmOpen = true;
+      render();
+      return;
+    }
+    var entry = {
+      name: name,
+      sourceId: form.sourceId,
+      amount: formNumber('amount'),
+      kcal: formNumber('kcal'),
+      carb: formNumber('carb'),
+      protein: formNumber('protein'),
+      fat: formNumber('fat')
+    };
+    var hasAny = entry.amount > 0 || ['kcal', 'carb', 'protein', 'fat'].some(function (key) { return entry[key] !== null; });
+    var item = getDefaultDraftItem(hasAny ? createUserFood(entry) : getNamedFood(name));
+    var list = form.isEditList ? state.editItems : state.draftItems;
+    var idx = -1;
+    list.forEach(function (it, i) {
+      var f = FOOD_MAP[it.foodId];
+      /* 같은 이름으로 직접 적은 음식이 이미 있으면 두 번 담지 않고 새 값으로 바꾼다 */
+      if (form.draftId ? it.draftId === form.draftId : (f.isUser || f.kind === 'named') && normalizeName(f.name) === normalizeName(name)) idx = i;
+    });
+    if (idx >= 0) {
+      item.draftId = list[idx].draftId;
+      list[idx] = item;
+    } else {
+      list.push(item);
+      trayToEnd = true;
+    }
+    detailOpener = null;
+    detailResult = { attr: FOOD_MAP[item.foodId].kind === 'named' ? 'data-edit-info' : (form.isEditList ? 'data-edit-item' : 'data-edit-draft'), value: item.draftId };
+    state.foodForm = null;
+    state.searchQuery = '';
+    state.editingFoodId = null;
+    state.editingDraftId = null;
+    state.extremeConfirmOpen = false;
+    state.returnModal = form.isEditList ? 'LG-04' : 'LG-01';
+    state.activeModal = state.returnModal;
+    state.characterState = form.isEditList ? 'peek' : 'peekFood';
+    render();
   }
 
   function openLG05ForFood(foodId, existingDraft, returnTo) {
@@ -1922,11 +2122,26 @@
 
   els.modalOverlay.addEventListener('click', function () {
     /* 음식 찾기에서는 위쪽 틈을 눌러도 담은 음식을 잃지 않게 앞 화면으로만 간다 */
-    if (state.activeModal === 'LG-02') goBack();
+    if (state.activeModal === 'LG-02' || state.activeModal === 'LG-02-form') goBack();
     else closeModalDiscard();
   });
 
   els.modalSheet.addEventListener('input', function (e) {
+    var field = e.target.getAttribute('data-form-field');
+    if (field) {
+      if (field !== 'name') {
+        /* 숫자와 소수점 하나만 받는다 (소수 첫째 자리까지) */
+        var parts = e.target.value.replace(/[^0-9.]/g, '').split('.');
+        var clean = parts[0].slice(0, 5) + (parts.length > 1 ? '.' + parts.slice(1).join('').slice(0, 1) : '');
+        if (clean !== e.target.value) e.target.value = clean;
+      }
+      state.foodForm.values[field] = e.target.value;
+      if (state.extremeConfirmOpen) {
+        state.extremeConfirmOpen = false;
+        renderFoodForm();
+      }
+      return;
+    }
     if (e.target.id !== 'search-input') return;
     state.searchQuery = e.target.value;
     renderSearchResults();
@@ -2033,6 +2248,15 @@
       return;
     }
 
+    var editInfoEl = e.target.closest('[data-edit-info]');
+    if (editInfoEl) {
+      var infoId = editInfoEl.getAttribute('data-edit-info');
+      var infoItem = (state.activeModal === 'LG-04' ? state.editItems : state.draftItems).filter(function (it) { return it.draftId === infoId; })[0];
+      detailOpener = { attr: 'data-edit-info', value: infoId };
+      if (infoItem) openFoodForm(FOOD_MAP[infoItem.foodId], infoItem);
+      return;
+    }
+
     var removeEditItemEl = e.target.closest('[data-remove-edit-item]');
     if (removeEditItemEl) {
       var reiid = removeEditItemEl.getAttribute('data-remove-edit-item');
@@ -2065,6 +2289,17 @@
         input.value = '';
         renderSearchResults();
         input.focus();
+      } else if (act === 'open-food-form') {
+        if (state.activeModal === 'LG-05') {
+          var openItems = state.returnModal === 'LG-04' ? state.editItems : state.draftItems;
+          openFoodForm(FOOD_MAP[state.editingFoodId], openItems.filter(function (it) { return it.draftId === state.editingDraftId; })[0]);
+        } else {
+          openFoodForm(null, null, state.searchQuery.trim().replace(/\s+/g, ' '));
+        }
+      } else if (act === 'save-food-form') {
+        saveFoodForm(false);
+      } else if (act === 'confirm-food-form') {
+        saveFoodForm(true);
       } else if (act === 'use-typed-name') {
         useTypedName();
       } else if (act === 'edit-add-food') {
@@ -2130,10 +2365,10 @@
       var origin = openDetailEl.getAttribute('data-detail-origin') || 'LG-01';
       var found = null;
       for (var j = 0; j < state.draftItems.length; j++) {
-        if (state.draftItems[j].foodId === dfid) { found = state.draftItems[j]; break; }
+        if (isSameFood(state.draftItems[j].foodId, dfid)) { found = state.draftItems[j]; break; }
       }
       detailOpener = { attr: 'data-open-detail', value: dfid };
-      openLG05ForFood(dfid, found, origin);
+      openLG05ForFood(found ? found.foodId : dfid, found, origin);
       return;
     }
 
@@ -2194,6 +2429,15 @@
         e.preventDefault();
         (e.shiftKey ? last : first).focus();
       }
+      return;
+    }
+    if (e.key === 'Enter' && state.activeModal === 'LG-02-form' && e.target.hasAttribute('data-form-field')) {
+      /* 다음 칸으로, 마지막 칸에서는 담기 */
+      e.preventDefault();
+      var fields = Array.prototype.slice.call(els.modalSheet.querySelectorAll('[data-form-field]'));
+      var next = fields[fields.indexOf(e.target) + 1];
+      if (next) next.focus();
+      else saveFoodForm(false);
       return;
     }
     if (state.activeModal === 'LG-05' && state.isKeyboardOpen) {

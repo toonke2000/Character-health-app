@@ -1329,6 +1329,48 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
 
 .btn-fixed { flex: none; }
 
+/* 무게·영양성분 적기 */
+.btn-secondary--form { flex: none; height: 48px; margin-top: 8px; }
+.btn-primary--form { margin-top: 16px; }
+
+.form-field { display: block; min-width: 0; }
+
+.form-label {
+  height: 28px;
+  padding-top: 8px;
+  display: block;
+  font: var(--type-label);
+  color: var(--color-ink-secondary);
+  white-space: nowrap;
+}
+
+.form-label small { font: var(--type-caption); color: var(--color-ink-muted); }
+
+.form-row { display: grid; gap: 8px; margin-top: 4px; }
+.form-row--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.form-row--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.text-field {
+  height: var(--size-field);
+  padding: 0 12px;
+  border-radius: var(--radius-btn);
+  background: var(--surface-white);
+  border: 1px solid var(--surface-control);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.text-field:focus-within {
+  border: 2px solid var(--color-accent-solid);
+  padding: 0 11px;
+  box-shadow: 0 0 0 3px var(--color-accent-soft-alpha);
+}
+
+.text-field__unit { flex: none; font: var(--type-caption); color: var(--color-ink-muted); }
+
+#form-confirm .extreme-confirm { margin: 12px 0 0; }
+
 .merge-note {
   margin: 8px 0;
   padding: 10px 12px;
