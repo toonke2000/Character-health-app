@@ -1,13 +1,15 @@
-/* 임시 컴패니언 자리 — A안 발광 오브 (커브드 화이트 눈 + 라벤더-블루 크레센트)
+/* 임시 컴패니언 자리 — A안 발광 오브 (깊은 중심 음영 + 광학 프레넬 글로우)
    최종 이름·디테일이 확정되면 이 폴더(character/)만 교체한다.
    먹은 양·칼로리·목표 달성에 따라 색이나 표정이 변하지 않는다. */
 
 :root {
-  --char-aura-violet: rgba(98, 86, 255, 0.44);
-  --char-aura-lavender: rgba(196, 182, 255, 0.56);
-  --char-aura-sky: rgba(105, 207, 255, 0.42);
-  --char-shadow-indigo: rgba(74, 62, 232, 0.34);
-  --char-shadow-sky: rgba(88, 200, 255, 0.24);
+  --char-aura-deep: rgba(72, 54, 240, 0.52);
+  --char-aura-violet: rgba(124, 102, 255, 0.56);
+  --char-aura-lavender: rgba(208, 194, 255, 0.64);
+  --char-aura-sky: rgba(88, 206, 255, 0.46);
+  --char-bloom-tight: rgba(114, 96, 255, 0.56);
+  --char-bloom-indigo: rgba(66, 48, 232, 0.42);
+  --char-bloom-sky: rgba(86, 210, 255, 0.30);
   --size-orb-lg: 148px;
   --size-orb-md: 128px;
   --size-orb-sm: 82px;
@@ -43,28 +45,30 @@
   height: var(--size-orb-mini);
 }
 
+/* 다층 외곽 글로우 오라 (공기 중으로 부드럽게 퍼지는 빛무리) */
 .orb-aura {
   position: absolute;
-  inset: -18px;
+  inset: -24px;
   border-radius: var(--radius-full);
   background:
-    radial-gradient(circle at 36% 32%, var(--char-aura-violet) 0%, transparent 56%),
+    radial-gradient(circle at 46% 48%, var(--char-aura-deep) 0%, transparent 54%),
+    radial-gradient(circle at 32% 34%, var(--char-aura-violet) 0%, transparent 58%),
     radial-gradient(circle at 74% 74%, var(--char-aura-lavender) 0%, transparent 56%),
-    radial-gradient(circle at 72% 28%, var(--char-aura-sky) 0%, transparent 56%);
-  filter: blur(18px);
+    radial-gradient(circle at 74% 28%, var(--char-aura-sky) 0%, transparent 58%);
+  filter: blur(22px);
   animation: orb-breathe 4.2s ease-in-out infinite;
   pointer-events: none;
 }
 
 .orb-wrap--sm .orb-aura,
 .orb-wrap--xs .orb-aura {
-  inset: -12px;
-  filter: blur(12px);
+  inset: -14px;
+  filter: blur(14px);
 }
 
 .orb-wrap--mini .orb-aura {
-  inset: -6px;
-  filter: blur(7px);
+  inset: -7px;
+  filter: blur(8px);
 }
 
 .orb-sphere {
@@ -97,12 +101,22 @@
   height: 100%;
   overflow: visible;
   filter:
-    drop-shadow(0 16px 28px var(--char-shadow-indigo))
-    drop-shadow(0 6px 14px var(--char-shadow-sky));
+    drop-shadow(0 0 12px var(--char-bloom-tight))
+    drop-shadow(0 12px 28px var(--char-bloom-indigo))
+    drop-shadow(0 4px 16px var(--char-bloom-sky));
+}
+
+.orb-wrap--sm .char-svg,
+.orb-wrap--xs .char-svg {
+  filter:
+    drop-shadow(0 0 8px var(--char-bloom-tight))
+    drop-shadow(0 8px 18px var(--char-bloom-indigo));
 }
 
 .orb-wrap--mini .char-svg {
-  filter: drop-shadow(0 4px 10px var(--char-shadow-indigo));
+  filter:
+    drop-shadow(0 0 4px var(--char-bloom-tight))
+    drop-shadow(0 3px 8px var(--char-bloom-indigo));
 }
 
 /* 눈 깜빡임 (평소엔 주기적으로, 먹는 중·미니·동작 줄이기에서는 멈춤) */
@@ -117,7 +131,7 @@
   animation: none;
 }
 
-/* 먹는 중(is-eating)에만 은은하게 나타나는 D형 웃음 입 */
+/* 먹는 중(is-eating)에만 은은하게 나타나는 발광 D형 웃음 입 */
 .char-smile {
   opacity: 0;
   transform-box: fill-box;
@@ -131,13 +145,13 @@
   transform: scale(1);
 }
 
-/* eating/drinking/walking 중 상태 표기용 은은한 유리 링 */
+/* eating/drinking/walking 중 상태 표기용 은은한 발광 링 */
 .orb-action-ring {
   position: absolute;
-  inset: -7px;
+  inset: -8px;
   border-radius: var(--radius-full);
-  border: 1.5px solid rgba(255, 255, 255, 0.72);
-  box-shadow: 0 0 0 4px rgba(110, 209, 240, 0.20);
+  border: 2px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 0 14px rgba(132, 180, 255, 0.42);
   pointer-events: none;
 }
 
@@ -249,8 +263,8 @@
 }
 
 @keyframes orb-breathe {
-  0%, 100% { opacity: 0.82; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.05); }
+  0%, 100% { opacity: 0.84; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
 }
 
 @keyframes char-blink {
