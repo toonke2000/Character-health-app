@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>캐릭터 A·B·C안 비교</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+  <!-- 아래 세 파일은 본체 것을 읽기만 한다. 비교용 모양은 character-compare/ 안에만 있다 -->
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="character/orb.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="character-compare/compare.css">
+</head>
+<body class="cmp-page">
+
+  <svg class="svg-sprite" aria-hidden="true">
+    <symbol id="ios-signal" viewBox="0 0 18 12">
+      <rect x="0.5" y="7.5" width="3" height="4" rx="1" fill="currentColor"/>
+      <rect x="5" y="5.2" width="3" height="6.3" rx="1" fill="currentColor"/>
+      <rect x="9.5" y="2.8" width="3" height="8.7" rx="1" fill="currentColor"/>
+      <rect x="14" y="0.5" width="3" height="11" rx="1" fill="currentColor"/>
+    </symbol>
+    <symbol id="ios-wifi" viewBox="0 0 17 12">
+      <path d="M8.5 11.2a1.35 1.35 0 1 0 0-2.7 1.35 1.35 0 0 0 0 2.7z" fill="currentColor"/>
+      <path d="M5.1 7.6a4.9 4.9 0 0 1 6.8 0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+      <path d="M2.1 4.6a9.1 9.1 0 0 1 12.8 0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ios-battery" viewBox="0 0 27 13">
+      <rect x="0.6" y="0.8" width="22.4" height="11.4" rx="3.4" fill="none" stroke="currentColor" stroke-width="1.1" opacity="0.42"/>
+      <rect x="2.3" y="2.5" width="19" height="8" rx="1.9" fill="currentColor"/>
+      <path d="M24.5 4.4v4.2a2.1 2.1 0 0 0 0-4.2z" fill="currentColor" opacity="0.42"/>
+    </symbol>
+    <symbol id="i-profile" viewBox="0 0 24 24">
+      <circle class="stroke-icon" cx="12" cy="8.5" r="3.6"/>
+      <path class="stroke-icon" d="M5.5 19.5c1.1-3.2 3.6-4.8 6.5-4.8s5.4 1.6 6.5 4.8"/>
+    </symbol>
+    <symbol id="i-chevron" viewBox="0 0 12 12">
+      <path class="stroke-icon" d="M4.5 2.5L8 6l-3.5 3.5"/>
+    </symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 12 12">
+      <path class="stroke-icon" d="M2.5 7.5L6 4l3.5 3.5"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 20 20">
+      <path class="stroke-plus" d="M10 4.5v11M4.5 10h11"/>
+    </symbol>
+    <symbol id="i-tab-meal" viewBox="0 0 20 20">
+      <path class="stroke-icon" d="M6.5 3v5.5a2 2 0 0 1-2 2M6.5 8.5V17M4.5 3v4.5M8.5 3v4.5a2 2 0 0 1-2 2M14.5 17V3c1.6 1 2 3 2 5.5H14.5"/>
+    </symbol>
+    <symbol id="i-bowl" viewBox="0 0 20 20">
+      <path class="stroke-icon" d="M3 9.5h14a7 7 0 0 1-14 0zM7 16.5h6"/>
+    </symbol>
+    <symbol id="i-lunch" viewBox="0 0 20 20">
+      <circle class="stroke-icon" cx="10" cy="10" r="3.6"/>
+      <path class="stroke-icon" d="M10 2.8v1.6M10 15.6v1.6M2.8 10h1.6M15.6 10h1.6M4.9 4.9l1.1 1.1M14 14l1.1 1.1M15.1 4.9L14 6M6 14l-1.1 1.1"/>
+    </symbol>
+    <symbol id="i-nav-home" viewBox="0 0 24 24">
+      <path d="M12 3.8L4 10.2V19a1.5 1.5 0 0 0 1.5 1.5H9.5v-5.8h5v5.8h4A1.5 1.5 0 0 0 20 19v-8.8L12 3.8z" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-nav-review" viewBox="0 0 24 24">
+      <rect class="stroke-icon" x="4" y="5.5" width="16" height="14.5" rx="3"/>
+      <path class="stroke-icon" d="M8.5 3.5v3.2M15.5 3.5v3.2M4 10h16"/>
+    </symbol>
+    <symbol id="i-nav-character" viewBox="0 0 24 24">
+      <circle class="stroke-icon" cx="12" cy="12" r="8"/>
+      <circle cx="9.2" cy="10.8" r="1.15" fill="currentColor"/>
+      <circle cx="14.8" cy="10.8" r="1.15" fill="currentColor"/>
+      <path class="stroke-icon" d="M9.2 14.3q2.8 2.4 5.6 0"/>
+    </symbol>
+  </svg>
+
+  <header class="cmp-head">
+    <div class="cmp-head__copy">
+      <h1>캐릭터 A·B·C안 비교</h1>
+      <p>버튼을 누르면 세 화면이 함께 바뀌어요. 안마다 따로 보려면 휴대폰 위의 버튼을 누르세요.</p>
+    </div>
+    <div class="cmp-tools">
+      <div class="cmp-seg" id="view-seg" role="group" aria-label="보기 방식">
+        <button type="button" data-view="all">나란히</button>
+        <button type="button" data-view="a">A 크게</button>
+        <button type="button" data-view="b">B 크게</button>
+        <button type="button" data-view="c">C 크게</button>
+      </div>
+      <div class="cmp-seg" id="all-seg" role="group" aria-label="모두 바꾸기">
+        <button type="button" data-all="idle">평소</button>
+        <button type="button" data-all="eating">먹는 중</button>
+        <button type="button" data-all="bowl">빈 그릇</button>
+        <button type="button" data-all="greet">인사</button>
+      </div>
+      <label class="cmp-check"><input type="checkbox" id="over-day"><span>목표보다 많이 먹은 날로 보기</span></label>
+    </div>
+  </header>
+
+  <main class="cmp-board" id="board"></main>
+
+  <script defer src="character-compare/compare.js"></script>
+</body>
+</html>
