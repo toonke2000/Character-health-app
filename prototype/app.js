@@ -2200,6 +2200,32 @@
     if (dy >= DRAG_DONE_PX) closeCurrentModal();
   });
 
+  /* 빠르게 두 번 누르기: 첫 번째 누르기로 화면이 바뀌면, 같은 자리의 두 번째 누르기가
+     새로 나타난 버튼을 누르지 않게 잠깐 막는다. 다른 자리(실행 취소 등)는 바로 누를 수 있다 */
+  var REPEAT_TAP_MS = 500;
+  var REPEAT_TAP_PX = 24;
+  var repeatTap = null;
+  var modalBeforeTap = 'none';
+
+  document.getElementById('app').addEventListener('click', function (e) {
+    if (repeatTap && e.timeStamp - repeatTap.time < REPEAT_TAP_MS &&
+        Math.abs(e.clientX - repeatTap.x) <= REPEAT_TAP_PX && Math.abs(e.clientY - repeatTap.y) <= REPEAT_TAP_PX) {
+      repeatTap.time = e.timeStamp;
+      e.stopPropagation();
+      e.preventDefault();
+      return;
+    }
+    repeatTap = null;
+    modalBeforeTap = state.activeModal;
+  }, true);
+
+  document.addEventListener('click', function (e) {
+    /* 뒤로(‹)는 여러 단계를 이어서 누를 수 있게 막지 않는다 */
+    if (state.activeModal === modalBeforeTap || (e.target.closest && e.target.closest('[data-action="go-back"]'))) return;
+    modalBeforeTap = state.activeModal;
+    repeatTap = { time: e.timeStamp, x: e.clientX, y: e.clientY };
+  });
+
   /* 공통 클릭 위임 */
   document.getElementById('app').addEventListener('click', function (e) {
     var noticeEl = e.target.closest('[data-notice]');
