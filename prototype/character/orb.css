@@ -1,15 +1,11 @@
-/* 임시 컴패니언 자리 — A안 발광 오브 (깊은 중심 음영 + 광학 프레넬 글로우)
+/* 임시 컴패니언 자리 — A안 소프트 블루 오브 (반사광 없는 순수 색상 입체감)
    최종 이름·디테일이 확정되면 이 폴더(character/)만 교체한다.
    먹은 양·칼로리·목표 달성에 따라 색이나 표정이 변하지 않는다. */
 
 :root {
-  --char-aura-deep: rgba(72, 54, 240, 0.52);
-  --char-aura-violet: rgba(124, 102, 255, 0.56);
-  --char-aura-lavender: rgba(208, 194, 255, 0.64);
-  --char-aura-sky: rgba(88, 206, 255, 0.46);
-  --char-bloom-tight: rgba(114, 96, 255, 0.56);
-  --char-bloom-indigo: rgba(66, 48, 232, 0.42);
-  --char-bloom-sky: rgba(86, 210, 255, 0.30);
+  --char-aura-blue: rgba(58, 152, 255, 0.24);
+  --char-aura-sky: rgba(134, 202, 255, 0.34);
+  --char-shadow-soft: rgba(24, 122, 255, 0.16);
   --size-orb-lg: 148px;
   --size-orb-md: 128px;
   --size-orb-sm: 82px;
@@ -45,30 +41,28 @@
   height: var(--size-orb-mini);
 }
 
-/* 다층 외곽 글로우 오라 (공기 중으로 부드럽게 퍼지는 빛무리) */
+/* 과한 네온 대신 내부 빛이 아주 은은하게 번지는 듯한 부드러운 공기감 오라 */
 .orb-aura {
   position: absolute;
-  inset: -24px;
+  inset: -16px;
   border-radius: var(--radius-full);
   background:
-    radial-gradient(circle at 46% 48%, var(--char-aura-deep) 0%, transparent 54%),
-    radial-gradient(circle at 32% 34%, var(--char-aura-violet) 0%, transparent 58%),
-    radial-gradient(circle at 74% 74%, var(--char-aura-lavender) 0%, transparent 56%),
-    radial-gradient(circle at 74% 28%, var(--char-aura-sky) 0%, transparent 58%);
-  filter: blur(22px);
-  animation: orb-breathe 4.2s ease-in-out infinite;
+    radial-gradient(circle at 50% 54%, var(--char-aura-blue) 0%, transparent 58%),
+    radial-gradient(circle at 50% 50%, var(--char-aura-sky) 0%, transparent 68%);
+  filter: blur(18px);
+  animation: orb-breathe 4.4s ease-in-out infinite;
   pointer-events: none;
 }
 
 .orb-wrap--sm .orb-aura,
 .orb-wrap--xs .orb-aura {
-  inset: -14px;
-  filter: blur(14px);
+  inset: -10px;
+  filter: blur(12px);
 }
 
 .orb-wrap--mini .orb-aura {
-  inset: -7px;
-  filter: blur(8px);
+  inset: -4px;
+  filter: blur(6px);
 }
 
 .orb-sphere {
@@ -95,28 +89,22 @@
   height: 100%;
 }
 
+/* 플라스틱/유리 그림자 없이 아주 가벼운 부유감만 남긴다 */
 .char-svg {
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter:
-    drop-shadow(0 0 12px var(--char-bloom-tight))
-    drop-shadow(0 12px 28px var(--char-bloom-indigo))
-    drop-shadow(0 4px 16px var(--char-bloom-sky));
+  filter: drop-shadow(0 12px 22px var(--char-shadow-soft));
 }
 
 .orb-wrap--sm .char-svg,
 .orb-wrap--xs .char-svg {
-  filter:
-    drop-shadow(0 0 8px var(--char-bloom-tight))
-    drop-shadow(0 8px 18px var(--char-bloom-indigo));
+  filter: drop-shadow(0 6px 14px var(--char-shadow-soft));
 }
 
 .orb-wrap--mini .char-svg {
-  filter:
-    drop-shadow(0 0 4px var(--char-bloom-tight))
-    drop-shadow(0 3px 8px var(--char-bloom-indigo));
+  filter: drop-shadow(0 3px 6px var(--char-shadow-soft));
 }
 
 /* 눈 깜빡임 (평소엔 주기적으로, 먹는 중·미니·동작 줄이기에서는 멈춤) */
@@ -131,7 +119,7 @@
   animation: none;
 }
 
-/* 먹는 중(is-eating)에만 은은하게 나타나는 발광 D형 웃음 입 */
+/* 먹는 중(is-eating)에만 나타나는 단순한 평면 미소 */
 .char-smile {
   opacity: 0;
   transform-box: fill-box;
@@ -145,17 +133,17 @@
   transform: scale(1);
 }
 
-/* eating/drinking/walking 중 상태 표기용 은은한 발광 링 */
+/* eating/drinking/walking 중 상태 표기용 은은한 링 */
 .orb-action-ring {
   position: absolute;
-  inset: -8px;
+  inset: -7px;
   border-radius: var(--radius-full);
-  border: 2px solid rgba(255, 255, 255, 0.78);
-  box-shadow: 0 0 14px rgba(132, 180, 255, 0.42);
+  border: 1.5px solid rgba(94, 178, 255, 0.55);
+  box-shadow: 0 0 0 4px rgba(134, 202, 255, 0.18);
   pointer-events: none;
 }
 
-/* 빈 그릇 / 컵 같은 미니 유리 소품 배지 (오브 우측 하단) */
+/* 빈 그릇 / 컵 같은 미니 소품 배지 (오브 우측 하단) */
 .orb-prop {
   position: absolute;
   right: -12px;
@@ -166,7 +154,7 @@
   border-radius: var(--radius-full);
   background: rgba(255, 255, 255, 0.90);
   border: 1px solid #FFFFFF;
-  box-shadow: 0 6px 14px -6px rgba(15, 23, 42, 0.20);
+  box-shadow: 0 6px 14px -6px rgba(15, 23, 42, 0.18);
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -234,7 +222,7 @@
   border-radius: var(--radius-full);
   background: #FFFFFF;
   border: 1.5px solid var(--color-accent-border);
-  box-shadow: 0 6px 16px -6px rgba(29, 78, 216, 0.30);
+  box-shadow: 0 6px 16px -6px rgba(29, 78, 216, 0.28);
   display: grid;
   place-items: center;
   color: var(--color-accent-solid);
@@ -259,12 +247,12 @@
 
 @keyframes orb-float {
   0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-4px) scale(1.015); }
+  50% { transform: translateY(-4px) scale(1.012); }
 }
 
 @keyframes orb-breathe {
-  0%, 100% { opacity: 0.84; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.06); }
+  0%, 100% { opacity: 0.78; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.04); }
 }
 
 @keyframes char-blink {
