@@ -97,6 +97,17 @@ svg {
   display: none !important;
 }
 
+/* 화면에는 보이지 않고 화면 읽기 기능만 읽는 글 */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* 데스크톱 안내 바 (모바일 390px에서는 숨김) */
 .proto-bar {
   width: var(--ios-phone-w);
@@ -255,7 +266,7 @@ svg {
   top: 98px;
   left: 0;
   right: 0;
-  height: 430px;
+  height: calc(var(--ios-phone-h) - 414px);
   z-index: var(--layer-stage);
   display: flex;
   flex-direction: column;
@@ -266,18 +277,18 @@ svg {
 }
 
 .stage--expanded {
-  height: 146px;
+  height: max(98px, calc(var(--ios-phone-h) - 698px));
   padding-bottom: 0;
 }
 
 .stage--eating {
-  height: 368px;
+  height: calc(var(--ios-phone-h) - 476px);
   padding-bottom: 4px;
 }
 
 .stage--peek {
   top: 100px;
-  height: 176px;
+  height: max(70px, calc(var(--ios-phone-h) - 668px));
   padding-bottom: 0;
   z-index: var(--layer-peek);
   pointer-events: none;
@@ -285,7 +296,7 @@ svg {
 
 .stage--toast-compact {
   top: 162px;
-  height: 94px;
+  height: max(94px, calc(var(--ios-phone-h) - 750px));
   padding: 0 24px;
   flex-direction: row;
   align-items: center;
@@ -295,6 +306,9 @@ svg {
 
 .stage-bubble {
   position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: calc(100% - 40px);
   height: 34px;
   padding: 0 15px;
   margin-bottom: 22px;
@@ -310,6 +324,17 @@ svg {
   color: var(--color-ink-primary);
   white-space: nowrap;
   transition: opacity 0.22s ease, transform var(--motion-sheet), margin var(--motion-sheet), height var(--motion-sheet);
+}
+
+.stage-bubble__food {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage-bubble__rest {
+  flex: none;
+  white-space: pre;
 }
 
 .stage-bubble::after {
@@ -336,6 +361,7 @@ svg {
 }
 
 .stage--toast-compact .stage-bubble {
+  max-width: none;
   margin-bottom: 0;
   height: 32px;
   padding: 0 14px;
@@ -357,6 +383,8 @@ svg {
 }
 
 .stage-name {
+  flex: none;
+  white-space: nowrap;
   margin-top: 20px;
   font: 600 13px/18px var(--font-ui);
   color: var(--color-ink-secondary);
@@ -416,11 +444,11 @@ svg {
 }
 
 .expand-sheet--expanded {
-  height: var(--size-sheet-expanded);
+  height: min(var(--size-sheet-expanded), calc(var(--ios-phone-h) - 292px));
 }
 
 .expand-sheet--compact {
-  height: 486px;
+  height: min(486px, calc(var(--ios-phone-h) - 358px));
 }
 
 .sheet-handle-btn {
@@ -973,7 +1001,7 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 560px;
+  height: min(560px, calc(var(--ios-phone-h) - 178px));
   z-index: var(--layer-modal);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   background: var(--surface-sheet);
@@ -995,7 +1023,7 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
   scrollbar-width: thin;
 }
 
-.modal-sheet--full { height: 790px; }
+.modal-sheet--full { height: calc(var(--ios-phone-h) - 54px); }
 .modal-sheet:focus { outline: none; }
 
 /* 쓸어 올리거나 내리는 곳에서는 페이지가 함께 움직이지 않게 한다 */
@@ -1917,7 +1945,7 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
   color: var(--color-ink-primary);
 }
 
-.panel-head-row span:last-child {
+.panel-head-row span + span {
   font: 700 16px/22px var(--font-ui);
   color: var(--color-accent-solid);
 }
@@ -2169,8 +2197,18 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
   }
 }
 
-/* 모바일 390px 직접 열기 */
+/* 휴대폰에서 직접 열기: 가로와 세로를 실제 화면 크기에 맞춘다 */
 @media (max-width: 439px) {
+  :root {
+    --ios-phone-w: 100%;
+    --ios-phone-h: max(600px, 100dvh);
+  }
+  /* 짧은 화면에서는 오브를 먼저 줄여 버튼 자리를 지킨다 */
+  .phone {
+    --size-orb-lg: clamp(64px, calc(var(--ios-phone-h) - 528px), 180px);
+    --size-orb-md: clamp(56px, calc(var(--ios-phone-h) - 560px), 154px);
+    --size-orb-sm: clamp(68px, calc(var(--ios-phone-h) - 748px), 96px);
+  }
   body {
     padding: 0;
     background: var(--color-nature-ice);
@@ -2180,13 +2218,59 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
     display: none;
   }
   .phone {
-    width: 100%;
-    max-width: var(--ios-phone-w);
-    height: var(--ios-phone-h);
     border-radius: 0;
     box-shadow: none;
   }
   .macro-col {
     padding: 0 6px;
+  }
+}
+
+/* 펼친 홈의 내용이 다 들어가지 않는 높이: 시트 안에서 밀어 본다 */
+@media (max-width: 439px) and (max-height: 795px) {
+  .sheet-detail {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .sheet-detail > * { flex-shrink: 0; }
+  .tab-panels-viewport { min-height: 232px; }
+}
+
+/* 접힌 홈에서 실행 취소 막대가 보이는 동안 오브와 이름이 막대에 닿지 않게 한다 */
+@media (max-width: 439px) and (max-height: 789px) {
+  .stage--toast-below { height: calc(var(--ios-phone-h) - 476px); padding-bottom: 4px; }
+  .stage--toast-below .orb-wrap { width: var(--size-orb-md); height: var(--size-orb-md); }
+}
+
+@media (max-width: 439px) and (max-height: 767px) {
+  .stage--peek .stage-name { display: none; }
+}
+
+@media (max-width: 439px) and (max-height: 737px) {
+  .stage-bubble { margin-bottom: 14px; }
+  .stage-name,
+  .stage--eating .stage-name { margin-top: 8px; }
+  .stage--expanded .stage-name { margin-top: 4px; }
+  /* 숫자 키보드가 열리면 양을 적는 칸이 보이는 것이 먼저다 */
+  .macro-bubbles--compact { display: none; }
+}
+
+/* 아주 짧은 화면: 창이 열린 동안은 오브 대신 창에 자리를 준다 */
+@media (max-width: 439px) and (max-height: 660px) {
+  .modal-sheet { height: calc(var(--ios-phone-h) - 104px); }
+  .modal-sheet--full { height: calc(var(--ios-phone-h) - 54px); }
+  .stage--peek { visibility: hidden; }
+  /* 오브가 작아 소품이 눈을 가리므로 소품은 쉬게 한다 */
+  .stage--toast-below #orb-prop,
+  .stage--eating:not(.stage--compact) #orb-action-badge { display: none; }
+}
+
+/* 주소창까지 보이는 작은 휴대폰: 홈은 600px를 지키고 창만 보이는 높이에 맞춘다 */
+@media (max-width: 439px) and (max-height: 599px) {
+  .modal-sheet,
+  .modal-sheet--full {
+    bottom: calc(var(--ios-phone-h) - 100dvh);
+    height: calc(100dvh - 54px);
   }
 }

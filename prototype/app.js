@@ -180,7 +180,7 @@
       isSaving: false,
       characterState: 'idle',   // 'idle' | 'peek' | 'peekFood' | 'eating'
       characterProp: 'none',    // 'none' | 'emptyBowl'
-      speechText: '안녕! 오늘도 반가워',
+      speechText: '안녕하세요! 오늘도 반가워요',
       todayRecords: [],
       displayedKcal: 0,
       displayedHasApprox: false,
@@ -199,6 +199,7 @@
   /* DOM 캐시 */
   var els = {
     stage: document.getElementById('stage'),
+    stageLive: document.getElementById('stage-live'),
     stageBubble: document.getElementById('stage-bubble'),
     stageName: document.getElementById('stage-name'),
     orbWrap: document.getElementById('orb-wrap'),
@@ -255,6 +256,15 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  var TASTY_SUFFIX = ' 맛있어요!';
+
+  /* 을/를. 한글로 끝나지 않으면 둘 다 적는다 */
+  function objectJosa(word) {
+    var code = word.charCodeAt(word.length - 1) - 0xAC00;
+    if (!(code >= 0 && code <= 11171)) return '을(를)';
+    return code % 28 ? '을' : '를';
   }
 
   /* 받침에 맞는 조사: 1캔은 · 1봉지는, 60g이에요 · 355ml예요 */
@@ -572,6 +582,7 @@
       els.stage.classList.add('stage--expanded');
     }
     els.stage.classList.toggle('is-eating', isEating);
+    els.stage.classList.toggle('stage--toast-below', !!state.undoToast && !isModalOpen && state.homeSheetMode === 'summary');
 
     els.orbWrap.className = 'orb-wrap';
     if (isToastTop) {
@@ -582,7 +593,11 @@
       els.orbWrap.classList.add('orb-wrap--md');
     }
 
-    els.stageBubble.textContent = state.speechText;
+    /* 음식 이름이 길면 이름만 …로 줄이고 '맛있어요!'는 남긴다 */
+    var isTasty = state.speechText.slice(-TASTY_SUFFIX.length) === TASTY_SUFFIX;
+    els.stageBubble.innerHTML = isTasty
+      ? '<span class="stage-bubble__food">' + esc(state.speechText.slice(0, -TASTY_SUFFIX.length)) + '</span><span class="stage-bubble__rest">' + TASTY_SUFFIX + '</span>'
+      : esc(state.speechText);
     var showBubble = !isModalOpen && (state.homeSheetMode === 'summary' || isToastTop || isEating);
     els.stageBubble.classList.toggle('hidden', !showBubble);
 
@@ -1088,7 +1103,7 @@
         '<div class="sheet-footer">' +
           extremeHtml +
           '<div class="sheet-actions">' +
-            '<button type="button" class="btn-primary" data-action="commit-detail">' + (state.returnModal === 'LG-04' ? '이 양으로 바꾸기' : '목록에 담기') + '</button>' +
+            '<button type="button" class="btn-primary" data-action="commit-detail">' + (state.editingDraftId ? '이 양으로 바꾸기' : '목록에 담기') + '</button>' +
           '</div>' +
         '</div>';
     }
@@ -1268,6 +1283,9 @@
      --------------------------------------------------------------- */
   var FOCUS_ATTRS = ['data-open-meal', 'data-edit-meal', 'data-open-detail', 'data-edit-draft', 'data-remove-draft', 'data-edit-item', 'data-remove-edit-item', 'data-edit-slot', 'data-pick-slot', 'data-unit', 'data-rough', 'data-step', 'data-key', 'data-action', 'data-notice'];
   var modalOpener = null;
+  /* 양 정하기를 연 버튼. 담거나 돌아오면 이 버튼으로 선택 위치를 돌려놓는다 */
+  var detailOpener = null;
+  var detailResult = null;
 
   function describeFocus(el) {
     if (!el || el === document.body) return null;
@@ -1307,7 +1325,8 @@
   function renderModal() {
     var open = state.activeModal !== 'none';
     var wasOpen = renderedModal !== null;
-    var screenChanged = renderedModal !== state.activeModal;
+    var previousModal = renderedModal;
+    var screenChanged = previousModal !== state.activeModal;
     var focusedInModal = els.modalSheet.contains(document.activeElement) ? describeFocus(document.activeElement) : null;
     els.modalOverlay.classList.toggle('hidden', !open);
     els.modalSheet.classList.toggle('hidden', !open);
@@ -1343,7 +1362,11 @@
       trayToEnd = false;
     }
     if (screenChanged) {
-      if (state.activeModal === 'LG-02') document.getElementById('search-input').focus({ preventScroll: true });
+      var backToRow = previousModal === 'LG-05' &&
+        (restoreFocus(detailOpener, els.modalSheet) || restoreFocus(detailResult, els.modalSheet));
+      if (previousModal === 'LG-05') detailOpener = detailResult = null;
+      if (backToRow) { /* 누르던 음식 줄로 돌아갔다 */ }
+      else if (state.activeModal === 'LG-02') document.getElementById('search-input').focus({ preventScroll: true });
       else els.modalSheet.focus({ preventScroll: true });
     } else if (focusedInModal && !els.modalSheet.contains(document.activeElement)) {
       if (!restoreFocus(focusedInModal, els.modalSheet)) els.modalSheet.focus({ preventScroll: true });
@@ -1429,7 +1452,7 @@
     state.returnModal = 'LG-01';
     applyTotalsToDisplayed();
     state.characterState = 'idle';
-    state.speechText = state.todayRecords.length > 0 ? '같이 먹으니까 좋다!' : '안녕! 오늘도 반가워';
+    state.speechText = state.todayRecords.length > 0 ? '같이 먹으니까 좋아요!' : '안녕하세요! 오늘도 반가워요';
     state.undoToast = {
       type: 'delete',
       message: slotDeleteMsg(slotId),
@@ -1452,7 +1475,7 @@
       .concat([{ id: 'rec-' + (++recordSeq), slot: targetSlot, items: cloned }]);
     state.summaryFocusSlot = targetSlot;
     applyTotalsToDisplayed();
-    state.speechText = '같이 먹으니까 좋다!';
+    state.speechText = '같이 먹으니까 좋아요!';
     state.undoToast = {
       type: 'edit',
       message: slotEditMsg(origSlot),
@@ -1638,7 +1661,7 @@
     state.activeModal = 'none';
 
     var firstFoodName = cloned.length > 0 && FOOD_MAP[cloned[0].foodId] ? FOOD_MAP[cloned[0].foodId].name : null;
-    state.speechText = customSpeech || (firstFoodName ? (firstFoodName + ' 맛있다!') : '같이 먹으니까 좋다!');
+    state.speechText = customSpeech || (firstFoodName ? (firstFoodName + TASTY_SUFFIX) : '같이 먹으니까 좋아요!');
     state.undoToast = {
       type: 'add',
       message: slotRecordMsg(slot),
@@ -1695,16 +1718,25 @@
         cancelEatAnim();
         applyTotalsToDisplayed();
         state.characterState = 'idle';
-        state.speechText = '같이 먹으니까 좋다!';
+        state.speechText = '같이 먹으니까 좋아요!';
         render();
       }, EAT_DURATION_MS);
     }
 
+    announceEating(firstFoodName);
     startToastTimer();
+  }
+
+  /* 화면 읽기 기능에 함께 먹는 반응을 글로 알린다 */
+  function announceEating(foodName) {
+    els.stageLive.textContent = foodName
+      ? '파란 친구가 ' + foodName + objectJosa(foodName) + ' 함께 먹고 있어요'
+      : '파란 친구가 함께 먹고 있어요';
   }
 
   function undoLastMeal() {
     if (!state.undoToast) return;
+    els.stageLive.textContent = '';
     var action = state.undoToast;
     cancelEatAnim();
     clearToastTimer();
@@ -1723,7 +1755,7 @@
     state.undoToast = null;
     applyTotalsToDisplayed();
     state.characterState = 'idle';
-    state.speechText = state.todayRecords.length > 0 ? '같이 먹으니까 좋다!' : '안녕! 오늘도 반가워';
+    state.speechText = state.todayRecords.length > 0 ? '같이 먹으니까 좋아요!' : '안녕하세요! 오늘도 반가워요';
     render();
   }
 
@@ -1836,6 +1868,7 @@
       trayToEnd = true;
     }
 
+    detailResult = { attr: 'data-edit-draft', value: updated.draftId };
     var fromSearch = state.returnModal === 'LG-02';
     state.editingFoodId = null;
     state.editingDraftId = null;
@@ -1991,6 +2024,7 @@
     var editItemEl = e.target.closest('[data-edit-item]');
     if (editItemEl) {
       var eiid = editItemEl.getAttribute('data-edit-item');
+      detailOpener = { attr: 'data-edit-item', value: eiid };
       var editObj = null;
       for (var m = 0; m < state.editItems.length; m++) {
         if (state.editItems[m].draftId === eiid) { editObj = state.editItems[m]; break; }
@@ -2055,9 +2089,9 @@
         commitMealRecord([
           { foodId: 'jeyuk', unit: 'weight', amount: 400, roughSize: 'normal' },
           { foodId: 'cola', unit: 'package', amount: 1, roughSize: 'normal' }
-        ], '제육덮밥 맛있다!');
+        ], '제육덮밥' + TASTY_SUFFIX);
       } else if (act === 'save-empty-meal') {
-        commitMealRecord([], '같이 먹으니까 좋다!');
+        commitMealRecord([], '같이 먹으니까 좋아요!');
       } else if (act === 'save-meal') {
         if (state.draftItems.length > 0) {
           commitMealRecord(state.draftItems);
@@ -2098,6 +2132,7 @@
       for (var j = 0; j < state.draftItems.length; j++) {
         if (state.draftItems[j].foodId === dfid) { found = state.draftItems[j]; break; }
       }
+      detailOpener = { attr: 'data-open-detail', value: dfid };
       openLG05ForFood(dfid, found, origin);
       return;
     }
@@ -2105,6 +2140,7 @@
     var editDraftEl = e.target.closest('[data-edit-draft]');
     if (editDraftEl) {
       var did = editDraftEl.getAttribute('data-edit-draft');
+      detailOpener = { attr: 'data-edit-draft', value: did };
       var draftObj = null;
       for (var k = 0; k < state.draftItems.length; k++) {
         if (state.draftItems[k].draftId === did) { draftObj = state.draftItems[k]; break; }
