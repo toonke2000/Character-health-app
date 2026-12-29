@@ -7,9 +7,10 @@
 - **기능이 핵심인 스마트 식단·체중관리 비서에 가벼운 생명감을 더한 앱**이다. 빠르고 정확한 기록이 먼저이고, 컴패니언은 곁에서 가볍게 반응한다.
 - 컴패니언은 **A안 소프트 블루 오브**다. 이름은 아직 미정이라 홈에는 "N일째 함께"만 쓴다. 임시 이름을 지어 넣지 않는다.
 - 문서의 "캐릭터"와 "컴패니언"은 같은 뜻이다. 자세한 모습은 design.md 7장, 움직임과 상태는 structure.md 6장에 있다.
+- 하단 탭 이름은 홈 · 돌아보기 · 목표다. 앱 안내와 컴패니언 말풍선은 모두 해요체로 쓴다. prototype/에는 아직 예전 탭 이름과 반말이 남아 있고, 내가 요청할 때 고친다.
 
 ## 제품 규칙
-- 기준 문서는 PRD.md, structure.md, reference.md, wireframe.html이다. 서로 다르면 화면은 wireframe.html과 structure.md, UX 패턴은 reference.md가 PRD.md보다 우선한다. 단, reference.md와 wireframe.html에는 2026-12-29 이전 내용이 남아 있다. 컴패니언의 이름·모습·크기, 막대 색, 화면 치수와 문구, 식사 기록 누르는 횟수가 다르면 structure.md와 지금의 prototype/을 따른다. 문서와 요청이 다르거나 문서에 "미결정"이라고 적혀 있으면 만들기 전에 묻는다.
+- 기준 문서는 PRD.md, structure.md, reference.md, wireframe.html이다. 서로 다르면 화면은 wireframe.html과 structure.md, UX 패턴은 reference.md가 PRD.md보다 우선한다. 문서와 요청이 다르거나 문서에 "미결정"이라고 적혀 있으면 만들기 전에 묻는다.
 - 요청한 단계만 만든다. 다음 단계 기능을 미리 넣지 않는다.
 - 이전 Figma Make 코드와 스타일을 가져오거나 흉내 내지 않는다.
 - 컴패니언은 먹은 양, 칼로리, 목표 달성에 따라 색·표정·말투가 달라지지 않는다.
