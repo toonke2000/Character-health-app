@@ -15,6 +15,7 @@
   var TOAST_DURATION_MS = 5000;
   var NOTICE_DURATION_MS = 2400;
   var EXTREME_KCAL = 5000;
+  var SHARED_KCAL = 1200;
 
   var MEAL_SLOTS = [
     { id: 'breakfast', label: '아침', icon: 'i-breakfast' },
@@ -40,97 +41,74 @@
     { key: 'sodiumMg', label: '나트륨', unit: 'mg' }
   ];
 
-  var FOODS = [
-    {
-      id: 'jeyuk',
-      name: '제육덮밥',
-      kind: 'general',
-      baseUnit: 'g',
-      baseAmount: 400,
-      servingAmount: 400,
-      servingLabel: '1인분 400g',
-      kcal: 650,
-      nutrition: { carb: 85, sugar: 14, protein: 30, fat: 21, satFat: 6, transFat: 0, cholesterolMg: 75, sodiumMg: 1150 }
-    },
-    {
-      id: 'cola',
-      name: '콜라',
-      kind: 'packaged',
-      baseUnit: 'ml',
-      baseAmount: 355,
-      packageUnit: '캔',
-      packageAmount: 355,
-      servingLabel: '1캔 355ml',
-      kcal: 140,
-      nutrition: { carb: 35, sugar: 35, protein: 0, fat: 0, satFat: 0, transFat: 0, cholesterolMg: 0, sodiumMg: 10 }
-    },
-    {
-      id: 'bibimbap',
-      name: '비빔밥',
-      kind: 'general',
-      baseUnit: 'g',
-      baseAmount: 450,
-      servingAmount: 450,
-      servingLabel: '1인분 450g',
-      kcal: 600,
-      nutrition: { carb: 92, sugar: 8, protein: 22, fat: 15, satFat: 3, transFat: 0, cholesterolMg: 120, sodiumMg: 980 }
-    },
-    {
-      id: 'gimbap',
-      name: '김밥',
-      kind: 'general',
-      baseUnit: 'g',
-      baseAmount: 250,
-      servingAmount: 250,
-      servingUnit: '줄',
-      roughDesc: { small: '한 줄보다 적게 먹었어요', normal: '한 줄 정도예요', large: '한 줄보다 더 먹었어요' },
-      servingLabel: '1줄 250g',
-      kcal: 480,
-      nutrition: { carb: 70, sugar: 5, protein: 16, fat: 14, satFat: 4, transFat: 0, cholesterolMg: 65, sodiumMg: 890 }
-    },
-    {
-      id: 'chips',
-      name: '감자칩',
-      kind: 'packaged',
-      baseUnit: 'g',
-      baseAmount: 60,
-      packageUnit: '봉지',
-      packageAmount: 60,
-      servingLabel: '1봉지 60g',
-      kcal: 340,
-      nutrition: { carb: 32, sugar: 2, protein: 3, fat: 22, satFat: 8, transFat: 0, cholesterolMg: 0, sodiumMg: 290 }
-    },
-    {
-      id: 'kimchi-stew',
-      name: '엄마표 김치찜',
-      kind: 'custom',
-      baseUnit: 'g',
-      baseAmount: 250,
-      servingLabel: '250g',
-      kcal: 320,
-      nutrition: { carb: null, sugar: null, protein: null, fat: null, satFat: null, transFat: null, cholesterolMg: null, sodiumMg: null }
-    }
-  ];
-
-  /* 음식 찾기에서만 나오는 예시 음식 (wireframe-mvp.html D-2). 영양성분은 정해진 값이 없어 '정보 없음' */
   function unknownNutrition() {
     return { carb: null, sugar: null, protein: null, fat: null, satFat: null, transFat: null, cholesterolMg: null, sodiumMg: null };
   }
 
-  var SEARCH_FOODS = [
-    { id: 'kimchi-jjigae', name: '김치찌개', kind: 'general', baseUnit: 'g', baseAmount: 400, servingAmount: 400, servingLabel: '1인분 400g', kcal: 240, nutrition: unknownNutrition() },
-    { id: 'kimchi-rice', name: '김치볶음밥', kind: 'general', baseUnit: 'g', baseAmount: 400, servingAmount: 400, servingLabel: '1인분 400g', kcal: 550, nutrition: unknownNutrition() },
-    {
-      id: 'kimchi', name: '배추김치', kind: 'general', baseUnit: 'g', baseAmount: 50, servingAmount: 50, servingUnit: '접시',
-      roughDesc: { small: '한 접시보다 적게 먹었어요', normal: '한 접시 정도예요', large: '한 접시보다 더 먹었어요' },
-      servingLabel: '1접시 50g', kcal: 20, nutrition: unknownNutrition()
-    },
-    { id: 'kimchi-ramen', name: '김치라면', kind: 'packaged', baseUnit: 'g', baseAmount: 120, packageUnit: '봉지', packageAmount: 120, servingLabel: '1봉지 120g', kcal: 500, nutrition: unknownNutrition() }
-  ];
+  /* ---------------------------------------------------------------
+     음식 목록. foods/ 안의 파일에서 읽는다 (만드는 법: food-data/convert.py)
+     kind: 'general' 1인분을 아는 음식, 'packaged' 1개·1잔·1판으로 세는 음식, 'base' 1인분을 몰라 무게로만 적는 음식
+     --------------------------------------------------------------- */
+  function buildFood(row, data) {
+    var baseUnit = row[5] ? 'ml' : 'g';
+    var unit = data.units[row[6]];
+    var amount = row[7];
+    var food = {
+      id: row[0],
+      name: row[1],
+      kind: !amount ? 'base' : (unit === '인분' ? 'general' : 'packaged'),
+      source: data.labels[row[3]],
+      baseUnit: baseUnit,
+      baseAmount: 100,
+      servingLabel: amount ? '1' + unit + ' ' + amount + baseUnit : '100' + baseUnit,
+      kcal: row[8],
+      nutrition: {}
+    };
+    if (food.kind === 'general') food.servingAmount = amount;
+    if (food.kind === 'packaged') {
+      food.packageUnit = unit;
+      food.packageAmount = amount;
+    }
+    /* 줄 끝의 빈 값은 파일에서 생략되어 있다 */
+    NUTRIENT_ROWS.forEach(function (nutrient, i) {
+      var value = row[9 + i];
+      food.nutrition[nutrient.key] = value === undefined ? null : value;
+    });
+    return food;
+  }
 
-  var ALL_FOODS = FOODS.concat(SEARCH_FOODS);
   var FOOD_MAP = {};
-  ALL_FOODS.forEach(function (f) { FOOD_MAP[f.id] = f; });
+  /* 찾을 때마다 이름을 다듬지 않도록 미리 만들어 둔다 */
+  var searchIndex = [];
+
+  (window.FOOD_DATA || []).forEach(function (data) {
+    data.foods.forEach(function (row) {
+      var food = buildFood(row, data);
+      FOOD_MAP[food.id] = food;
+      var name = searchKey(food.name);
+      /* '볶음밥 (김치)'는 '김치볶음밥'으로도 찾는다 */
+      var parts = /^(.+)\((.+)\)$/.exec(name);
+      searchIndex.push({
+        food: food,
+        name: name,
+        altName: parts && !row[4] ? parts[2].replace(/,/g, '') + parts[1] : '',
+        words: name + ' ' + searchKey(data.kinds[row[2]]) + ' ' + searchKey(food.source),
+        isBrand: !!row[4]
+      });
+    });
+  });
+
+  /* 처음 화면의 '자주 먹는 음식'. 김치찌개, 비빔밥, 김밥, 라면, 자장면, 현미밥 */
+  var FREQUENT_FOODS = [
+    'D306-266000000-0001', 'D101-018000000-0001', 'D101-007000000-0001',
+    'D103-148000000-0001', 'D303-168000000-0001', 'D101-050000000-0001'
+  ].map(function (id) { return FOOD_MAP[id]; }).filter(Boolean);
+
+  /* 목록에 보이는 한 줄: 파리바게뜨 · 1개 75g · 158kcal */
+  function foodSubText(food) {
+    var amount = food.servingAmount || food.packageAmount || food.baseAmount;
+    return food.source + ' · ' + food.servingLabel + ' · ' + fmt(Math.round(food.kcal * amount / food.baseAmount)) + 'kcal';
+  }
 
   /* 목록에 없는 음식: 이름만 남기고 양·칼로리·영양성분은 비워 둔다 */
   function getNamedFood(name) {
@@ -1008,9 +986,9 @@
         '</div>';
     }
 
-    var rowsHtml = FOODS.map(function (f) {
+    var rowsHtml = FREQUENT_FOODS.map(function (f) {
       var isAdded = state.draftItems.some(function (it) { return isSameFood(it.foodId, f.id); });
-      var subText = f.servingLabel + ' · ' + fmt(f.kcal) + 'kcal';
+      var subText = foodSubText(f);
       return (
         '<li class="food-row">' +
           '<button type="button" class="food-row-btn" data-open-detail="' + f.id + '" data-detail-origin="LG-01" aria-label="' + esc(f.name + ', ' + subText + ', ' + (isAdded ? '담음, 양 바꾸기' : '양 정하고 담기')) + '">' +
@@ -1106,18 +1084,33 @@
     return str.replace(/\s+/g, '').toLowerCase();
   }
 
-  /* 이름이 같은 음식, 그 이름으로 시작하는 음식, 이름에 들어 있는 음식 순서 */
+  /* 같은 음식인데 적는 법이 다른 이름을 하나로 맞춘다 */
+  function searchKey(str) {
+    return normalizeName(str).replace(/돈까스/g, '돈가스').replace(/자장/g, '짜장').replace(/달걀/g, '계란').replace(/후라이/g, '프라이');
+  }
+
+  var SEARCH_LIMIT = 30;
+
+  /* 이름이 같은 음식, 그 이름으로 시작하는 음식, 이름에 들어 있는 음식,
+     종류·가게 이름까지 합쳐 적은 낱말이 모두 들어 있는 음식 순서. 같은 순서 안에서는 가게 이름이 없는 음식과 짧은 이름이 먼저다 */
   function searchFoods(query) {
-    var q = normalizeName(query);
+    var q = searchKey(query);
     if (!q) return [];
-    return ALL_FOODS
-      .map(function (f) { return { food: f, at: normalizeName(f.name).indexOf(q), len: normalizeName(f.name).length }; })
-      .filter(function (r) { return r.at >= 0; })
+    var words = query.trim().split(/\s+/).map(searchKey);
+    function rank(entry) {
+      if (entry.name === q || entry.altName === q) return 0;
+      var at = entry.name.indexOf(q);
+      if (at === 0 || entry.altName.indexOf(q) === 0) return 1;
+      if (at > 0) return 2;
+      return words.every(function (w) { return entry.words.indexOf(w) >= 0; }) ? 3 : -1;
+    }
+    return searchIndex
+      .map(function (entry, order) { return { entry: entry, rank: rank(entry), order: order }; })
+      .filter(function (r) { return r.rank >= 0; })
       .sort(function (a, b) {
-        function rank(r) { return r.at > 0 ? 2 : (r.len === q.length ? 0 : 1); }
-        return rank(a) - rank(b);
+        return a.rank - b.rank || a.entry.isBrand - b.entry.isBrand || a.entry.name.length - b.entry.name.length || a.order - b.order;
       })
-      .map(function (r) { return r.food; });
+      .map(function (r) { return r.entry.food; });
   }
 
   var FORM_OPEN_BTN_HTML = '<button type="button" class="btn-secondary btn-secondary--form" data-action="open-food-form">무게·영양성분 적기 (선택)</button>';
@@ -1145,13 +1138,13 @@
     }
     var hasExact = normalizeName(found[0].name) === normalizeName(name);
     box.innerHTML =
-      '<p class="section-label">찾은 음식</p>' +
+      '<p class="section-label">찾은 음식 ' + fmt(found.length) + '개' + (found.length > SEARCH_LIMIT ? ' 중 ' + SEARCH_LIMIT + '개' : '') + '</p>' +
       '<ul class="food-list">' +
-        found.map(function (f) {
+        found.slice(0, SEARCH_LIMIT).map(function (f) {
           var isAdded = state.draftItems.some(function (it) { return isSameFood(it.foodId, f.id); });
-          var subText = (f.kind === 'packaged' ? '완제품 · ' : '') + f.servingLabel + ' · ' + fmt(f.kcal) + 'kcal';
+          var subText = foodSubText(f);
           return (
-            '<li class="food-row food-row--tall">' +
+            '<li class="food-row food-row--tall food-row--wrap">' +
               '<button type="button" class="food-row-btn" data-open-detail="' + f.id + '" data-detail-origin="LG-02" aria-label="' + esc(f.name + ', ' + subText + ', ' + (isAdded ? '담음, 양 바꾸기' : '양 정하고 담기')) + '">' +
                 '<span class="food-copy"><b>' + esc(f.name) + '</b><small class="tabular">' + esc(subText) + '</small></span>' +
                 '<span class="pick-icon-btn' + (isAdded ? ' pick-icon-btn--added' : '') + '" aria-hidden="true"><svg><use href="#' + (isAdded ? 'i-check' : 'i-plus') + '"/></svg></span>' +
@@ -1165,6 +1158,7 @@
             '<button type="button" class="btn-sm-secondary btn-sm-secondary--wide" data-action="use-typed-name" aria-label="' + esc('‘' + name + '’ 그대로 ' + (addOnly ? '담기' : '기록하기')) + '">' + (addOnly ? '담기' : '바로 기록') + '</button>' +
           '</li>') +
       '</ul>' +
+      (found.length > SEARCH_LIMIT ? '<p class="search-guide">가게 이름이나 맛을 함께 적으면 더 정확히 찾아요.</p>' : '') +
       (hasExact ? '' : FORM_OPEN_BTN_HTML);
   }
 
@@ -1262,6 +1256,8 @@
         { id: 'package', label: food.packageUnit + ' (' + food.packageAmount + food.baseUnit + ')' },
         { id: 'weight', label: food.baseUnit }
       ];
+    } else if (food.kind === 'base') {
+      unitTabs = [{ id: 'weight', label: food.baseUnit }];
     } else {
       unitTabs = [
         { id: 'weight', label: food.baseUnit },
@@ -1303,7 +1299,13 @@
           '<button type="button" class="capsule-stepper__btn" data-step="1" aria-label="양 늘리기"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>' +
         '</div>';
       if (!kbOpen) {
-        var guide = food.kind === 'packaged'
+        /* 피자 한 판, 큰 케이크처럼 나눠 먹는 음식은 먹은 만큼만 적게 안내한다 */
+        var isShared = food.kind === 'packaged' && food.kcal * food.packageAmount / food.baseAmount > SHARED_KCAL;
+        var guide = food.kind === 'base'
+          ? '1인분 양은 정보가 없어요. 먹은 양을 적어 주세요.'
+          : isShared
+          ? ('1' + food.packageUnit + ' 전체 양이에요. 나눠 먹었으면 0.5처럼 적어 주세요.')
+          : food.kind === 'packaged'
           ? ('1' + food.packageUnit + topicJosa(food.packageUnit) + ' ' + food.packageAmount + food.baseUnit + amountEnding(food.baseUnit) + '. 숫자를 누르면 직접 적을 수 있어요.')
           : (food.kind === 'general'
             ? ('1' + servingUnit(food) + topicJosa(servingUnit(food)) + ' ' + food.servingAmount + food.baseUnit + amountEnding(food.baseUnit) + '. 숫자를 누르면 직접 적을 수 있어요.')
@@ -1364,15 +1366,15 @@
         '</div>';
     }
 
-    var rightMetaLink = food.kind === 'custom'
+    var rightMeta = food.kind === 'custom'
       ? '<button type="button" class="detail-kcal-link" data-action="open-food-form"><span>영양성분 적기</span><svg aria-hidden="true"><use href="#i-chevron"/></svg></button>'
-      : '';
+      : (food.source ? '<span class="detail-kcal-base detail-source">' + esc(food.source) + '</span>' : '');
 
     els.modalSheet.innerHTML =
       '<div class="sheet-handle-btn" aria-hidden="true"><span class="sheet-handle-pill"></span></div>' +
       '<div class="sheet-title-row sheet-title-row--with-back">' +
         BACK_BTN_HTML +
-        '<h3 id="modal-title">' + esc(food.name) + '</h3>' +
+        '<h3 id="modal-title"' + (food.name.length > 14 ? ' class="is-long"' : '') + '>' + esc(food.name) + '</h3>' +
         '<button type="button" class="fav-toggle-btn" data-notice="즐겨찾기 저장은 아직 준비 중이에요" aria-label="즐겨찾기">' +
           '<svg aria-hidden="true"><use href="#i-star"/></svg>' +
         '</button>' +
@@ -1389,7 +1391,7 @@
             '<strong class="detail-kcal-num">' + (calc.kcal === null ? '칼로리 정보 없음' : prefix + fmt(calc.kcal) + 'kcal') + '</strong>' +
             '<span class="detail-kcal-base">' + prefix + fmt(calc.grams) + food.baseUnit + ' 기준</span>' +
           '</div>' +
-          (kbOpen ? '' : rightMetaLink) +
+          (kbOpen ? '' : rightMeta) +
         '</div>' +
         unitPillHtml +
         controlHtml +

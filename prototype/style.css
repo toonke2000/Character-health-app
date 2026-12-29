@@ -1059,6 +1059,14 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
   text-overflow: ellipsis;
 }
 
+.sheet-title-row h3.is-long {
+  font: 600 14px/19px var(--font-ui);
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .sheet-icon-btn {
   width: var(--size-tap);
   height: var(--size-tap);
@@ -1429,6 +1437,16 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
 
 .food-row--tall { height: 56px; }
 
+/* 음식 찾기: 긴 이름은 끝의 크기 (L), (R)까지 보이게 줄을 바꾼다 */
+.food-row--wrap { height: auto; }
+
+.food-row--wrap .food-row-btn {
+  min-height: 56px;
+  padding: 6px 0;
+}
+
+.food-row--wrap .food-copy b { white-space: normal; }
+
 .food-row--edit {
   height: 64px;
   gap: 6px;
@@ -1748,6 +1766,11 @@ button.sheet-handle-btn:hover .sheet-handle-pill {
   font: 500 13px/18px var(--font-ui);
   color: var(--color-ink-muted);
   white-space: nowrap;
+}
+
+.detail-source {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .detail-kcal-link {
