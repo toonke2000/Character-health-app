@@ -1,25 +1,41 @@
 # 디자인 규칙 — 캐릭터 헬스케어 앱
 
-2026-12-24 2차 개정. 수호가 확정·개선한 **전체 25개 화면(`wireframe-design/` · `tokens.css` · `character/orb.css` · `style.css` · `index.html`)**과 홈 인터랙션 기준 시안(`s01-preview/`)을 실제로 분석해, 기존 `design.md`(1차 개정, S01 홈만 구현 상태)와 달라진 부분을 모두 반영했다.
+**2026-12-29 3차 개정. 지금의 기준은 `prototype/`이다.** 제품 방향은 '기능이 핵심인 스마트 식단·체중관리 비서 + 가벼운 생명감'이고, 컴패니언은 A안 소프트 블루 오브(이름 미정)다. 2차 개정에서 이번에 바뀐 것은 바로 아래 표에 모았다.
+
+| 항목 | 2차 개정 (12-24) | 지금 기준 (12-29, `prototype/`) |
+| --- | --- | --- |
+| 컴패니언 | 라벤더·퍼리윙클 발광 오브, 얼굴 없음 | **A안 소프트 블루 오브**: 중심 `#0E72FF` → 외곽 `#9BE7FF`, 순백 평면 눈, 먹을 때만 D형 미소 |
+| 오브 크기 | 148 / 128 / 82 / 62 / 40 | **180 / 154 / 96 / 68 / 40** |
+| 이름표 | 임시 이름 + 날수 | **`N일째 함께`만** |
+| 칼로리 게이지 | 넘어도 파랑 | **1,350kcal 이하 파랑, 초과 시에만 코랄→로즈** |
+| 탄단지 막대 | 넘어도 파랑 | **영양소마다 목표 이하 파랑, 초과 시 앰버** |
+| 음식 줄 | `+`는 바로 담기, 이름은 상세 | **줄 어디를 눌러도 `LG-05` 상세가 먼저 열림** |
+| 숫자 상승 | 다 먹은 뒤 | **먹는 1.6초 동안 함께** |
+| 준비 중 알림 | 규칙 없음 | **화면 정가운데 `NoticeToast`** |
+| `LG-02`·`LG-04` | 정적 화면 | **실제로 동작** (이름 그대로 기록, 고치기·삭제 + 5초 실행 취소) |
+
+아래는 2차 개정 때의 설명이다. 2026-12-24 2차 개정. 수호가 확정·개선한 **전체 25개 화면(`wireframe-design/` · `tokens.css` · `character/orb.css` · `style.css` · `index.html`)**과 홈 인터랙션 기준 시안(`s01-preview/`)을 실제로 분석해, 기존 `design.md`(1차 개정, S01 홈만 구현 상태)와 달라진 부분을 모두 반영했다.
 
 콘셉트는 **‘맑은 자연광 블루 위의 깨끗한 화이트 확장 시트’**다.
 
-> **이번 개정 원칙:** 화면 파일(`wireframe-design/*`, `s01-preview/*`)과 기준 문서 네 개(`PRD.md`, `structure.md`, `reference.md`, `wireframe.html`)는 하나도 변경하지 않았다.
+> **3차 개정 원칙:** 화면 파일은 하나도 바꾸지 않고, `prototype/`의 실제 값에 문서를 맞췄다. `wireframe-design/`과 `s01-preview/`는 예전 시안이라 지금과 다를 수 있다.
 
 ## 이 문서를 읽는 법
 
-**디자인 토큰**은 색·글자·간격·모서리·그림자에 붙인 표준 이름이다. 브랜드 톤은 **`wireframe-design/tokens.css` (105개 변수)**, 임시 캐릭터·오브는 **`wireframe-design/character/orb.css` (10개 변수)**로 실제 파일 분리가 끝났다.
+**디자인 토큰**은 색·글자·간격·모서리·그림자에 붙인 표준 이름이다. 브랜드 톤은 **`prototype/tokens.css` (148개 변수)**, 컴패니언은 **`prototype/character/` 폴더(`character.js`, `orb.css`)**에 있다.
 
 | 표시 | 뜻 |
 | --- | --- |
-| **확정** | 수호가 승인·검토 완료한 `s01-preview/` 및 `wireframe-design/` 공통 규칙, `AGENTS.md` 필수 규칙 |
+| **확정** | 수호가 정한 규칙, `AGENTS.md` 필수 규칙, 지금 `prototype/`의 값 |
 | **와이어** | `wireframe.html`·`structure.md`에서 이어받은 화면 흐름·규격 |
 | **실구현 제안** | `wireframe-design/` 25화면에 실제 코드로 구현·검증했으나, 기준 문서(`wireframe.html`·`structure.md`·`PRD.md`)에는 아직 반영하지 않은 항목 |
 
 - 기준 화면은 **iOS `390 × 844`**, 단위는 `px`다.
 - 개별 고화질 PNG 캡처는 `wireframe-design/captures/`(25장), `wireframe-captures/`(원본 22장)에 저장돼 있고, 최신 디자인 25장은 [피그잼 보드](https://www.figma.com/board/BFyL5yIXSujUFnbbZDUdfU)에도 6개 섹션으로 올라가 있다.
 
-### 기존 `design.md`(1차 개정) vs 실제 구현(`wireframe-design/`) 달라진 부분
+### 지난 기록: 1차 개정과 2차 개정(`wireframe-design/`, 12-24)의 차이
+
+> 당시 값을 그대로 남긴 기록이다. 지금 값은 이 문서 맨 위 표와 1~8장을 따른다.
 
 | 항목 | 기존 `design.md` (1차 개정) | 실제 구현 (`wireframe-design/`, 2026-12-24) | 상태 |
 | --- | --- | --- | --- |
@@ -41,26 +57,28 @@
 | 번호 | 원칙 | 화면에서 지키는 방법 |
 | --- | --- | --- |
 | 1 | **박스 안의 박스 금지** | 정보마다 흰 카드를 씌우지 않는다. 하나의 시트(`rgba(255,255,255,0.94)`) 안에서 **얇은 구분선(hairline)**으로만 나눈다 (예외: 담은 음식 도킹 트레이 안의 `.picked-card`는 상단 목록과의 시각 분리를 위해 순백 카드 사용) |
-| 2 | **요약 먼저, 상세는 올렸을 때 (A안)** | 기본 화면에서는 무대를 넓게 열고(`430px`) 칼로리 요약·현재 끼니 1줄만 보여 준다. 위로 올리면 상세 영양·탭·4줄·`오늘 숫자 ›`가 열리고, 오브는 작아져(`82×82px`) 계속 보인다 |
+| 2 | **요약 먼저, 상세는 올렸을 때 (A안)** | 기본 화면에서는 무대를 넓게 열고(`430px`) 칼로리 요약·현재 끼니 1줄만 보여 준다. 위로 올리면 상세 영양·탭·4줄·`오늘 숫자 ›`가 열리고, 오브는 작아져(`96×96px`) 계속 보인다 |
 | 3 | **배경은 맑은 자연광, 시트는 깨끗한 흰색** | 색과 그라데이션은 배경·게이지·강조 버튼·도킹 트레이·3원 탄단지의 연한 파스텔 틴트에만 쓴다. 숫자와 목록은 흰색/진남색으로 선명하게 유지한다 |
-| 4 | **파랑 단일 포인트, 평가 색 배제** | 주황색과 빨간 경고색, 다이어트 점수(`IN/OUT %`, `"다이어트에 좋아요"`)를 쓰지 않는다. 많이 먹거나 목표를 넘어도 색·문구·캐릭터 반응이 바뀌지 않는다 |
+| 4 | **파랑 단일 포인트, 막대 색만 예외** | 버튼·글자·아이콘은 파랑과 진남색만 쓴다. 칼로리 게이지(1,350kcal 초과)는 코랄→로즈, 탄단지 막대(목표 초과)는 앰버가 되지만 **막대 채움색에만** 쓴다. 경고 문구·경고 아이콘·다이어트 점수(`IN/OUT %`, `"다이어트에 좋아요"`)는 쓰지 않고, 컴패니언의 색·표정·말투도 바뀌지 않는다 |
 | 5 | **단순한 기하학 선 아이콘** | 음식 그림·이모지형 아이콘을 쓰지 않는다. `1.7px` 단색 선형 아이콘과 심플한 원형 `+`/`✓` 아이콘으로 통일한다 |
-| 6 | **접근성 & 교체 가능한 구조** | 모든 글자 대비 **4.5:1 이상**, 모든 누르는 영역 **44×44px 이상**. UI 톤은 `tokens.css`, 캐릭터·임시 오브 색은 `character/` 폴더로 분리한다 |
+| 6 | **접근성 & 교체 가능한 구조** | 모든 글자 대비 **4.5:1 이상**, 모든 누르는 영역 **44×44px 이상**. UI 톤은 `tokens.css`, 컴패니언의 색과 모습은 `character/` 폴더로 분리한다 |
+| 7 | **기능이 먼저, 생명감은 가볍게** | 기록과 숫자는 또렷하고 빠르게, 컴패니언은 화면을 가리지 않는 작은 움직임으로만 살아 있게 한다 |
 
 **쓰지 않는 것 (확정)**
 
-- 목표 초과·부족·과다 표현, 빨간색 경고, 슬픈 표정
+- 목표 초과·부족·과다 표현, 경고 문구, 경고 아이콘, 슬픈 표정 (막대 채움색만 1장 4번의 예외를 따른다)
+- 컴패니언의 반사광·광택·유리·유광 플라스틱·젤리·풍선·클레이 질감, 눈의 발광 블러
 - 인아웃의 다이어트 점수(`7점`), `"다이어트에 좋아요"`, `"OUT 26% / IN 74%"`, 노랑·초록·빨강 평가 배지
 - 빈 끼니 칸의 `미기록`·`0kcal`, 모르는 영양성분의 `0` 표기(`정보 없음`으로 표기)
 - 이모지형 음식 그림 아이콘(계란후라이·냄비·도넛 등)
 - 총 칼로리 게이지의 네모 눈금 분할선, 캐릭터를 감싸는 주황 반원 게이지
-- 주황색 포인트 버튼 및 주황색 하단 활성 탭
+- 주황색 포인트 버튼 및 주황색 하단 활성 탭 (앰버는 탄단지 막대에만)
 
 ---
 
 ## 2. Color System
 
-### Nature 멀티스톱 배경 (`wireframe-design/tokens.css`, 확정)
+### Nature 멀티스톱 배경 (`prototype/tokens.css`, 확정)
 
 | 토큰 | 값 | 쓰는 곳 |
 | --- | --- | --- |
@@ -119,17 +137,37 @@
 | `--color-accent-border` | `rgba(29, 78, 216, 0.18)` | 활성 요소·캡슐 스테퍼 옅은 테두리 |
 | `--color-gauge-track` | `rgba(15, 23, 42, 0.08)` | 빈 게이지 트랙 |
 | `--color-gauge-zone` | `rgba(29, 78, 216, 0.16)` | 목표 범위 띠 (`1,200~1,350 kcal`) |
+| `--color-gauge-over-start` | `#FF9E8C` | 칼로리 게이지 **1,350kcal 초과** 시작색 (부드러운 코랄) |
+| `--color-gauge-over-end` | `#DB4463` | 칼로리 게이지 **1,350kcal 초과** 끝색 (로즈) |
+| `--gradient-gauge-over` | 코랄 → 로즈 가로 그라데이션 | 위 두 색을 합친 게이지 채움 |
+| `--color-macro-over` | `#E07A14` | 탄단지 막대가 **영양소별 목표를 초과**했을 때 (앰버) |
 | `--color-toast-action` | `#7CD0FF` | 어두운 알림 막대(`#0B132B`) 위 `실행 취소` |
 
-### 임시 발광 오브 전용 색 (`wireframe-design/character/orb.css`로 분리)
+**막대 색 규칙 (확정)**
 
-| 변수 | 값 | 쓰는 곳 |
+| 막대 | 파랑 | 바뀌는 색 |
 | --- | --- | --- |
-| `--orb-lavender` | `#D3C3FF` | 오브 왼쪽 위 외곽 빛 |
-| `--orb-periwinkle` | `#8580FB` | 오브 중심 퍼리윙클 |
-| `--orb-indigo` | `#6366F1` | 오브 그림자·광채 |
-| `--orb-sky` | `#65C4FF` | 오브 오른쪽 아래 발광 하이라이트 |
-| `--orb-blue` | `#3B82F6` | 오브 하단 블루 확산 |
+| 칼로리 게이지 | 1,350kcal 이하 (목표 범위 1,200~1,350kcal 포함) | 1,350kcal 초과: 코랄 → 로즈 |
+| 탄수화물 | 154g 이하 | 154g 초과: 앰버 |
+| 단백질 | 62g 이하 | 62g 초과: 앰버 |
+| 지방 | 41g 이하 | 41g 초과: 앰버 |
+
+- 색은 `0.3초` 동안 부드럽게 바뀐다. 홈 요약·확장·`HM-02`가 같은 규칙을 쓴다.
+- 막대 옆 숫자와 목표를 항상 글자로 함께 보여 주고, 글자 색은 바꾸지 않는다.
+
+### 컴패니언 전용 색 (`prototype/character/`에만 둔다)
+
+| 부분 | 값 | 설명 |
+| --- | --- | --- |
+| 몸 중심 | `#0E72FF` | 진한 코발트 블루 |
+| 몸 중간 | `#1484FF` → `#27A2FF` → `#52C4FF` → `#7AD9FF` | 바깥으로 갈수록 부드럽게 밝아진다 |
+| 몸 외곽 | `#9BE7FF` | 맑은 스카이-시안 |
+| 몸 아래쪽 | `#C8F2FF` (반투명) | 아래 외곽이 은은하게 밝아지는 보조 색. 반사광이 아니다 |
+| 눈·미소 | `#FFFFFF` | 순백 평면. 발광 블러 없음 |
+| 바닥 그림자 | `#289EFF` → `#56C2FF` (반투명) | 부드러운 스카이-시안 |
+| 둘레 공기감 | `--char-aura-blue`, `--char-aura-cyan` | 아주 옅은 하늘빛 번짐 |
+
+이 색들은 칼로리나 목표에 따라 바뀌지 않는다.
 
 ### 글자 명도 대비 실측표 (WCAG 4.5:1 기준, Python 실측)
 
@@ -180,7 +218,7 @@
 
 | 파일 · 클래스 | 현재 크기 | 비고 |
 | --- | --- | --- |
-| `orb.css` `.orb-prop`, `.orb-state-pill` | `11px` | `빈 그릇`, `컵`, `쳐다보기` 미니 배지 |
+| `orb.css` `.orb-prop`, `.orb-state-pill` | `11px` | `빈 그릇` 미니 배지 (`.orb-state-pill`은 지금 쓰지 않음) |
 | `style.css` `.btn-square span` | `11px` | `52×52` 정사각 아이콘 버튼(`사진`, `삭제`) 하단 라벨 |
 | `style.css` `.macro-bubble__label` | `11.5px` | `84×84` 원형 안 `탄수화물`/`단백질`/`지방` 라벨 |
 | `style.css` `.picked-badge`, `.macro-bubble__val--unknown` | `12px` | 배지 숫자(`1`, `2`), `정보 없음` |
@@ -199,22 +237,22 @@
 - **헤더**: `top: 54px`, `height: 44px`, `padding: 0 16px 0 20px`. 왼쪽 날짜, 오른쪽 유리 프로필 버튼(`44×44`).
 - **하단 탭바 영역**: `bottom: 0`, `height: 94px`, 순백 무테두리 알약 `60px`, 아래 `Home Indicator`(`136×5`, `bottom: 8px`).
 
-### 홈 4상태 좌표 (`HM-01`, `wireframe-design/` 실구현)
+### 홈 4상태 좌표 (`HM-01`, `prototype/` 기준)
 
 | 상태 | 무대 (`.stage`) | 오브 (`.orb-wrap`) | 토스트 (`.undo-toast`) | 시트 (`.expand-sheet`, `bottom: 92px`) | 해당 프레임 |
 | --- | --- | --- | --- | --- | --- |
-| **기본 · 요약** | `top: 98`, `h: 430` | `148×148` + 말풍선 | 없음 | `h: 212px` | `1-A`, `6-A` |
-| **먹는 중 + 토스트** | `top: 98`, `h: 368` (`.stage--eating`) | `128×128` + 링·액션 배지 + 말풍선 | **`bottom: 316px`** (시트 위 여백) | `h: 212px` | `5` |
-| **확장 · 상세** | `top: 98`, `h: 146` (`.stage--expanded`) | `82×82` (정원) | 없음 | `h: 504px` | `1-B`, `6-B`, `7`, `10`, `12` |
-| **물/운동 + 상단 토스트** | `top: 162`, `h: 94` (`.stage--toast-compact`, 가로 배치) | `62×62` + 액션 배지 + 가로 말풍선 | **`top: 104px`** (헤더 아래) | `h: 486px` (`.expand-sheet--compact`) | `11`, `14` |
+| **기본 · 요약** | `top: 98`, `h: 430` | `180×180` + 말풍선 + `N일째 함께` | 없음 | `h: 212px` | `1-A`, `6-A` |
+| **먹는 중 + 토스트** | `top: 98`, `h: 368` (`.stage--eating`) | `154×154` + D형 미소 + 링·액션 배지 + 말풍선 | **`bottom: 316px`** (시트 위 여백) | `h: 212px` | `5` |
+| **확장 · 상세** | `top: 98`, `h: 146` (`.stage--expanded`) | `96×96` (정원) + `N일째 함께` | 없음 | `h: 504px` | `1-B`, `6-B`, `7`, `10`, `12` |
+| **펼친 채 기록 + 상단 토스트** | `top: 162`, `h: 94` (`.stage--toast-compact`, 가로 배치) | `68×68` + 액션 배지 + 가로 말풍선 | **`top: 104px`** (헤더 아래) | `h: 486px` (`.expand-sheet--compact`) | `11`, `14` |
 
-### 보조 시트 규격 (`wireframe-design/` 실구현)
+### 보조 시트 규격 (`prototype/` 기준, `LG-03`은 준비 중)
 
 | 화면 | 시트 클래스 / 높이 | 좌우 여백 | 캐릭터 처리 |
 | --- | --- | --- | --- |
-| `LG-01` 음식 고르기 / `LG-05` 음식 상세 / `LG-04` 고치기 / `HM-02` 오늘 숫자 | `.modal-sheet` / **`560px`** | `20px` (푸터 `18px`, 트레이 `16px`) | 시트 위 열린 하늘에 `82×82px` 오브 + 상태 배지 (`.stage--peek`, `z: 35`) |
-| `LG-02` 음식 찾기 / 영양성분 직접 적기 | `.modal-sheet--full` / **`790px`** (`54px` 상태바 바로 아래) | `20px` | 제목 줄 왼쪽 `40×40px` 미니 오브 (`.orb-wrap--mini`) |
-| `LG-03` 운동 시간 고르기 | `.modal-sheet--low` / **`300px`** | `20px` | `.stage--peek` `82×82px` 오브 유지 |
+| `LG-01` 음식 고르기 / `LG-05` 음식 상세 / `LG-04` 고치기 / `HM-02` 오늘 숫자 | `.modal-sheet` / **`560px`** | `20px` (푸터 `18px`, 트레이 `16px`) | 시트 위 열린 하늘에 `96×96px` 오브 (`.stage--peek`, `z: 35`). 상태 배지는 쓰지 않는다 |
+| `LG-02` 음식 찾기 (영양성분 직접 적기는 준비 중) | `.modal-sheet--full` / **`790px`** (`54px` 상태바 바로 아래) | `20px` | 제목 줄 왼쪽 `40×40px` 미니 오브 (`.orb-wrap--mini`, 움직임 없이 정면 고정) |
+| `LG-03` 운동 시간 고르기 | `.modal-sheet--low` / **`300px`** | `20px` | `.stage--peek` `96×96px` 오브 유지 |
 
 ### `z-index` 레이어 계층 (`tokens.css`)
 
@@ -244,7 +282,7 @@
   - `--shadow-bubble`: `0 8px 20px -8px rgba(30, 58, 138, 0.18), inset 0 1px 0 #FFFFFF`
   - `--shadow-toast`: `0 14px 30px -10px rgba(11, 19, 43, 0.36)`
   - 도킹 트레이 상향 그림자: `0 -10px 26px -14px rgba(29, 78, 216, 0.28)`
-- **움직임 & 동작 줄이기**: 시트 전환 `0.42s`, 눌림 `0.14s`(`scale 0.93~0.97`), 오브 호흡 `4.2s`. `@media (prefers-reduced-motion: reduce)`에서 시간 `0s`, 오브 `animation: none`, 모든 `:active` 버튼 `transform: none` 적용.
+- **움직임 & 동작 줄이기**: 시트 전환 `0.42s`, 눌림 `0.14s`(`scale 0.93~0.97`), 막대 색 전환 `0.3s`, 먹기 `1.6s`. 오브 움직임은 7장에 있다. `@media (prefers-reduced-motion: reduce)`에서는 오브의 모든 움직임을 멈추고, 먹는 동작을 건너뛰어 숫자를 바로 바꾸며, 모든 `:active` 버튼에 `transform: none`을 적용한다.
 
 ---
 
@@ -258,9 +296,9 @@
 | `HomeHeader` | `.home-header`, `.icon-btn-glass` | `390×44`, 날짜 + 유리 프로필 버튼(`44×44`) | 기본 / 눌림 |
 | `CompanionStage` | `.stage` | `--expanded` / `--eating` / `--peek` / `--toast-compact` | 기본·확장·액션·보조시트 위 |
 | `ExpandableSheet` | `.expand-sheet`, `.sheet-handle-btn` | `bottom: 92px`, 좌우 `12px`, `radius: 30px`, 손잡이 터치 `44px` | 요약(`212`) / 확장(`504`) / 컴팩트(`486`) |
-| `SmoothGauge` | `.smooth-gauge` | `h: 9px`, 눈금 없는 연속 아쿠아→블루 + 목표 범위 띠(`1.5px` 흰 선) | `0%` ~ 넘음(색 고정) |
+| `SmoothGauge` | `.smooth-gauge` | `h: 9px`, 눈금 없는 연속 아쿠아→블루 + 목표 범위 띠(`1.5px` 흰 선) | 1,350kcal 이하 파랑 / 초과 `.is-over` 코랄→로즈. 끝(1,688kcal)에서 멈춤 |
 | `TodayNumLink` | `.detail-meta-row`, `.today-num-link` | `min-height: 44px`, `오늘 숫자 ›` (`HM-02` 입구) | 기본 / 포커스 |
-| `MacroStrip` | `.macro-strip`, `.macro-col`, `.macro-bar` | 3열 오픈(박스 없음, 세로 hairline), `4px` 단색 바 (`HM-02`는 `--lg` `7px`) | `0%` ~ `100%` |
+| `MacroStrip` | `.macro-strip`, `.macro-col`, `.macro-bar` | 3열 오픈(박스 없음, 세로 hairline), `4px` 단색 바 (`HM-02`는 `--lg` `7px`) | 목표 이하 파랑 / 초과 `.is-over` 앰버 / `정보 없음` |
 | `SegmentedTabs` | `.log-tabs`, `.log-tab` | 3단 `식사·물·운동`, 각 버튼 `44px` | 미선택 / 선택(순백 알약 + `#1D4ED8`) |
 | `MealRow` & `PlusButton` | `.meal-list`, `.meal-row`, `.plus-btn` | 줄 `58px`(요약 `60px`), `+` `44×44`(`--accent` 파랑 그라데이션) | 빈 끼니 / 기록 있음 / 현재 끼니 |
 | `FloatingBottomNav` | `.bottom-nav-wrap`, `.bottom-nav`, `.home-indicator` | 순백 무테두리 `60px` 알약 + `Home Indicator` | 비선택 / 선택(`#E8F2FF`+`#1D4ED8`) |
@@ -274,9 +312,9 @@
 | `LastMeal` | `.last-meal-card` | `min-h: 52`, `#E8F2FF` + `1px` `--color-accent-border` + `바로 기록` | 기본 |
 | `SearchField` / `TextField` | `.search-field`, `.text-field` | `h: 44~48`, 포커스 `2px solid #1D4ED8` + `3px` 반투명 링 + `.caret` | 기본 / 활성(포커스) |
 | `ListTabs` | `.list-tabs`, `.list-tab` | 2단 알약 탭 **`자주 먹는 음식` / `★ 즐겨찾기`**, 각 `44px` | 자주 먹는 음식 / 즐겨찾기 |
-| `FoodRow` | `.food-list`, `.food-row` | 기본 `51px`, `--compact` `47px`, `--tall` `56px`, `--edit` `64px` | 일반 / 즐겨찾기(`.food-star-inline`) |
-| `PickIconButton` | `.pick-icon-btn`, `.pick-icon-btn--added` | **`44×44` 원형 아이콘**: 미선택 `#F1F5FB` `+` / 선택 `#1D4ED8` 흰 `✓` | 담기 / 담음 |
-| `PickedTray` | `.sheet-footer--tray`, `.picked-tray`, `.picked-badge`, `.picked-card` | 연파랑 그라데이션 + `1.5px` 상단 파랑 테두리 + 상향 그림자 + `20px` 파란 개수 배지 + 순백 `.picked-card`(`54px`) | 1개 / 2개 이상 |
+| `FoodRow` | `.food-list`, `.food-row`, `.food-row-btn` | 기본 `50px`, `--tall` `56px`(`LG-02`), `--edit`(`LG-04`). **줄 전체가 버튼 하나이고, 이름·설명·아이콘 어디를 눌러도 `LG-05`가 열린다** | 담기 전 / 담음 |
+| `PickIcon` | `.pick-icon-btn`, `.pick-icon-btn--added` | 음식 줄 오른쪽의 원형 표시. 따로 눌리는 버튼이 아니라 줄 버튼의 일부다. 미선택 `#F1F5FB` `+` / 담음 `#1D4ED8` 흰 `✓` | 담기 전 / 담음 |
+| `PickedTray` | `.sheet-footer--tray`, `.picked-tray`, `.picked-badge`, `.picked-card` | 연파랑 그라데이션 + `1.5px` 상단 파랑 테두리 + 상향 그림자 + `20px` 파란 개수 배지 + 순백 `.picked-card`(`54px`, `양 바꾸기`·`빼기`). 목록 최대 높이 `120px`, 3개부터 `138px` 안에서 스크롤 | 1개 / 2개 / 3개 이상 |
 | `FavToggleBtn` | `.fav-toggle-btn`, `.fav-toggle-btn--on` | `44×44`, 제목 줄 `#i-star` / `#i-star-fill`(`#1D4ED8`) | 해제 / 등록 |
 | `MacroBubbles` | `.macro-bubbles`, `.macro-bubble` | `84×84` 3원(`-10px` 겹침, 가운데 단백질 `z: 2`+흰 테두리), `--compact` `70×70` | 숫자 / `정보 없음` |
 | `DetailKcalBar` | `.detail-kcal-bar`, `.detail-kcal-link` | 좌측 `22px` kcal + 기준량, 우측 `영양소 상세 ›` / `영양성분 적기 ›`(`44px`) | 기본 / `--compact` |
@@ -284,7 +322,8 @@
 | `CapsuleStepper` | `.capsule-stepper`, `.capsule-stepper__btn` | `h: 50` 캡슐(`#F3F7FD`), 좌우 `44×44` 원형 `−`/`+`, 중앙 `22px` 숫자 | 기본 / `--focused`(`2px solid #1D4ED8`) |
 | `NutritionDetailBox` | `.nutrition-detail-box`, `.nutrition-table` | `#F8FAFE` 중립 박스, `radius: 16`, 2열×4줄(`25px`), 경고색 없음 | 정상 / `정보 없음` |
 | `ChoiceGroup` | `.choice-group`, `.choice-btn` | `LG-04` 끼니 / `LG-03` 운동 시간 / 물 용량 공용 `44px` | 미선택 / 선택(`#E8F2FF`+`2px #1D4ED8`) |
-| `UndoToast` | `.undo-toast`, `.undo-toast__action` | `h: 52`, `#0B132B` 바탕 + `#7CD0FF` `실행 취소`(`44px`) | `--above-collapsed`(`bottom: 316`) / `--top`(`top: 104`) |
+| `UndoToast` | `.undo-toast`, `.undo-toast__action` | `h: 52`, `#0B132B` 바탕 + `#7CD0FF` `실행 취소`(`44px`). 기록·고침·삭제 뒤 5초. 먹는 중에도 누를 수 있다 | `--above-collapsed`(`bottom: 316`) / `--top`(`top: 104`) |
+| `NoticeToast` | `.notice-toast` | **화면 정가운데**(`top: 50%`, `left: 50%`), 최소 높이 `44px`, 진남색 92% 바탕 + 흰 글자, 2.4초. `○○은 아직 준비 중이에요` | 보임 / 숨김 |
 | `IosKeyboard` | `.ios-keyboard`, `.kb-toolbar`, `.kb-num-grid`, `.kb-alpha` | 숫자·한글 키보드 목업, 상단 `완료` `44px` | 숫자 / 한글 |
 
 ### 6-3. 물 · 운동 탭 컴포넌트 (`HM-01`, `LG-03`)
@@ -297,30 +336,66 @@
 
 ---
 
-## 7. Icon (33종) & Character (`character/orb.css`) Guidelines
+## 7. Icon (33종) & 컴패니언 (`character/`) Guidelines
 
-### SVG 스프라이트 (`wireframe-design/index.html`, 총 33개 `<symbol>`)
+### SVG 스프라이트 (`prototype/index.html`, 총 33개 `<symbol>`)
 
 - **iOS 상태바 (3):** `ios-signal`, `ios-wifi`, `ios-battery`
-- **오브 (1):** `i-orb-sparkle`
+- **오브 (1):** `i-orb-sparkle` (예전 오브용. 지금 오브는 `character.js`가 그려서 쓰지 않는다)
 - **공통 UI (14):** `i-profile`, `i-close`, `i-back`, `i-chevron`, `i-chevron-up`, `i-chevron-down`, `i-plus`, `i-minus`, `i-check`, `i-star`, `i-star-fill`, `i-search`, `i-camera`, `i-trash`
 - **기록 탭·소품 (5):** `i-tab-meal`, `i-tab-water`, `i-tab-move`, `i-bowl`, `i-cup`
 - **운동 (3):** `i-ex-walk`, `i-ex-run`, `i-ex-cycle` (근력은 `i-tab-move` 재사용)
 - **끼니 (4):** `i-breakfast`(일출), `i-lunch`(해), `i-dinner`(초승달), `i-snack`(4각 별)
 - **하단 탭 (3):** `i-nav-home`(채움형), `i-nav-review`, `i-nav-character`
 
-### 임시 오브 크기 5단계 & 배지 (`character/orb.css`)
+### 컴패니언: A안 소프트 블루 오브 (확정)
 
-- 크기: **lg `148`**(기본 요약) · **md `128`**(먹는 중) · **sm `82`**(확장 시트·`560/300px` 시트 위) · **xs `62`**(물/운동 상단 토스트 컴팩트) · **mini `40`**(`LG-02` `790px` 제목 줄)
-- 모든 오브 컨테이너는 `flex: none; aspect-ratio: 1 / 1;`, 내부 `.orb-sphere`는 `position: absolute; inset: 0; aspect-ratio: 1 / 1;`로 정원을 보장한다.
-- 오버레이: `.orb-action-ring`(동작 중 유리 링), `.orb-prop`(`빈 그릇`·`컵`), `.orb-state-pill`(`쳐다보기`·`음식 보기`), `.orb-action-badge`(먹기·마시기·걷기 원형 아이콘).
-- 반응 규칙: 먹은 양·칼로리·목표 달성에 따라 표정·색·동작이 달라지지 않는다.
+**이름은 미정이다.** 화면에는 `N일째 함께`만 쓴다.
+
+**색과 질감**
+
+- 중심의 진한 코발트 블루(`#0E72FF`)가 외곽의 맑은 스카이-시안(`#9BE7FF`)으로 부드럽게 밝아지는 **순수 색상 변화**로만 입체감을 낸다.
+- 반사광·광택·유리·유광 플라스틱·젤리·풍선·클레이 질감을 쓰지 않는다.
+- 아래쪽에 부드러운 스카이-시안 바닥 그림자를 둔다.
+
+**얼굴**
+
+- 눈은 윗부분이 둥글고 아래가 단정한 **얇고 긴 순백 평면 눈** 두 개다. 정면을 본다. 발광 블러가 없다.
+- 입은 평소에 없다. 먹는 중에만 환한 평면 D형 미소가 나타난다.
+
+**크기 5단계 (`character/orb.css`)**
+
+| 단계 | 크기 | 쓰는 곳 |
+| --- | --- | --- |
+| `lg` | **180** | 홈 기본 |
+| `md` | **154** | 접힌 홈에서 먹는 중 |
+| `sm` | **96** | 펼친 홈, `560px` 시트 위 |
+| `xs` | **68** | 펼친 홈에서 실행 취소 막대가 보일 때(알림 컴팩트) |
+| `mini` | **40** | `LG-02` 음식 찾기 제목 줄 |
+
+**움직임**
+
+| 상태 | 움직임 |
+| --- | --- |
+| 평소 (`180`) | 5.4초마다 눈 깜빡임. 7.6초 주기로 가끔 왼쪽 위를 두리번거리고, 말랑한 스쿼시·스트레치 점프를 한 번 한다. 바닥 그림자의 크기와 진하기가 점프 높이에 맞춰 바뀐다 |
+| 작은 크기 (`96`, `68`) | 깜빡임과 시선 이동은 같고, 점프 대신 잔잔하게 떠 있다 |
+| 먹는 중 (1.6초) | 시선을 정면에 두고 D형 미소를 지으며 통통 튄다. 그림자도 함께 움직인다 |
+| 미니 (`40`) | 바닥 그림자, 깜빡임, 시선 이동, 점프 없이 정면 고정. 둘레의 옅은 번짐만 천천히 밝아졌다 어두워진다 |
+| 동작 줄이기 | 모든 움직임을 멈춘다. 먹는 동작을 건너뛰므로 미소도 나타나지 않는다 |
+
+**배지**
+
+- `빈 그릇`(`.orb-prop`): 식사를 기록한 뒤 곁에 남는다. 가장 작은 `68`에서는 아이콘만 보인다.
+- 먹는 중에는 옅은 링(`.orb-action-ring`)과 식사 아이콘(`.orb-action-badge`)이 붙는다.
+- `쳐다보기`·`음식 보기` 글자 배지는 쓰지 않는다.
+
+**바뀌지 않는 원칙:** 먹은 양·칼로리·목표 초과 여부에 따라 색·표정·말투가 슬프거나 경고로 변하지 않는다.
 
 ---
 
 ## 8. 표준 디자인 토큰 (실제 파일 원문 동기화)
 
-### `wireframe-design/tokens.css` (105개 변수)
+### `prototype/tokens.css` (148개 변수, 2026-12-29 원문)
 
 ```css
 :root {
@@ -339,17 +414,22 @@
   --color-ink-muted: #475569;
   --color-ink-on-accent: #FFFFFF;
 
-  /* 통일 블루 포인트 & 게이지 (주황/빨강 경고색 미사용) */
+  /* 통일 블루 포인트 & 게이지 (주황/빨강 경고색 미사용. 막대 채움색만 아래 '게이지 상태 색' 예외) */
   --color-accent-aqua: #4BC0E8;
-  --color-accent-top: #3B82F6;
-  --color-accent-royal: #2563EB;
-  --color-accent-solid: #1D4ED8;
+  --color-accent-top: #3B82F6;                /* 아이콘 전용 그라데이션 시작색 */
+  --color-accent-royal: #2563EB;              /* 글자 포함 큰 강조 버튼 시작색 (5.2:1) */
+  --color-accent-solid: #1D4ED8;              /* 기본 강조 (6.7:1) */
   --color-accent-soft: #E8F2FF;
   --color-accent-soft-alpha: rgba(29, 78, 216, 0.10);
   --color-accent-border: rgba(29, 78, 216, 0.18);
   --color-gauge-track: rgba(15, 23, 42, 0.08);
   --color-gauge-zone: rgba(29, 78, 216, 0.16);
-  --color-toast-action: #7CD0FF;
+  /* 게이지 상태 색 (2026-12-28 수호 승인): 막대에만 쓰고 글자·버튼에는 쓰지 않는다
+     칼로리 1,350kcal 이하: 파랑, 초과: 부드러운 코랄→로즈 / 탄단지 목표 초과: 앰버 */
+  --color-gauge-over-start: #FF9E8C;          /* 목표 범위 초과: 부드러운 코랄 */
+  --color-gauge-over-end: #DB4463;            /* → 로즈 */
+  --color-macro-over: #E07A14;                /* 탄단지 목표 초과: 앰버 */
+  --color-toast-action: #7CD0FF;              /* 어두운 알림 막대 위 실행 취소 */
 
   /* 표면 & 선 */
   --surface-sheet: rgba(255, 255, 255, 0.94);
@@ -373,13 +453,56 @@
   --surface-key: #FFFFFF;
   --surface-key-alt: #CBD3E1;
 
+  /* 화면 곳곳에 직접 적혀 있던 색 (값은 그대로, 이름만 붙여 옮김)
+     --alpha-색-숫자: 숫자는 진하기(%) */
+  --color-sky-1: #DFEDFF;
+  --color-sky-2: #C4E3FC;
+  --color-sky-3: #BFD5FC;
+  --color-sky-4: #D5E4FF;
+  --color-island: #000000;
+  --surface-pick: #F1F5FB;
+  --surface-stepper: #F3F7FD;
+  --surface-keyboard-bar: #F4F6F9;
+  --surface-key-hover: #F8FAFC;
+  --surface-key-press: #DCE3EE;
+  --surface-white: #FFFFFF;
+  --alpha-accent-14: rgba(29, 78, 216, 0.14);
+  --alpha-accent-24: rgba(29, 78, 216, 0.24);
+  --alpha-accent-28: rgba(29, 78, 216, 0.28);
+  --alpha-accent-45: rgba(29, 78, 216, 0.45);
+  --alpha-aqua-44: rgba(110, 209, 240, 0.44);
+  --alpha-azure-38: rgba(92, 155, 246, 0.38);
+  --alpha-ink-05: rgba(15, 23, 42, 0.05);
+  --alpha-ink-06: rgba(15, 23, 42, 0.06);
+  --alpha-ink-07: rgba(15, 23, 42, 0.07);
+  --alpha-ink-08: rgba(15, 23, 42, 0.08);
+  --alpha-ink-10: rgba(15, 23, 42, 0.10);
+  --alpha-ink-14: rgba(15, 23, 42, 0.14);
+  --alpha-ink-16: rgba(15, 23, 42, 0.16);
+  --alpha-ink-22: rgba(15, 23, 42, 0.22);
+  --alpha-ink-28: rgba(15, 23, 42, 0.28);
+  --alpha-lavender-36: rgba(198, 185, 250, 0.36);
+  --alpha-lavender-48: rgba(198, 185, 250, 0.48);
+  --alpha-mint-52: rgba(188, 238, 228, 0.52);
+  --alpha-mint-56: rgba(188, 238, 228, 0.56);
+  --alpha-navy-92: rgba(11, 19, 43, 0.92);
+  --alpha-white-28: rgba(255, 255, 255, 0.28);
+  --alpha-white-35: rgba(255, 255, 255, 0.35);
+  --alpha-white-62: rgba(255, 255, 255, 0.62);
+  --alpha-white-85: rgba(255, 255, 255, 0.85);
+  --alpha-white-90: rgba(255, 255, 255, 0.90);
+  --alpha-white-92: rgba(255, 255, 255, 0.92);
+  --alpha-white-94: rgba(255, 255, 255, 0.94);
+  --alpha-white-96: rgba(255, 255, 255, 0.96);
+
   /* 합성 & 유리 */
   --gradient-accent-icon: linear-gradient(145deg, var(--color-accent-top) 0%, var(--color-accent-solid) 100%);
   --gradient-accent-text: linear-gradient(145deg, var(--color-accent-royal) 0%, var(--color-accent-solid) 100%);
   --gradient-gauge: linear-gradient(90deg, var(--color-accent-aqua) 0%, var(--color-accent-solid) 100%);
+  --gradient-gauge-over: linear-gradient(90deg, var(--color-gauge-over-start) 0%, var(--color-gauge-over-end) 100%);
   --glass-blur: blur(24px) saturate(150%);
 
-  /* 글자 스케일 */
+  /* 글자 스케일 (Pretendard 단일 산세리프) */
   --font-ui: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   --type-hero: 700 30px/34px var(--font-ui);
   --type-title: 600 17px/22px var(--font-ui);
@@ -392,20 +515,41 @@
   --type-tab: 500 12px/14px var(--font-ui);
 
   /* 간격 · 크기 · iOS 규격 */
-  --space-4: 4px; --space-8: 8px; --space-12: 12px;
-  --space-16: 16px; --space-20: 20px; --space-24: 24px;
-  --size-tap: 44px; --size-button: 52px; --size-field: 48px;
-  --size-meal-row: 58px; --size-gauge: 9px; --size-gauge-sm: 4px;
-  --size-sheet-collapsed: 212px; --size-sheet-expanded: 504px;
-  --size-sheet-side: 12px; --size-sheet-bottom: 92px;
-  --ios-phone-w: 390px; --ios-phone-h: 844px;
-  --ios-island-w: 120px; --ios-island-h: 34px; --ios-island-top: 11px;
-  --ios-tabbar-h: 60px; --ios-tabbar-side: 20px; --ios-tabbar-bottom: 22px;
-  --ios-indicator-w: 136px; --ios-indicator-h: 5px; --ios-indicator-bottom: 8px;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --size-tap: 44px;
+  --size-button: 52px;
+  --size-field: 48px;
+  --size-meal-row: 58px;
+  --size-gauge: 9px;
+  --size-gauge-sm: 4px;
+  --size-sheet-collapsed: 212px;
+  --size-sheet-expanded: 504px;
+  --size-sheet-side: 12px;
+  --size-sheet-bottom: 92px;
+  --ios-phone-w: 390px;
+  --ios-phone-h: 844px;
+  --ios-island-w: 120px;
+  --ios-island-h: 34px;
+  --ios-island-top: 11px;
+  --ios-tabbar-h: 60px;
+  --ios-tabbar-side: 20px;
+  --ios-tabbar-bottom: 22px;
+  --ios-indicator-w: 136px;
+  --ios-indicator-h: 5px;
+  --ios-indicator-bottom: 8px;
 
   /* 모서리 · 그림자 · 모션 · 레이어 */
-  --radius-sm: 12px; --radius-btn: 14px; --radius-tab: 16px;
-  --radius-sheet: 30px; --radius-phone: 52px; --radius-full: 999px;
+  --radius-sm: 12px;
+  --radius-btn: 14px;
+  --radius-tab: 16px;
+  --radius-sheet: 30px;
+  --radius-phone: 52px;
+  --radius-full: 999px;
   --shadow-sheet: 0 18px 42px -14px rgba(15, 23, 42, 0.22), 0 2px 10px rgba(15, 23, 42, 0.05);
   --shadow-tabbar: 0 10px 26px -10px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
   --shadow-accent-glow: 0 8px 20px -5px rgba(29, 78, 216, 0.42);
@@ -414,19 +558,32 @@
   --icon-stroke: 1.7;
   --motion-sheet: 0.42s cubic-bezier(0.22, 1, 0.36, 1);
   --motion-press: 0.14s cubic-bezier(0.22, 1, 0.36, 1);
-  --layer-stage: 5; --layer-sheet: 10; --layer-header: 14; --layer-status: 15;
-  --layer-nav: 20; --layer-overlay: 30; --layer-peek: 35; --layer-modal: 40; --layer-toast: 50;
+
+  --layer-stage: 5;
+  --layer-sheet: 10;
+  --layer-header: 14;
+  --layer-status: 15;
+  --layer-nav: 20;
+  --layer-overlay: 30;
+  --layer-peek: 35;
+  --layer-modal: 40;
+  --layer-toast: 50;
 }
 ```
 
-### `wireframe-design/character/orb.css` (10개 변수)
+### `prototype/character/orb.css` (7개 변수)
+
+몸·눈·그림자의 색은 `prototype/character/character.js` 안에 있다(2장 표).
 
 ```css
 :root {
-  --orb-lavender: #D3C3FF; --orb-periwinkle: #8580FB; --orb-indigo: #6366F1;
-  --orb-sky: #65C4FF; --orb-blue: #3B82F6;
-  --size-orb-lg: 148px; --size-orb-md: 128px; --size-orb-sm: 82px;
-  --size-orb-xs: 62px; --size-orb-mini: 40px;
+  --char-aura-blue: rgba(34, 152, 255, 0.24);
+  --char-aura-cyan: rgba(114, 214, 255, 0.34);
+  --size-orb-lg: 180px;
+  --size-orb-md: 154px;
+  --size-orb-sm: 96px;
+  --size-orb-xs: 68px;
+  --size-orb-mini: 40px;
 }
 ```
 
@@ -434,7 +591,9 @@
 
 ## 9. 지금까지의 문제점 / 개선안 표
 
-초기 시안부터 현재 `wireframe-design/` 25개 화면까지 거치며 찾은 문제와 적용한 개선안을 순서대로 정리했다.
+> 2026-12-24까지의 기록이다. 오브 크기, `+` 동작, 막대 색처럼 그 뒤 바뀐 것은 이 문서 맨 위 표를 따른다.
+
+초기 시안부터 `wireframe-design/` 25개 화면까지 거치며 찾은 문제와 적용한 개선안을 순서대로 정리했다.
 
 | 단계 | 문제점 | 개선안 |
 | --- | --- | --- |
@@ -453,6 +612,8 @@
 ---
 
 ## 10. 바꾼 이유 표 (근거 / 위치 / 확인한 폭 / 결과 / 남은 문제)
+
+> 2026-12-24까지의 기록이다. 당시 값과 남은 문제를 그대로 남겼다. 2026-12-29에 바뀐 이유는 `WORKLOG.md`에 있다.
 
 | 바꾼 항목 | 근거 | 위치 | 확인한 폭 | 결과 | 남은 문제 |
 | --- | --- | --- | --- | --- | --- |
@@ -474,26 +635,27 @@
 
 ## 11. 기준 문서와의 차이점 및 추후 결정 목록
 
-기준 문서 네 개(`PRD.md`, `structure.md`, `reference.md`, `wireframe.html`)는 수호가 승인할 때 한꺼번에 동기화한다.
+2026-12-29에 `AGENTS.md`, `PRD.md`, `structure.md`, `interaction.md`를 이 문서와 같은 내용으로 맞췄다. `reference.md`와 `wireframe.html`은 아직 고치지 않아 아래 내용이 다르다. 다르면 이 문서와 `structure.md`를 따른다.
 
-### 기준 문서와 달라진 8가지
+### `reference.md`·`wireframe.html`에 남아 있는 예전 내용
 
-| 번호 | 항목 | 기존 기준 문서 | 현재 구현 (`wireframe-design/`) |
+| 번호 | 항목 | 예전 내용 | 지금 기준 (`prototype/`) |
 | --- | --- | --- | --- |
-| 1 | **기록 시 누르는 횟수** | 식사 3탭, 물 2탭, 운동 4탭 이내 | 현재 끼니 외 끼니·물·운동 기록은 **시트 확장 1회 추가** |
-| 2 | **초기 화면 노출 정보** | 탭·상세 탄단지·4끼니 기본 노출 | 요약 시트에서는 **현재 끼니 1줄만 노출** |
-| 3 | **색 · 글꼴 체계** | `PRD.md` 10장(무채색+3색) / `12·23` 초안(`Jua`) | **파랑 단일 통일 + `Pretendard` 단일** |
-| 4 | **iOS 상·하단 크롬 높이** | 상태바 `47` · 헤더 `52` · 하단 탭 `83` | 상태바 `54` · 헤더 `44` · 하단 탭바 영역 `94` (`LG-02` 풀 시트 `790px`) |
-| 5 | **캐릭터 크기 & 임시 표현** | `156×156` 고정 | **기본 `148` / 먹는 중 `128` / 확장·보조시트 `82` / 토스트 컴팩트 `62` / 검색 헤더 `40`** |
-| 6 | **`LG-01` 목록 구조·문구** | `최근 먹은 음식`, `음식 없이 먹었다고 기록하기`, `담기`/`담음` | **`자주 먹는 음식` / `★ 즐겨찾기`(+`2-B`)**, **`메뉴 없이 식사만 기록`**, **`+`/`✓` 아이콘**, **연파랑 도킹 트레이** |
-| 7 | **`LG-05` 음식 상세·버튼** | 단순 단위 버튼·네모 스테퍼·`"이 양으로 담기"` | **3원 탄단지·즐겨찾기 별표·캡슐 단위 알약/스테퍼·중립 8영양성분 박스·`"목록에 담기"`** |
-| 8 | **보조 최소 글자 크기** | 본문 최소 `13px`(하단 탭 `12px` 예외) | 일부 배지·라벨·보조 표에 **`11px~12.5px`** 사용 |
+| 1 | **식사 기록 누르는 횟수** | 3탭 (`+` → 담기 → 기록하기) | **4번** (`+` → 음식 줄 → 목록에 담기 → 기록하기). 지난번과 같은 식사는 2번. 접힌 홈에서 다른 끼니를 고르면 펼치기 1번 추가 |
+| 2 | **초기 화면 노출 정보** | 탭·상세 탄단지·4끼니 기본 노출 | 요약 시트에서는 **끼니 1줄만 노출** |
+| 3 | **초과 표현** | 막대 색을 바꾸지 않음 | **칼로리 코랄→로즈, 탄단지 앰버** (막대만) |
+| 4 | **숫자 상승 시점** | 다 먹은 뒤 | **먹는 1.6초 동안 함께** |
+| 5 | **iOS 상·하단 크롬 높이** | 상태바 `47` · 헤더 `52` · 하단 탭 `83` | 상태바 `54` · 헤더 `44` · 하단 탭바 영역 `94` (`LG-02` `790px`) |
+| 6 | **컴패니언** | 임시 이름, 크기 `156` 고정 | 이름 미정, **`180 / 154 / 96 / 68 / 40`** |
+| 7 | **`LG-01` 목록 구조·문구** | `최근 먹은 음식`, `음식 없이 먹었다고 기록하기`, `담기`/`담음` | **`자주 먹는 음식` / `즐겨찾기`**, **`메뉴 없이 식사만 기록`**, **`+`/`✓` 표시**, **연파랑 도킹 트레이** |
+| 8 | **`LG-05` 버튼** | `이 양으로 담기` | **`목록에 담기`** (고칠 때는 `이 양으로 바꾸기`) |
+| 9 | **보조 최소 글자 크기** | 본문 최소 `13px`(하단 탭 `12px` 예외) | 일부 배지·라벨·보조 표에 **`11px~12.5px`** 사용 |
 
 ### 나중에 정해도 되는 것 (다음 단계)
 
 - `11px~12.5px` 보조 글자를 `13px`로 올릴지(배지 예외 허용 여부) 결정
-- `LG-01` `+` 원형 아이콘 동작 정책 확정(즉시 담기 vs 상세 `LG-05` 열기, 줄 클릭은 상세 열기)
-- `담은 음식` 3개 이상일 때 트레이 내부 스크롤 최대 높이(`max-height`) 정의
 - `자주 먹는 음식` 정렬 기준(최근 N일 기록 횟수 등) 정의
-- 목표 칼로리 초과 시 상세 화면 표현 및 글자 200% 확대 대응 확인
-- 최종 캐릭터 일러스트 확정 및 `character/` 폴더 교체
+- 글자 200% 확대 대응 확인
+- 컴패니언 이름 (모습은 A안으로 정함)
+- 하단 `캐릭터` 탭 이름과 말풍선 말투 (답을 받을 때까지 지금 그대로)
+- 물·운동 기록 때 컴패니언의 동작
