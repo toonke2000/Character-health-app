@@ -3,12 +3,22 @@
 ## 현재 상태
 - 상태: 비어 있음
 - 담당 AI: 없음
-- 현재 단계: 캐릭터 A·B·C안 비교 화면 완료, 수호가 방향을 고르기를 기다리는 중
+- 현재 단계: 레퍼런스 기반 A안 발광 오브 컴패니언 적용 및 이름 미정 반영 완료 (수호 확인 전)
 
 상태는 "비어 있음" 또는 "작업 중"으로만 적는다.
 
 ## 기록
 새 기록을 맨 위에 쓴다.
+
+### 2026-12-29 · 안티그래비티 (레퍼런스 기반 A안 발광 오브 컴패니언 적용 & 이름 미정 반영)
+- 한 일: 수호가 첨부한 레퍼런스 2장을 반영해 **A안 발광 오브 컴패니언**을 `prototype/character/`에 직접 구현해 적용하고, 아직 미정인 캐릭터 이름(`몽이`)을 화면에서 뺐다.
+  - **`prototype/character/character.js`**: 선명한 일렉트릭 퍼리윙클-바이올렛 구체에 은은한 스카이-시안 빛과 **오른쪽 아래 라벤더-아이스 크레센트 발광**, 그리고 **3/4 왼쪽을 바라보는 커브드 화이트 필(알약) 눈**을 SVG로 구현했다. 평소에는 깔끔한 눈만 보이며, **먹는 중(`.stage.is-eating`)에만** 레퍼런스 2번 느낌의 **환한 D형 웃음 입**이 나타난다. 안쪽 경계선 없이 부드럽게 스며드는 그라데이션으로 다듬었다.
+  - **`prototype/character/orb.css`**: `--char-*` 색 토큰을 `character/` 안에 분리하고 5가지 크기(`148/128/82/62/40px`), 떠다니기·숨쉬기·주기적 눈 깜빡임(`먹는 중`·`미니`·`동작 줄이기`에서 멈춤), 웃음 입 등장 전환을 정리했다. 먹은 양·칼로리·목표 초과에 따라 색이나 표정이 변하지 않는다.
+  - **`prototype/index.html`, `prototype/app.js`**: 새 오브를 홈과 `LG-02` 미니 헤더에 연결하고, `몽이 · 5일째 함께` / `몽이 · 6일째 함께` → `5일째 함께` / `6일째 함께`, `aria-label="몽이"` → `aria-label="컴패니언 오브"`로 수정했다.
+  - 기준 문서 네 개, `AGENTS.md`, `design.md`, `interaction.md`, `prototype/tokens.css`, `prototype/style.css`, `prototype/character-compare*`는 건드리지 않았다.
+- 확인한 것: `node --check prototype/character/character.js && node --check prototype/app.js` 통과, `localStorage`/`sessionStorage`/`indexedDB`/`fetch` 호출 0건, `prototype/index.html`·`prototype/app.js` 내 `몽이` 0건. 브라우저(`390×844`)에서 ① 홈 기본(평소 눈·크레센트 발광·`5일째 함께`), ② 먹는 중(`제육덮밥 맛있다!` + D형 웃음 입 + 실시간 게이지 상승), ③ `1,730kcal` 목표 초과(빨강 게이지·탄단지 주황·`빈 그릇`·`6일째 함께`·오브 변화 없음), ④ `LG-02` `40px` 미니 오브를 모두 확인했다. 콘솔 오류 `0건`, 실패 요청 `0건`, 깨진 SVG 참조 `0건`, 가로 넘침 `0px`. 실제 iPhone에서는 확인하지 않았다.
+- 남은 문제: `.md` 문서들(`AGENTS.md`, `PRD.md`, `structure.md`, `design.md`, `interaction.md`)에 새 방향성('스마트 식단·체중관리 비서 + A안 발광 오브 컴패니언, 이름 미정')과 게이지 색·음식 줄 상세 진입 규칙이 아직 반영되지 않았다.
+- 다음 할 일: 수호가 [prototype/index.html](file:///Users/toonke/Desktop/Toonke/Character-health-app/prototype/index.html)을 확인하고, 함께 전달한 클로드 코드 프롬프트로 `.md` 문서를 정리한다.
 
 ### 2026-12-29 · 클로드 코드 (캐릭터 A·B·C안 비교 화면)
 - 한 일: 새 방향("스마트 식단·체중관리 비서 + 가벼운 생명감")에 맞춘 캐릭터 3안을 홈 화면(`390×844`) 안에서 비교하는 미리보기를 새로 만들었다.

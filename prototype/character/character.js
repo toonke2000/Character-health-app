@@ -1,141 +1,110 @@
-/* 임시 캐릭터 — 무광 네온 유령 고양이 (소프트 로폴리 SVG)
-   최종 캐릭터가 확정되면 이 폴더(character/)만 교체한다.
-   먹은 양·칼로리·목표 달성에 따라 색이나 표정이 변하지 않는다.
-   모양은 아래 꼭짓점 숫자, 색은 orb.css의 --char-* 변수만 바꾸면 된다. */
+/* 임시 컴패니언 — A안 발광 오브 (레퍼런스 기반 SVG)
+   최종 이름·디테일이 확정되면 이 폴더(character/)만 교체한다.
+   먹은 양·칼로리·목표 달성에 따라 색이나 표정이 변하지 않는다. */
 (function () {
   'use strict';
 
-  /* 실루엣 꼭짓점: [가로, 세로, 모서리 둥글기]. 둥글기가 작을수록 뾰족하다.
-     머리와 몸이 나뉘지 않은 한 덩어리: 귀 → 든 오른팔 → 옆구리 → 왼쪽으로 휜 꼬리 → 왼팔 */
-  var SHAPE = [
-    [43, 5, 1.5], [71, 32, 4], [87, 31, 4], [119, 8, 1.5], [127, 40, 6],
-    [128, 66, 6], [149, 55, 4], [156, 63, 4], [134, 98, 8], [134, 120, 9],
-    [121, 146, 10], [94, 166, 8], [62, 171, 9], [9, 152, 1.5], [36, 137, 9],
-    [40, 118, 9], [36, 105, 8], [5, 82, 4], [9, 72, 4], [34, 71, 7],
-    [32, 58, 7], [35, 38, 6]
-  ];
-
-  /* 로폴리 면: [종류, 꼭짓점들]. 실루엣 밖은 잘려 나간다.
-     1~3은 무광 면(어두움 → 밝음), LIT_PLANES는 아래에서 빛을 받는 면 */
-  var PLANES = [
-    [3, '43,3 71,32 34,44'], [2, '43,3 71,32 56,40'],
-    [3, '119,6 87,31 128,44'], [2, '119,6 87,31 104,40'],
-    [1, '56,40 104,40 118,70 82,104 44,70'],
-    [3, '30,44 56,40 44,70 30,76'], [2, '130,44 104,40 118,70 130,74'],
-    [2, '44,70 82,104 46,122 34,100'], [1, '118,70 134,98 112,128 82,104'],
-    [2, '82,104 112,128 78,150 46,122'], [3, '46,122 78,150 60,160 6,152 36,136']
-  ];
-  var LIT_PLANES = [
-    '136,96 137,121 123,149 95,170 62,176 6,153 60,161 90,155 113,137 126,118',
-    '158,62 133,101 130,92', '3,82 36,109 38,99'
-  ];
-
-  /* 꼭짓점마다 살짝만 둥글린 다각형 경로를 만든다 (각은 남고 날카로움만 빠진다) */
-  function softPolygon(points) {
-    var n = points.length;
-    var toward = function (from, to, distance) {
-      var dx = to[0] - from[0];
-      var dy = to[1] - from[1];
-      var t = Math.min(distance / Math.sqrt(dx * dx + dy * dy), 0.5);
-      return (from[0] + dx * t).toFixed(1) + ' ' + (from[1] + dy * t).toFixed(1);
-    };
-    return points.map(function (pt, i) {
-      var prev = points[(i + n - 1) % n];
-      var next = points[(i + 1) % n];
-      return (i === 0 ? 'M' : 'L') + toward(pt, prev, pt[2]) +
-        'Q' + pt[0] + ' ' + pt[1] + ' ' + toward(pt, next, pt[2]);
-    }).join('') + 'Z';
-  }
-
-  var SHAPE_PATH = softPolygon(SHAPE);
-  var PLANES_SVG = PLANES.map(function (plane) {
-    return '<polygon class="char-facet-' + plane[0] + '" points="' + plane[1] + '"/>';
-  }).join('');
-  var LIT_SVG = LIT_PLANES.map(function (points) {
-    return '<polygon class="char-lit" points="' + points + '"/>';
-  }).join('');
-
   function createCharacterSvg(uid) {
-    var p = String(uid || 'char').replace(/[^a-zA-Z0-9_-]/g, '');
-
-    /* 귀 끝·팔 끝·꼬리 끝에 안쪽에서 배어 나오는 빛 */
-    var ember = function (cx, cy, r) {
-      return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="url(#' + p + '-ember)"/>';
-    };
-
+    var p = String(uid || 'orb').replace(/[^a-zA-Z0-9_-]/g, '');
     return (
-      '<svg class="char-svg" viewBox="0 0 160 176" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<svg class="char-svg" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
         '<defs>' +
-          '<clipPath id="' + p + '-clip"><path d="' + SHAPE_PATH + '"/></clipPath>' +
+          '<clipPath id="' + p + '-clip">' +
+            '<circle cx="80" cy="80" r="68"/>' +
+          '</clipPath>' +
 
-          '<radialGradient id="' + p + '-ember">' +
-            '<stop class="char-ember-core" offset="0%" stop-opacity="0.95"/>' +
-            '<stop class="char-ember-mid" offset="45%" stop-opacity="0.55"/>' +
-            '<stop class="char-ember-mid" offset="100%" stop-opacity="0"/>' +
+          /* 기본 선명한 일렉트릭 퍼리윙클-바이올렛 구체 (레퍼런스 1의 깊은 볼륨 + 맑은 톤) */
+          '<radialGradient id="' + p + '-base" cx="38%" cy="34%" r="74%">' +
+            '<stop offset="0%" stop-color="#6B5CFF"/>' +
+            '<stop offset="48%" stop-color="#5349FF"/>' +
+            '<stop offset="82%" stop-color="#4548F6"/>' +
+            '<stop offset="100%" stop-color="#4A3CE8"/>' +
           '</radialGradient>' +
 
-          /* 면 사이 경계를 흐려 유리 조각이 아닌 무광 덩어리처럼 보이게 한다 */
-          '<filter id="' + p + '-soften" filterUnits="userSpaceOnUse" x="-10" y="-10" width="180" height="196">' +
-            '<feGaussianBlur stdDeviation="2.4"/>' +
-          '</filter>' +
-          '<filter id="' + p + '-soften-lit" filterUnits="userSpaceOnUse" x="-10" y="-10" width="180" height="196">' +
-            '<feGaussianBlur stdDeviation="2"/>' +
-          '</filter>' +
+          /* 왼쪽 위 살짝 더 선명한 바이올렛 코어 (흰 눈 대비 확보) */
+          '<radialGradient id="' + p + '-core" cx="34%" cy="44%" r="48%">' +
+            '<stop offset="0%" stop-color="#4E42F5" stop-opacity="0.58"/>' +
+            '<stop offset="62%" stop-color="#5C4BFF" stop-opacity="0.22"/>' +
+            '<stop offset="100%" stop-color="#5C4BFF" stop-opacity="0"/>' +
+          '</radialGradient>' +
 
-          /* 프레넬 발광: 실루엣 바깥을 흐려 안쪽으로 번지게 한 뒤 실루엣 모양으로 자른다.
-             under는 바깥을 왼쪽 위로 밀어 넣어, 오른쪽 옆구리와 아랫면의 빛만 두껍게 만든다. */
-          '<filter id="' + p + '-fresnel" filterUnits="userSpaceOnUse" x="-20" y="-20" width="200" height="216" color-interpolation-filters="sRGB">' +
-            '<feComponentTransfer in="SourceAlpha" result="outside"><feFuncA type="linear" slope="-1" intercept="1"/></feComponentTransfer>' +
-            '<feGaussianBlur in="outside" stdDeviation="7" result="wideBlur"/>' +
-            '<feComponentTransfer in="wideBlur" result="wideMask"><feFuncA type="linear" slope="1.5"/></feComponentTransfer>' +
-            '<feFlood class="char-rim-wide"/>' +
-            '<feComposite operator="in" in2="wideMask" result="wideGlow"/>' +
-            '<feOffset in="outside" dx="-6" dy="-10" result="shifted"/>' +
-            '<feGaussianBlur in="shifted" stdDeviation="7" result="underBlur"/>' +
-            '<feComponentTransfer in="underBlur" result="underMask"><feFuncA type="gamma" amplitude="1.15" exponent="1.25"/></feComponentTransfer>' +
-            '<feFlood class="char-rim-under"/>' +
-            '<feComposite operator="in" in2="underMask" result="underGlow"/>' +
-            '<feGaussianBlur in="outside" stdDeviation="2.4" result="nearBlur"/>' +
-            '<feComponentTransfer in="nearBlur" result="nearMask"><feFuncA type="gamma" amplitude="2.2" exponent="1.8"/></feComponentTransfer>' +
-            '<feFlood class="char-rim-near"/>' +
-            '<feComposite operator="in" in2="nearMask" result="nearGlow"/>' +
-            '<feMerge result="lit">' +
-              '<feMergeNode in="SourceGraphic"/><feMergeNode in="wideGlow"/><feMergeNode in="underGlow"/><feMergeNode in="nearGlow"/>' +
-            '</feMerge>' +
-            '<feComposite operator="in" in="lit" in2="SourceAlpha"/>' +
-          '</filter>' +
+          /* 오른쪽 위 은은한 스카이-시안 빛 (레퍼런스 2·하늘 배경 조화) */
+          '<radialGradient id="' + p + '-sky" cx="78%" cy="28%" r="54%">' +
+            '<stop offset="0%" stop-color="#69CFFF" stop-opacity="0.52"/>' +
+            '<stop offset="52%" stop-color="#5498FF" stop-opacity="0.18"/>' +
+            '<stop offset="100%" stop-color="#5498FF" stop-opacity="0"/>' +
+          '</radialGradient>' +
 
-          /* 네온 표정 번짐 */
-          '<filter id="' + p + '-neon" filterUnits="userSpaceOnUse" x="20" y="30" width="122" height="72" color-interpolation-filters="sRGB">' +
-            '<feGaussianBlur in="SourceAlpha" stdDeviation="4" result="wideBlur"/>' +
-            '<feFlood class="char-neon-wide"/>' +
-            '<feComposite operator="in" in2="wideBlur" result="wideGlow"/>' +
-            '<feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="nearBlur"/>' +
-            '<feFlood class="char-neon-near"/>' +
-            '<feComposite operator="in" in2="nearBlur" result="nearGlow"/>' +
+          /* 레퍼런스 1 시그니처: 오른쪽 아래로 감싸는 환한 라벤더-아이스 크레센트 발광 */
+          '<radialGradient id="' + p + '-crescent-main" cx="76%" cy="82%" r="56%">' +
+            '<stop offset="0%" stop-color="#F6F2FF" stop-opacity="0.96"/>' +
+            '<stop offset="28%" stop-color="#D4CAFF" stop-opacity="0.80"/>' +
+            '<stop offset="56%" stop-color="#9A8FFF" stop-opacity="0.34"/>' +
+            '<stop offset="100%" stop-color="#7B6EFF" stop-opacity="0"/>' +
+          '</radialGradient>' +
+          '<radialGradient id="' + p + '-crescent-side" cx="89%" cy="66%" r="38%">' +
+            '<stop offset="0%" stop-color="#EAF4FF" stop-opacity="0.72"/>' +
+            '<stop offset="48%" stop-color="#B9C9FF" stop-opacity="0.30"/>' +
+            '<stop offset="100%" stop-color="#7A8BFF" stop-opacity="0"/>' +
+          '</radialGradient>' +
+
+          /* 상단 좌측 아주 얇은 벨벳 림 라이트 (유리 반사광 X, 은은한 가장자리) */
+          '<radialGradient id="' + p + '-top-left-rim" cx="22%" cy="22%" r="48%">' +
+            '<stop offset="0%" stop-color="#D4C7FF" stop-opacity="0.38"/>' +
+            '<stop offset="56%" stop-color="#9C8EFF" stop-opacity="0.08"/>' +
+            '<stop offset="100%" stop-color="#9C8EFF" stop-opacity="0"/>' +
+          '</radialGradient>' +
+
+          /* 안쪽을 부드럽게 감싸 초승달 두께를 매끈하게 정리하는 소프트 그라데이션 (경계선 없음) */
+          '<radialGradient id="' + p + '-inner-soft" cx="42%" cy="40%" r="54%">' +
+            '<stop offset="0%" stop-color="#5246FF" stop-opacity="0.34"/>' +
+            '<stop offset="68%" stop-color="#5246FF" stop-opacity="0.24"/>' +
+            '<stop offset="100%" stop-color="#5246FF" stop-opacity="0"/>' +
+          '</radialGradient>' +
+
+          /* 바깥 은은한 테두리 빛 그라데이션 */
+          '<linearGradient id="' + p + '-edge" x1="16%" y1="12%" x2="84%" y2="88%">' +
+            '<stop offset="0%" stop-color="#E5DDFF" stop-opacity="0.28"/>' +
+            '<stop offset="48%" stop-color="#C8CCFF" stop-opacity="0.10"/>' +
+            '<stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.82"/>' +
+          '</linearGradient>' +
+
+          /* 눈·미소 발광 블룸 */
+          '<filter id="' + p + '-face-glow" x="-45%" y="-45%" width="190%" height="190%">' +
+            '<feGaussianBlur stdDeviation="2.1" result="blur"/>' +
             '<feMerge>' +
-              '<feMergeNode in="wideGlow"/><feMergeNode in="nearGlow"/><feMergeNode in="SourceGraphic"/>' +
+              '<feMergeNode in="blur"/>' +
+              '<feMergeNode in="SourceGraphic"/>' +
             '</feMerge>' +
           '</filter>' +
         '</defs>' +
 
-        '<g transform="rotate(-4 80 88)">' +
-          '<g filter="url(#' + p + '-fresnel)">' +
-            '<g clip-path="url(#' + p + '-clip)">' +
-              '<rect class="char-facet-2" width="160" height="176"/>' +
-              '<g filter="url(#' + p + '-soften)">' + PLANES_SVG + '</g>' +
-              ember(43, 3, 20) + ember(119, 6, 20) + ember(6, 82, 20) + ember(155, 62, 20) + ember(10, 152, 24) +
-            '</g>' +
-          '</g>' +
-          /* 아래에서 빛을 받는 면은 발광보다 위에 얹어 각진 밑면이 보이게 한다 */
-          '<g clip-path="url(#' + p + '-clip)"><g filter="url(#' + p + '-soften-lit)">' + LIT_SVG + '</g></g>' +
-          '<g filter="url(#' + p + '-neon)">' +
-            '<g class="char-eyes">' +
-              '<path class="char-line" d="M42 60.5Q54 56.6 69 56.4"/>' +
-              '<path class="char-line" d="M95 56.2Q108 56 120 60"/>' +
-            '</g>' +
-            '<path class="char-line" d="M55 73.5Q56.5 83.5 67 84Q77 84.2 82 75.2Q87.5 84.2 97 83.8Q107 83 108.5 73"/>' +
-          '</g>' +
+        '<g clip-path="url(#' + p + '-clip)">' +
+          '<circle cx="80" cy="80" r="68" fill="url(#' + p + '-base)"/>' +
+          '<circle cx="80" cy="80" r="68" fill="url(#' + p + '-core)"/>' +
+          '<circle cx="80" cy="80" r="68" fill="url(#' + p + '-sky)"/>' +
+          /* 안쪽을 어둡게 덮은 오프셋 원으로 크레센트 발광의 입체감 강조 */
+          '<circle cx="80" cy="80" r="68" fill="url(#' + p + '-crescent-main)"/>' +
+          '<circle cx="80" cy="80" r="68" fill="url(#' + p + '-crescent-side)"/>' +
+          '<circle cx="80" cy="80" r="68" fill="url(#' + p + '-top-left-rim)"/>' +
+          /* 경계선 없이 부드럽게 스며드는 안쪽 음영으로 초승달 발광을 매끈하게 정리 */
+          '<circle cx="80" cy="80" r="68" fill="url(#' + p + '-inner-soft)"/>' +
+        '</g>' +
+
+        /* 부드러운 빛 테두리 (오른쪽 아래가 밝게 스며드는 림) */
+        '<circle cx="80" cy="80" r="67.4" stroke="url(#' + p + '-edge)" stroke-width="1.2"/>' +
+
+        /* 3/4 왼쪽을 바라보는 커브드 화이트 필(알약) 눈 (레퍼런스 1) */
+        '<g class="char-eyes" filter="url(#' + p + '-face-glow)">' +
+          /* 왼쪽(먼 쪽) 눈: 살짝 더 좁고 부드럽게 왼쪽으로 휨 */
+          '<path fill="#FFFFFF" d="M37.4 55.2 C38.8 50.6 46.2 50.6 47.2 55.4 C47.9 62.6 47.7 69.2 46.6 74.6 C45.4 79.4 38.2 79.2 37.0 74.4 C35.7 68.4 35.8 61.2 37.4 55.2 Z"/>' +
+          /* 오른쪽(가까운 쪽) 눈: 살짝 더 도톰하고 부드럽게 휨 */
+          '<path fill="#FFFFFF" d="M62.6 54.4 C64.2 49.4 73.8 49.4 75.0 54.8 C76.0 62.4 75.8 69.6 74.4 75.6 C72.8 80.8 63.6 80.6 62.2 75.2 C60.7 68.8 60.8 61.0 62.6 54.4 Z"/>' +
+        '</g>' +
+
+        /* 먹는 중(is-eating)에만 은은하게 나타나는 D형 웃음 입 (레퍼런스 2) */
+        '<g class="char-smile" filter="url(#' + p + '-face-glow)">' +
+          '<path fill="#FFFFFF" d="M44.5 91.5 Q60 94.0 75.5 90.8 C74.2 103.8 67.2 107.6 59.8 107.6 C52.2 107.6 45.8 103.8 44.5 91.5 Z"/>' +
         '</g>' +
       '</svg>'
     );

@@ -1,13 +1,13 @@
-/* 임시 캐릭터 자리 — 발광 퍼리윙클-블루 3D 오브
-   최종 캐릭터가 확정되면 이 폴더(character/)만 교체한다.
+/* 임시 컴패니언 자리 — A안 발광 오브 (커브드 화이트 눈 + 라벤더-블루 크레센트)
+   최종 이름·디테일이 확정되면 이 폴더(character/)만 교체한다.
    먹은 양·칼로리·목표 달성에 따라 색이나 표정이 변하지 않는다. */
 
 :root {
-  --orb-lavender: #D3C3FF;
-  --orb-periwinkle: #8580FB;
-  --orb-indigo: #6366F1;
-  --orb-sky: #65C4FF;
-  --orb-blue: #3B82F6;
+  --char-aura-violet: rgba(98, 86, 255, 0.44);
+  --char-aura-lavender: rgba(196, 182, 255, 0.56);
+  --char-aura-sky: rgba(105, 207, 255, 0.42);
+  --char-shadow-indigo: rgba(74, 62, 232, 0.34);
+  --char-shadow-sky: rgba(88, 200, 255, 0.24);
   --size-orb-lg: 148px;
   --size-orb-md: 128px;
   --size-orb-sm: 82px;
@@ -48,8 +48,9 @@
   inset: -18px;
   border-radius: var(--radius-full);
   background:
-    radial-gradient(circle at 32% 30%, rgba(211, 195, 255, 0.72) 0%, transparent 56%),
-    radial-gradient(circle at 68% 72%, rgba(92, 180, 255, 0.62) 0%, transparent 58%);
+    radial-gradient(circle at 36% 32%, var(--char-aura-violet) 0%, transparent 56%),
+    radial-gradient(circle at 74% 74%, var(--char-aura-lavender) 0%, transparent 56%),
+    radial-gradient(circle at 72% 28%, var(--char-aura-sky) 0%, transparent 56%);
   filter: blur(18px);
   animation: orb-breathe 4.2s ease-in-out infinite;
   pointer-events: none;
@@ -72,33 +73,62 @@
   width: 100%;
   height: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: var(--radius-full);
   display: grid;
   place-items: center;
-  background:
-    radial-gradient(circle at 64% 72%, #7CD0FF 0%, #3E8CFF 34%, rgba(59, 130, 246, 0) 64%),
-    radial-gradient(circle at 24% 22%, #E2D6FF 0%, #C8B4FE 36%, rgba(167, 139, 250, 0) 68%),
-    radial-gradient(circle at 54% 48%, #7C73F9 0%, #6A63EC 52%, #8A7DFA 100%);
-  box-shadow:
-    0 18px 40px -10px rgba(79, 70, 229, 0.40),
-    0 6px 18px -4px rgba(56, 189, 248, 0.34),
-    inset 0 0 22px rgba(255, 255, 255, 0.42),
-    inset 8px 10px 22px rgba(235, 228, 255, 0.50);
+  background: none;
+  box-shadow: none;
   animation: orb-float 4.2s ease-in-out infinite;
 }
 
 .orb-wrap--mini .orb-sphere {
-  box-shadow:
-    0 6px 14px -4px rgba(79, 70, 229, 0.38),
-    inset 0 0 10px rgba(255, 255, 255, 0.45);
   animation: none;
 }
 
-.orb-sparkle {
-  width: 34%;
-  height: 34%;
-  color: #FFFFFF;
-  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.85));
+.char-mount {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.char-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter:
+    drop-shadow(0 16px 28px var(--char-shadow-indigo))
+    drop-shadow(0 6px 14px var(--char-shadow-sky));
+}
+
+.orb-wrap--mini .char-svg {
+  filter: drop-shadow(0 4px 10px var(--char-shadow-indigo));
+}
+
+/* 눈 깜빡임 (평소엔 주기적으로, 먹는 중·미니·동작 줄이기에서는 멈춤) */
+.char-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: char-blink 5.2s ease-in-out infinite;
+}
+
+.orb-wrap--mini .char-eyes,
+.stage.is-eating .char-eyes {
+  animation: none;
+}
+
+/* 먹는 중(is-eating)에만 은은하게 나타나는 D형 웃음 입 */
+.char-smile {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.75);
+  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.stage.is-eating .char-smile {
+  opacity: 1;
+  transform: scale(1);
 }
 
 /* eating/drinking/walking 중 상태 표기용 은은한 유리 링 */
@@ -120,7 +150,7 @@
   height: 30px;
   padding: 0 9px;
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.90);
   border: 1px solid #FFFFFF;
   box-shadow: 0 6px 14px -6px rgba(15, 23, 42, 0.20);
   display: inline-flex;
@@ -155,7 +185,7 @@
 
 .orb-wrap--xs .orb-prop__label { display: none; }
 
-/* 보조 시트 위 쳐다보기 상태 작은 배지 */
+/* 보조 시트 위 상태 작은 배지 */
 .orb-state-pill {
   position: absolute;
   right: -58px;
@@ -223,9 +253,18 @@
   50% { opacity: 1; transform: scale(1.05); }
 }
 
+@keyframes char-blink {
+  0%, 91%, 100% { transform: scaleY(1); }
+  95.5% { transform: scaleY(0.14); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .orb-aura,
-  .orb-sphere {
+  .orb-sphere,
+  .char-eyes {
     animation: none;
+  }
+  .char-smile {
+    transition: none;
   }
 }

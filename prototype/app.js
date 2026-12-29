@@ -592,7 +592,7 @@
     var showProp = !isModalOpen && state.characterState !== 'eating' && state.characterProp === 'emptyBowl';
     els.orbProp.classList.toggle('hidden', !showProp);
 
-    els.stageName.textContent = state.todayRecords.length > 0 ? '몽이 · 6일째 함께' : '몽이 · 5일째 함께';
+    els.stageName.textContent = state.todayRecords.length > 0 ? '6일째 함께' : '5일째 함께';
   }
 
   function renderMealRowHtml(slot, opts) {
@@ -949,7 +949,7 @@
         '<div class="sheet-handle-btn" aria-hidden="true"><span class="sheet-handle-pill"></span></div>' +
         '<div class="sheet-title-row sheet-title-row--with-back">' +
           BACK_BTN_HTML +
-          '<div class="orb-wrap orb-wrap--mini" aria-hidden="true"><span class="orb-aura"></span><span class="orb-sphere"><svg class="orb-sparkle"><use href="#i-orb-sparkle"/></svg></span></div>' +
+          '<div class="orb-wrap orb-wrap--mini" aria-hidden="true"><span class="orb-aura"></span><span class="orb-sphere">' + (window.createCharacterSvg ? window.createCharacterSvg('mini') : '') + '</span></div>' +
           '<h3 id="modal-title">음식 찾기</h3>' +
           '<button type="button" class="sheet-icon-btn" data-action="close-modal" aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>' +
         '</div>' +
@@ -2170,6 +2170,10 @@
     }
   });
 
-  /* 초기 렌더 */
+  /* 컴패니언 오브 장착 & 초기 렌더 */
+  var stageCharMount = document.getElementById('stage-char-mount');
+  if (stageCharMount && window.createCharacterSvg) {
+    stageCharMount.innerHTML = window.createCharacterSvg('stage');
+  }
   render();
 })();
