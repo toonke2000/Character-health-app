@@ -6,8 +6,9 @@
 (function () {
   'use strict';
 
-  /* 지금 하루 목표 { kcal, low, high, axisMax, macros }. 목표가 없으면 null (계산은 goal.js) */
+  /* 보고 있는 날짜의 하루 목표 { kcal, low, high, axisMax, macros }. 목표가 없으면 null (계산은 goal.js) */
   var goal = null;
+  var goalStore = null;      // goal-screens.js가 넘겨 준 목표 기록
   var EAT_DURATION_MS = 1600;
   var TOAST_DURATION_MS = 5000;
   var NOTICE_DURATION_MS = 2400;
@@ -217,9 +218,39 @@
     return new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getHours() < DAY_START_HOUR ? 1 : 0) - (daysAgo || 0));
   }
 
-  function dayKey(daysAgo) {
-    var d = appDate(daysAgo);
+  function dayKey(daysAgo) { return keyOf(appDate(daysAgo)); }
+
+  function keyOf(d) {
     return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+
+  function dateOf(key) {
+    var parts = key.split('-');
+    return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2] || 1));
+  }
+
+  /* 어느 날짜에서 n일 뒤 (음수면 앞) */
+  function shiftDay(key, n) {
+    var d = dateOf(key);
+    return keyOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
+  }
+
+  /* 12월 28일. 올해가 아니면 연도도 적는다 */
+  function dayText(key) {
+    var d = dateOf(key);
+    return (d.getFullYear() === appDate().getFullYear() ? '' : d.getFullYear() + '년 ') + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+  }
+
+  function dayTextLong(key) { return dayText(key) + ' ' + WEEKDAYS[dateOf(key).getDay()] + '요일'; }
+
+  function hasRecordsOn(key) { return !!store.days[key] && store.days[key].length > 0; }
+
+  function isToday() { return state.selectedDay === dayKey(); }
+
+  /* 홈에서 기본으로 보이는 말. 지난 날짜에서는 기록이 있는지만 조용히 알린다 */
+  function homeSpeech() {
+    if (isToday()) return state.dayRecords.length > 0 ? '같이 먹으니까 좋아요!' : '안녕하세요! 오늘도 반가워요';
+    return state.dayRecords.length > 0 ? dayText(state.selectedDay) + ' 기록을 같이 보고 있어요' : '이 날은 남겨 둔 기록이 없어요';
   }
 
   /* 지금 시간에 맞는 끼니 */
@@ -307,11 +338,11 @@
 
   var store = readStore();
 
-  /* 오늘 기록이 바뀔 때마다 부른다. 실패해도 화면의 기록은 그대로 둔다 */
-  function saveToday() {
+  /* 보고 있는 날짜의 기록이 바뀔 때마다 부른다. 실패해도 화면의 기록은 그대로 둔다 */
+  function saveDay() {
     var next = readStore();
-    if (state.todayRecords.length > 0) next.days[state.day] = state.todayRecords;
-    else delete next.days[state.day];
+    if (state.dayRecords.length > 0) next.days[state.selectedDay] = state.dayRecords;
+    else delete next.days[state.selectedDay];
     Object.keys(next.days).forEach(function (day) {
       next.days[day].forEach(function (rec) {
         rec.items.forEach(function (it) { next.foods[it.foodId] = FOOD_MAP[it.foodId]; });
@@ -328,7 +359,7 @@
   /* 이어진 날수. 오늘 아직 기록하지 않았으면 어제부터 센다 (reference.md 7번) */
   function streakDays() {
     function has(daysAgo) {
-      var recs = daysAgo === 0 ? state.todayRecords : store.days[dayKey(daysAgo)];
+      var recs = store.days[dayKey(daysAgo)];
       return !!recs && recs.length > 0;
     }
     var count = 0;
@@ -338,7 +369,7 @@
 
   /* 같은 끼니에 가장 최근에 먹은 음식. 메뉴 없이 남긴 기록은 건너뛴다 */
   function findLastMeal(slotId) {
-    var days = Object.keys(store.days).filter(function (day) { return day < state.day; }).sort().reverse();
+    var days = Object.keys(store.days).filter(function (day) { return day < state.selectedDay; }).sort().reverse();
     for (var i = 0; i < days.length; i++) {
       var items = [];
       store.days[days[i]].forEach(function (rec) {
@@ -362,11 +393,11 @@
     return {
       homeSheetMode: 'summary', // 'summary' | 'expanded'
       activeLogTab: 'meal',     // 'meal' | 'water' | 'exercise'
-      activeModal: 'none',      // 'none' | 'LG-01' | 'LG-02' | 'LG-02-form' | 'LG-04' | 'LG-05' | 'HM-02'
-      day: dayKey(),
+      activeModal: 'none',      // 'none' | 'LG-01' | 'LG-02' | 'LG-02-form' | 'LG-04' | 'LG-05' | 'HM-02' | 'CAL'
+      selectedDay: dayKey(),    // 홈에서 보고 있는 날짜. 기록·고치기·삭제도 이 날짜에 한다
+      calendarMonth: null,      // 달력에 펼친 달 '2026-12'
       selectedMealSlot: currentSlot(),
       showSlotPicker: false,
-      summaryFocusSlot: null,   // 방금 기록한 끼니. 없으면 지금 끼니
       draftItems: [],
       editSlotOriginal: null,
       editSlotTarget: null,
@@ -389,14 +420,14 @@
       characterState: 'idle',   // 'idle' | 'peek' | 'peekFood' | 'eating'
       characterProp: 'none',    // 'none' | 'emptyBowl'
       speechText: '안녕하세요! 오늘도 반가워요',
-      todayRecords: store.days[dayKey()] || [],
+      dayRecords: store.days[dayKey()] || [], // 보고 있는 날짜의 기록
       displayedKcal: 0,
       displayedHasApprox: false,
       displayedMacros: { carb: 0, protein: 0, fat: 0 },
       displayedUnknown: {},
       displayedUnknownCount: 0,
       displayedSub: { sugar: 0, sodiumMg: 0, satFat: 0, cholesterolMg: 0 },
-      undoToast: null,          // { type: 'add'|'delete'|'edit', message, targetRecordId?, deletedRecords?, previousRecords?, previousFocusSlot? }
+      undoToast: null,          // { type: 'add'|'delete'|'edit', message, targetRecordId?, deletedRecords?, previousRecords?, day }
       noticeText: null,
       reducedMotion: mqReduce ? mqReduce.matches : false
     };
@@ -446,6 +477,9 @@
     undoToastMsg: document.getElementById('undo-toast-msg'),
     noticeToast: document.getElementById('notice-toast'),
     homeDate: document.getElementById('home-date'),
+    homeDateText: document.getElementById('home-date-text'),
+    btnToday: document.getElementById('btn-today'),
+    homeHeader: document.querySelector('.home-header'),
     statusTime: document.getElementById('status-time'),
     modalOverlay: document.getElementById('modal-overlay'),
     modalSheet: document.getElementById('modal-sheet'),
@@ -538,6 +572,10 @@
     phone.style.setProperty('--zone-width', ((goal.high - goal.low) / goal.axisMax * 100).toFixed(1) + '%');
     els.detRange.textContent = goalRangeText();
     [els.sumGauge, els.detGauge].forEach(function (el) { el.setAttribute('aria-valuemax', String(Math.round(goal.axisMax))); });
+  }
+
+  function refreshGoal() {
+    applyGoal(window.Goal.view(window.Goal.onDay(goalStore, state.selectedDay), goalStore.profile));
   }
 
   function applyGaugeColors(kcal, macros) {
@@ -769,7 +807,7 @@
 
   function computeTodayTotals() {
     var allItems = [];
-    state.todayRecords.forEach(function (rec) {
+    state.dayRecords.forEach(function (rec) {
       rec.items.forEach(function (it) { allItems.push(it); });
     });
     return summarizeItems(allItems);
@@ -783,11 +821,18 @@
     state.displayedSub = t.sub;
     state.displayedUnknown = t.unknown;
     state.displayedUnknownCount = t.unknownCount;
-    state.characterProp = state.todayRecords.length > 0 ? 'emptyBowl' : 'none';
+    state.characterProp = state.dayRecords.length > 0 ? 'emptyBowl' : 'none';
   }
 
   function getRecordsBySlot(slotId) {
-    return state.todayRecords.filter(function (r) { return r.slot === slotId; });
+    return state.dayRecords.filter(function (r) { return r.slot === slotId; });
+  }
+
+  /* 끼니 줄의 탄·단·지. 모두 모르면 0g 대신 '영양 정보 없음', 칼로리까지 모르면 '정보 없음' 한 번으로 충분하다 */
+  function slotMacroText(sum) {
+    if (isAllMacroUnknown(sum.unknown)) return sum.kcalUnknown ? '' : '영양 정보 없음';
+    function part(label, key) { return label + ' ' + (sum.unknown[key] ? '–' : fmt(sum.macros[key])); }
+    return part('탄', 'carb') + ' · ' + part('단', 'protein') + ' · ' + part('지', 'fat') + 'g';
   }
 
   function summarizeSlot(slotId) {
@@ -803,17 +848,15 @@
       });
     });
     if (items.length === 0) {
-      return { emptyMenu: true, title: '먹었어요', namesText: '먹었어요', kcalText: '' };
+      return { title: '먹었어요', namesText: '먹었어요', kcalText: '', macroText: '' };
     }
     var sum = summarizeItems(items);
     var shortTitle = names.length === 1 ? names[0] : (names[0] + ' 외 ' + (names.length - 1) + '개');
     return {
-      emptyMenu: false,
       title: shortTitle,
       namesText: names.join(', '),
       kcalText: kcalText(sum),
-      kcal: sum.kcal,
-      hasApprox: sum.hasApprox
+      macroText: slotMacroText(sum)
     };
   }
 
@@ -830,13 +873,15 @@
     els.stage.className = 'stage';
     if (isModalOpen) {
       els.stage.classList.add('stage--peek');
+      els.stage.classList.toggle('stage--calendar', state.activeModal === 'CAL');
     } else if (isToastTop) {
       els.stage.classList.add('stage--toast-compact');
-    } else if (isEating) {
-      els.stage.classList.add('stage--eating');
     } else if (state.homeSheetMode === 'expanded') {
       els.stage.classList.add('stage--expanded');
+    } else {
+      els.stage.classList.add('stage--home');
     }
+    els.stage.classList.toggle('stage--eating', isEating && !isModalOpen && !isToastTop);
     els.stage.classList.toggle('is-eating', isEating);
     els.stage.classList.toggle('stage--toast-below', !!state.undoToast && !isModalOpen && state.homeSheetMode === 'summary');
 
@@ -868,30 +913,29 @@
     els.stageName.textContent = streak >= 2 ? streak + '일째 함께' : '';
   }
 
-  function renderMealRowHtml(slot, opts) {
-    opts = opts || {};
+  function renderMealRowHtml(slot) {
     var sum = summarizeSlot(slot.id);
-    var isCurrent = !sum && slot.id === currentSlot();
-    var rowCls = opts.quick ? 'meal-row meal-row--quick' : 'meal-row';
+    var isCurrent = !sum && isToday() && slot.id === currentSlot();
     var iconCls = isCurrent ? 'meal-icon meal-icon--active' : 'meal-icon';
     var plusCls = isCurrent ? 'plus-btn plus-btn--accent' : 'plus-btn';
 
     var bodyHtml;
     if (sum) {
       bodyHtml =
-        '<button type="button" class="meal-body" data-edit-meal="' + slot.id + '" aria-label="' + esc(slot.label) + ' 기록 고치기">' +
+        '<button type="button" class="meal-body" data-edit-meal="' + slot.id + '" aria-label="' + esc([slot.label, sum.title, sum.kcalText, sum.macroText.replace(/–/g, '정보 없음'), '기록 고치기'].filter(Boolean).join(', ')) + '">' +
           '<span class="meal-text">' +
             '<span class="meal-title-row"><span class="meal-name">' + esc(slot.label) + '</span><svg class="meal-chevron" aria-hidden="true"><use href="#i-chevron"/></svg></span>' +
             '<span class="meal-summary">' + esc(sum.title) + '</span>' +
           '</span>' +
-          (sum.kcalText ? '<span class="meal-kcal tabular">' + esc(sum.kcalText) + '</span>' : '') +
+          (sum.kcalText ? '<span class="meal-nums tabular"><span class="meal-kcal">' + esc(sum.kcalText) + '</span>' +
+            (sum.macroText ? '<span class="meal-macros">' + esc(sum.macroText) + '</span>' : '') + '</span>' : '') +
         '</button>';
     } else {
       bodyHtml = '<div class="meal-body"><span class="meal-name">' + esc(slot.label) + '</span></div>';
     }
 
     return (
-      '<div class="' + rowCls + '">' +
+      '<div class="meal-row">' +
         '<span class="' + iconCls + '" aria-hidden="true"><svg><use href="#' + slot.icon + '"/></svg></span>' +
         bodyHtml +
         '<button type="button" class="' + plusCls + '" data-open-meal="' + slot.id + '" aria-label="' + esc(slot.label) + '에 음식 담기">' +
@@ -933,7 +977,16 @@
     el.nextElementSibling.classList.toggle('hidden', !!isUnknown);
   }
 
+  function renderDate() {
+    var today = isToday();
+    els.homeDateText.textContent = dayTextLong(state.selectedDay);
+    els.homeDate.setAttribute('aria-label', dayTextLong(state.selectedDay) + ', 달력 열기');
+    els.btnToday.classList.toggle('hidden', today);
+    document.querySelectorAll('[data-day-word]').forEach(function (el) { el.textContent = today ? '오늘' : '이날'; });
+  }
+
   function renderHome() {
+    renderDate();
     var kcal = state.displayedKcal;
     var approx = state.displayedHasApprox && kcal > 0;
     var pct = gaugePct(kcal);
@@ -960,8 +1013,8 @@
     els.sumGaugeFill.style.setProperty('--fill', pct + '%');
     els.sumMacroLine.textContent = macroLineText(m.carb, m.protein, m.fat, unknown, state.displayedUnknownCount);
 
-    var focusMeta = slotMeta(state.summaryFocusSlot || currentSlot());
-    els.summaryMealSlot.innerHTML = renderMealRowHtml(focusMeta, { quick: true });
+    var mealRowsHtml = MEAL_SLOTS.map(renderMealRowHtml).join('');
+    els.summaryMealSlot.innerHTML = mealRowsHtml;
 
     /* 상세 수치 */
     renderUnknownNote();
@@ -1000,9 +1053,7 @@
       }
     });
 
-    els.tabPanelMeal.innerHTML = MEAL_SLOTS.map(function (s) {
-      return renderMealRowHtml(s, { quick: false });
-    }).join('');
+    els.tabPanelMeal.innerHTML = mealRowsHtml;
   }
 
   function renderUndoToast() {
@@ -1045,6 +1096,9 @@
     var label = isNamed ? '정보 적기' : '양 바꾸기';
     return '<button type="button" class="btn-sm-secondary btn-sm-secondary--wide" ' + (isNamed ? 'data-edit-info' : editAttr) + '="' + draftId + '" aria-label="' + esc(food.name) + (isNamed ? ' 무게·영양성분 적기' : ' 양 바꾸기') + '">' + label + '</button>';
   }
+
+  /* 지난 날짜에 기록할 때는 창 제목에 날짜를 붙여, 어느 날에 남는지 알 수 있게 한다 */
+  function pastDayPrefix() { return isToday() ? '' : dayText(state.selectedDay) + ' '; }
 
   function renderLG01() {
     var slot = slotMeta(state.selectedMealSlot);
@@ -1150,7 +1204,7 @@
       '<div class="sheet-handle-btn" aria-hidden="true"><span class="sheet-handle-pill"></span></div>' +
       '<div class="sheet-title-row' + (isEditing ? ' sheet-title-row--with-back' : '') + '">' +
         (isEditing ? BACK_BTN_HTML : '') +
-        '<h3 id="modal-title">' + esc(slot.label) + (isEditing ? ' 기록 고치기' : ' 기록') + '</h3>' +
+        '<h3 id="modal-title">' + esc(isEditing ? slot.label + ' 기록 고치기' : pastDayPrefix() + slot.label + ' 기록') + '</h3>' +
         '<button type="button" class="btn-text" data-action="toggle-slot-picker">끼니 바꾸기</button>' +
         '<button type="button" class="sheet-icon-btn" data-action="close-modal" aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>' +
       '</div>' +
@@ -1523,7 +1577,7 @@
     var t = computeTodayTotals();
     var pct = gaugePct(t.kcal);
     var p = (t.hasApprox && t.kcal > 0) ? '약 ' : '';
-    var hasRecords = state.todayRecords.length > 0;
+    var hasRecords = state.dayRecords.length > 0;
 
     function nutText(key, val, unit) {
       if (t.unknown[key]) return '정보 없음';
@@ -1536,7 +1590,7 @@
 
     var mealsHtml = '';
     if (!hasRecords) {
-      mealsHtml = '<p class="empty-today-copy">오늘 첫 기록은 뭘로 할까요?</p>';
+      mealsHtml = '<p class="empty-today-copy">' + (isToday() ? '오늘 첫 기록은 뭘로 할까요?' : '이 날은 남겨 둔 기록이 없어요') + '</p>';
     } else {
       mealsHtml = '<ul class="food-list">' + MEAL_SLOTS.map(function (s) {
         var sum = summarizeSlot(s.id);
@@ -1556,11 +1610,11 @@
     els.modalSheet.innerHTML =
       '<div class="sheet-handle-btn" aria-hidden="true"><span class="sheet-handle-pill"></span></div>' +
       '<div class="sheet-title-row">' +
-        '<h3 id="modal-title">오늘 숫자</h3>' +
+        '<h3 id="modal-title">' + (isToday() ? '오늘' : dayText(state.selectedDay)) + ' 숫자</h3>' +
         '<button type="button" class="sheet-icon-btn" data-action="close-modal" aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>' +
       '</div>' +
       '<div class="modal-sheet-body">' +
-        '<p class="section-label">오늘 먹은 칼로리</p>' +
+        '<p class="section-label">' + (isToday() ? '오늘' : '이날') + ' 먹은 칼로리</p>' +
         '<div class="today-kcal-row">' +
           (p ? '<span class="kcal-approx">약</span>' : '') +
           '<span class="kcal-num tabular">' + fmt(t.kcal) + '</span>' +
@@ -1630,7 +1684,7 @@
     els.modalSheet.innerHTML =
       '<div class="sheet-handle-btn" aria-hidden="true"><span class="sheet-handle-pill"></span></div>' +
       '<div class="sheet-title-row">' +
-        '<h3 id="modal-title">' + esc(origSlot.label) + ' 기록 고치기</h3>' +
+        '<h3 id="modal-title">' + esc(pastDayPrefix() + origSlot.label) + ' 기록 고치기</h3>' +
         '<button type="button" class="sheet-icon-btn" data-action="close-modal" aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>' +
       '</div>' +
       '<div class="modal-sheet-body">' +
@@ -1651,6 +1705,40 @@
       '</div>';
   }
 
+  /* 월간 달력. 기록이 있는 날에만 파란 점을 찍고, 기록이 없는 날은 아무 표시도 하지 않는다 */
+  function renderCalendar() {
+    var today = dayKey();
+    var first = dateOf(state.calendarMonth);
+    var year = first.getFullYear();
+    var month = first.getMonth();
+    var isThisMonth = state.calendarMonth === today.slice(0, 7);
+    var lastDate = new Date(year, month + 1, 0).getDate();
+    var cells = '';
+    for (var date = 1; date <= lastDate; date++) {
+      var key = keyOf(new Date(year, month, date));
+      var isPicked = key === state.selectedDay;
+      var hasDot = hasRecordsOn(key);
+      cells += '<button type="button" class="calendar-day' + (isPicked ? ' is-picked' : '') + '" data-day="' + key + '"' +
+        (date === 1 ? ' style="grid-column-start: ' + (first.getDay() + 1) + ';"' : '') +
+        (key > today ? ' disabled' : '') + (key === today ? ' aria-current="date"' : '') + ' aria-pressed="' + isPicked + '"' +
+        ' aria-label="' + dayTextLong(key) + (key === today ? ', 오늘' : '') + (hasDot ? ', 기록 있음' : '') + '">' +
+        '<span class="calendar-day__num">' + date + '</span>' + (hasDot ? '<span class="calendar-day__dot"></span>' : '') + '</button>';
+    }
+    els.modalSheet.innerHTML =
+      '<div class="sheet-handle-btn" aria-hidden="true"><span class="sheet-handle-pill"></span></div>' +
+      '<div class="sheet-title-row sheet-title-row--calendar">' +
+        '<button type="button" class="sheet-icon-btn" data-month="-1" aria-label="이전 달"><svg aria-hidden="true"><use href="#i-back"/></svg></button>' +
+        '<h3 id="modal-title" class="tabular" aria-live="polite">' + year + '년 ' + (month + 1) + '월</h3>' +
+        '<button type="button" class="sheet-icon-btn sheet-icon-btn--next" data-month="1" aria-label="다음 달"' + (isThisMonth ? ' disabled' : '') + '><svg aria-hidden="true"><use href="#i-back"/></svg></button>' +
+        '<button type="button" class="sheet-icon-btn sheet-icon-btn--close" data-action="close-modal" aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>' +
+      '</div>' +
+      '<div class="modal-sheet-body">' +
+        '<div class="calendar-week" aria-hidden="true">' + WEEKDAYS.map(function (w) { return '<span>' + w + '</span>'; }).join('') + '</div>' +
+        '<div class="calendar-grid tabular">' + cells + '</div>' +
+        '<p class="calendar-note"><span class="calendar-day__dot" aria-hidden="true"></span>기록이 있는 날이에요</p>' +
+      '</div>';
+  }
+
   /* 다시 그려도 목록이 맨 위로 튀지 않게 창마다 내린 위치를 기억한다 */
   var renderedModal = null;
   var modalScroll = {};
@@ -1660,7 +1748,7 @@
   /* ---------------------------------------------------------------
      키보드 · 화면 읽기 기능: 창을 열고 닫거나 다시 그려도 선택 위치를 잃지 않게 한다
      --------------------------------------------------------------- */
-  var FOCUS_ATTRS = ['data-open-meal', 'data-edit-meal', 'data-open-detail', 'data-edit-draft', 'data-remove-draft', 'data-edit-item', 'data-edit-info', 'data-remove-edit-item', 'data-edit-slot', 'data-pick-slot', 'data-unit', 'data-rough', 'data-step', 'data-key', 'data-action', 'data-notice'];
+  var FOCUS_ATTRS = ['data-open-meal', 'data-edit-meal', 'data-open-detail', 'data-edit-draft', 'data-remove-draft', 'data-edit-item', 'data-edit-info', 'data-remove-edit-item', 'data-edit-slot', 'data-pick-slot', 'data-unit', 'data-rough', 'data-step', 'data-key', 'data-month', 'data-day', 'data-action', 'data-notice'];
   var modalOpener = null;
   /* 양 정하기를 연 버튼. 담거나 돌아오면 이 버튼으로 선택 위치를 돌려놓는다 */
   var detailOpener = null;
@@ -1710,6 +1798,7 @@
     els.modalOverlay.classList.toggle('hidden', !open);
     els.modalSheet.classList.toggle('hidden', !open);
     els.modalSheet.classList.toggle('modal-sheet--full', state.activeModal === 'LG-02' || state.activeModal === 'LG-02-form');
+    els.modalSheet.classList.toggle('modal-sheet--calendar', state.activeModal === 'CAL');
     els.modalHomeIndicator.classList.toggle('hidden', !open);
     setBackgroundInert(open);
     var oldBody = els.modalSheet.querySelector('.modal-sheet-body');
@@ -1734,6 +1823,7 @@
     else if (state.activeModal === 'LG-04') renderLG04();
     else if (state.activeModal === 'LG-05') renderLG05();
     else if (state.activeModal === 'HM-02') renderHM02();
+    else if (state.activeModal === 'CAL') renderCalendar();
     renderedModal = state.activeModal;
     els.modalSheet.querySelector('.modal-sheet-body').scrollTop = modalScroll[renderedModal] || 0;
     var tray = els.modalSheet.querySelector('.picked-cards-scroll');
@@ -1770,6 +1860,60 @@
   /* ---------------------------------------------------------------
      액션 함수
      --------------------------------------------------------------- */
+  /* 다른 날짜를 본다. 오늘보다 뒤로는 가지 않는다 */
+  function selectDay(day) {
+    if (day > dayKey() || day === state.selectedDay) return;
+    var toward = day < state.selectedDay ? 1 : -1; // 전날은 왼쪽에서, 다음날은 오른쪽에서 들어온다
+    cancelEatAnim();
+    state.selectedDay = day;
+    state.dayRecords = store.days[day] || [];
+    refreshGoal();
+    applyTotalsToDisplayed();
+    state.characterState = 'idle';
+    state.speechText = homeSpeech();
+    render();
+    els.stageLive.textContent = dayTextLong(day) + '. ' + state.speechText;
+    slideIn(toward);
+    window.OrbMotion.look(els.orbWrap, toward, 0.2, 900);
+  }
+
+  /* 날짜가 바뀌면 숫자와 말풍선이 민 방향으로 짧게 들어온다 */
+  function slideIn(toward) {
+    if (state.reducedMotion) return;
+    [els.homeDateText, els.stageBubble, els.sheetSummary, els.sheetDetail].forEach(function (el) {
+      el.animate([
+        { transform: 'translateX(' + (-28 * toward) + 'px)', opacity: 0.2 },
+        { transform: 'none', opacity: 1 }
+      ], { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    });
+  }
+
+  function openCalendar() {
+    state.calendarMonth = state.selectedDay.slice(0, 7);
+    state.activeModal = 'CAL';
+    state.characterState = 'peek';
+    render();
+  }
+
+  function moveMonth(step) {
+    var d = dateOf(state.calendarMonth);
+    var next = keyOf(new Date(d.getFullYear(), d.getMonth() + step, 1)).slice(0, 7);
+    if (next > dayKey().slice(0, 7)) return;
+    state.calendarMonth = next;
+    render();
+  }
+
+  /* 오브를 톡 누르면 통통 뛰며 한마디씩 번갈아 한다 */
+  var TAP_LINES = ['오늘도 기록하러 와 주셨네요!', '날짜를 밀면 지난 기록도 볼 수 있어요', '궁금한 음식은 편하게 찾아보세요'];
+  var tapCount = 0;
+  function tapOrb() {
+    if (state.characterState === 'eating') return;
+    state.speechText = TAP_LINES[tapCount++ % TAP_LINES.length];
+    renderStage();
+    els.stageLive.textContent = state.speechText;
+    window.OrbMotion.play(els.orbWrap, 'hop');
+  }
+
   function openLG01(slotId) {
     state.selectedMealSlot = slotId || currentSlot();
     state.showSlotPicker = false;
@@ -1823,8 +1967,8 @@
     }
     cancelEatAnim();
     clearToastTimer();
-    state.todayRecords = state.todayRecords.filter(function (r) { return r.slot !== slotId; });
-    saveToday();
+    state.dayRecords = state.dayRecords.filter(function (r) { return r.slot !== slotId; });
+    saveDay();
     state.activeModal = 'none';
     state.editSlotOriginal = null;
     state.editSlotTarget = null;
@@ -1835,8 +1979,9 @@
     state.returnModal = 'LG-01';
     applyTotalsToDisplayed();
     state.characterState = 'idle';
-    state.speechText = state.todayRecords.length > 0 ? '같이 먹으니까 좋아요!' : '안녕하세요! 오늘도 반가워요';
+    state.speechText = homeSpeech();
     state.undoToast = {
+      day: state.selectedDay,
       type: 'delete',
       message: slotDeleteMsg(slotId),
       deletedRecords: deleted
@@ -1848,23 +1993,21 @@
   /* 원래 끼니의 기록을 고친 내용으로 바꾼다. 5초 동안 실행 취소로 되돌릴 수 있다 */
   function replaceSlotRecords(origSlot, targetSlot, items) {
     cancelEatAnim();
-    var previousRecords = state.todayRecords;
-    var previousFocusSlot = state.summaryFocusSlot;
+    var previousRecords = state.dayRecords;
     var cloned = items.map(function (it) {
       return { foodId: it.foodId, unit: it.unit, amount: it.amount, roughSize: it.roughSize };
     });
-    state.todayRecords = previousRecords
+    state.dayRecords = previousRecords
       .filter(function (r) { return r.slot !== origSlot; })
       .concat([{ id: 'rec-' + newId(), slot: targetSlot, items: cloned, createdAt: new Date().toISOString() }]);
-    saveToday();
-    state.summaryFocusSlot = targetSlot;
+    saveDay();
     applyTotalsToDisplayed();
     state.speechText = '같이 먹으니까 좋아요!';
     state.undoToast = {
+      day: state.selectedDay,
       type: 'edit',
       message: slotEditMsg(origSlot),
-      previousRecords: previousRecords,
-      previousFocusSlot: previousFocusSlot
+      previousRecords: previousRecords
     };
     state.characterState = 'idle';
     closeModalDiscard();
@@ -2122,9 +2265,8 @@
     var slot = state.selectedMealSlot;
 
     clearToastTimer();
-    state.todayRecords = state.todayRecords.concat([{ id: recordId, slot: slot, items: cloned, createdAt: new Date().toISOString() }]);
-    saveToday();
-    state.summaryFocusSlot = slot;
+    state.dayRecords = state.dayRecords.concat([{ id: recordId, slot: slot, items: cloned, createdAt: new Date().toISOString() }]);
+    saveDay();
     state.draftItems = [];
     state.editingFoodId = null;
     state.editingDraftId = null;
@@ -2137,6 +2279,7 @@
     var firstFoodName = cloned.length > 0 && FOOD_MAP[cloned[0].foodId] ? FOOD_MAP[cloned[0].foodId].name : null;
     state.speechText = customSpeech || (firstFoodName ? (firstFoodName + TASTY_SUFFIX) : '같이 먹으니까 좋아요!');
     state.undoToast = {
+      day: state.selectedDay,
       type: 'add',
       message: slotRecordMsg(slot),
       targetRecordId: recordId
@@ -2212,23 +2355,24 @@
     if (!state.undoToast) return;
     els.stageLive.textContent = '';
     var action = state.undoToast;
+    /* 기록한 뒤에 다른 날짜로 넘어갔으면, 기록한 날짜로 돌아가서 되돌린다 */
+    if (action.day !== state.selectedDay) selectDay(action.day);
     cancelEatAnim();
     clearToastTimer();
 
     if (action.type === 'edit') {
-      state.todayRecords = action.previousRecords;
-      state.summaryFocusSlot = action.previousFocusSlot;
+      state.dayRecords = action.previousRecords;
     } else if (action.type === 'delete' && action.deletedRecords) {
-      state.todayRecords = state.todayRecords.concat(action.deletedRecords);
+      state.dayRecords = state.dayRecords.concat(action.deletedRecords);
     } else if (action.targetRecordId) {
-      state.todayRecords = state.todayRecords.filter(function (r) { return r.id !== action.targetRecordId; });
+      state.dayRecords = state.dayRecords.filter(function (r) { return r.id !== action.targetRecordId; });
     }
 
-    saveToday();
+    saveDay();
     state.undoToast = null;
     applyTotalsToDisplayed();
     state.characterState = 'idle';
-    state.speechText = state.todayRecords.length > 0 ? '같이 먹으니까 좋아요!' : '안녕하세요! 오늘도 반가워요';
+    state.speechText = homeSpeech();
     render();
   }
 
@@ -2380,6 +2524,12 @@
     state.characterState = 'peek';
     render();
   });
+  els.homeDate.addEventListener('click', openCalendar);
+  els.btnToday.addEventListener('click', function () {
+    selectDay(dayKey());
+    els.homeDate.focus({ preventScroll: true }); // 누른 버튼이 사라지므로 날짜로 옮긴다
+  });
+  els.orbWrap.addEventListener('click', tapOrb);
   document.getElementById('btn-undo').addEventListener('click', undoLastMeal);
   document.getElementById('btn-profile').addEventListener('click', function () {
     showNotice('프로필 화면은 아직 준비 중이에요');
@@ -2423,47 +2573,69 @@
   var DRAG_START_PX = 8;
   var DRAG_DONE_PX = 48;
 
-  function addVerticalDrag(el, canStart, onMove, onEnd) {
+  /* axis: 'y'는 시트 쓸기, 'x'는 날짜 밀기. 'x'는 가로 이동이 뚜렷할 때만 시작한다 */
+  function addDrag(el, axis, canStart, onMove, onEnd) {
     var drag = null;
+    function distance(e) { return axis === 'x' ? e.clientX - drag.x : e.clientY - drag.y; }
     el.addEventListener('pointerdown', function (e) {
       if (!e.isPrimary || e.button !== 0 || !canStart(e.target)) return;
-      drag = { id: e.pointerId, y: e.clientY, active: false };
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, active: false };
     });
     /* 빠르게 끌면 마우스가 시트 밖으로 먼저 나가므로 화면 전체에서 듣는다 */
     window.addEventListener('pointermove', function (e) {
       if (!drag || e.pointerId !== drag.id) return;
-      var dy = e.clientY - drag.y;
-      if (!drag.active && Math.abs(dy) < DRAG_START_PX) return;
       if (!drag.active) {
+        var dx = Math.abs(e.clientX - drag.x);
+        var dy = Math.abs(e.clientY - drag.y);
+        if (axis === 'x' && dy >= DRAG_START_PX && dy * 1.5 > dx) {
+          drag = null;
+          return;
+        }
+        if ((axis === 'x' ? dx : dy) < DRAG_START_PX) return;
         drag.active = true;
         el.setPointerCapture(drag.id);
       }
-      onMove(dy);
+      onMove(distance(e));
     });
     function finish(e) {
       if (!drag || e.pointerId !== drag.id) return;
       var wasActive = drag.active;
-      var dy = e.type === 'pointercancel' ? 0 : e.clientY - drag.y;
+      var moved = e.type === 'pointercancel' ? 0 : distance(e);
       drag = null;
       if (!wasActive) return;
       /* 쓸고 난 뒤 따라오는 누르기가 버튼을 또 누르지 않게 막는다 */
       function swallow(ev) { ev.stopPropagation(); ev.preventDefault(); }
       window.addEventListener('click', swallow, true);
       setTimeout(function () { window.removeEventListener('click', swallow, true); }, 0);
-      onEnd(dy);
+      onEnd(moved);
     }
     window.addEventListener('pointerup', finish);
     window.addEventListener('pointercancel', finish);
   }
 
-  addVerticalDrag(els.expandSheet, function (target) {
+  addDrag(els.expandSheet, 'y', function (target) {
     return state.homeSheetMode === 'summary' || !!target.closest('.sheet-handle-btn, .sheet-top-row');
   }, function () {}, function (dy) {
     if (dy <= -DRAG_DONE_PX && state.homeSheetMode === 'summary') toggleHomeSheet();
     else if (dy >= DRAG_DONE_PX && state.homeSheetMode === 'expanded') toggleHomeSheet();
   });
 
-  addVerticalDrag(els.modalSheet, function (target) {
+  /* 날짜 줄과 하늘을 옆으로 밀기: 오른쪽은 전날, 왼쪽은 다음날. 오늘에서는 왼쪽으로 살짝만 끌리고 돌아온다 */
+  [els.homeHeader, els.stage].forEach(function (el) {
+    addDrag(el, 'x', function () { return state.activeModal === 'none'; }, function (dx) {
+      if (state.reducedMotion) return;
+      var isBlocked = dx < 0 && isToday();
+      els.stage.style.transform = 'translateX(' + (dx * (isBlocked ? 0.08 : 0.3)).toFixed(1) + 'px)';
+    }, function (dx) {
+      var from = els.stage.style.transform;
+      els.stage.style.transform = '';
+      if (from) els.stage.animate([{ transform: from }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+      if (dx >= DRAG_DONE_PX) selectDay(shiftDay(state.selectedDay, -1));
+      else if (dx <= -DRAG_DONE_PX) selectDay(shiftDay(state.selectedDay, 1));
+    });
+  });
+
+  addDrag(els.modalSheet, 'y', function (target) {
     return !!target.closest('.sheet-handle-btn, .sheet-title-row');
   }, function (dy) {
     els.modalSheet.style.transform = dy > 0 ? 'translateY(' + dy + 'px)' : '';
@@ -2510,6 +2682,20 @@
     if (logTabEl) {
       state.activeLogTab = logTabEl.getAttribute('data-log-tab');
       render();
+      window.OrbMotion.look(els.orbWrap, TAB_INDEX[state.activeLogTab] - 1, 1, 900);
+      return;
+    }
+
+    var monthEl = e.target.closest('[data-month]');
+    if (monthEl) {
+      moveMonth(Number(monthEl.getAttribute('data-month')));
+      return;
+    }
+
+    var dayEl = e.target.closest('[data-day]');
+    if (dayEl) {
+      closeModalDiscard();
+      selectDay(dayEl.getAttribute('data-day'));
       return;
     }
 
@@ -2746,18 +2932,18 @@
     }
   });
 
-  /* 저장된 기록으로 오늘 화면을 다시 맞춘다 */
+  /* 저장된 기록으로 보고 있는 날짜의 화면을 다시 맞춘다 */
   function loadFromStore(resetState) {
     cancelEatAnim();
     clearToastTimer();
     store = readStore();
     if (resetState) state = resetState();
-    state.day = dayKey();
-    state.todayRecords = store.days[state.day] || [];
+    refreshGoal();
+    state.dayRecords = store.days[state.selectedDay] || [];
     state.undoToast = null;
     applyTotalsToDisplayed();
     state.characterState = state.activeModal === 'none' ? 'idle' : 'peek';
-    state.speechText = state.todayRecords.length > 0 ? '같이 먹으니까 좋아요!' : '안녕하세요! 오늘도 반가워요';
+    state.speechText = homeSpeech();
     /* 고치던 기록이 바뀌었을 수 있어 고치기는 닫는다. 새로 담던 음식은 그대로 둔다 */
     if (state.editSlotOriginal || state.editingReplaceSlot) closeModalDiscard();
     else render();
@@ -2765,17 +2951,21 @@
 
   /* 켜 둔 채로 날짜(새벽 4시)나 끼니 시간이 바뀌면 화면도 맞춘다 */
   var shownSlot = currentSlot();
+  var shownToday = dayKey();
   function syncClock() {
-    var d = appDate();
     var now = new Date();
-    els.homeDate.textContent = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WEEKDAYS[d.getDay()] + '요일';
     els.statusTime.textContent = now.getHours() + ':' + ('0' + now.getMinutes()).slice(-2);
-    var isNewDay = state.day !== dayKey();
+    var isNewDay = shownToday !== dayKey();
     if (!isNewDay && shownSlot === currentSlot()) return;
     shownSlot = currentSlot();
-    state.summaryFocusSlot = null;
-    if (isNewDay) loadFromStore();
-    else if (state.activeModal === 'none') renderHome();
+    if (isNewDay) {
+      /* 오늘을 보고 있었으면 새 오늘로 넘어가고, 지난 날짜를 보고 있었으면 그대로 둔다 */
+      if (state.selectedDay === shownToday) state.selectedDay = dayKey();
+      shownToday = dayKey();
+      loadFromStore();
+    } else if (state.activeModal === 'none') {
+      renderHome();
+    }
   }
 
   setInterval(syncClock, 15000);
@@ -2798,12 +2988,13 @@
     today: function () { return dayKey(); },
     notice: showNotice,
     hideNotice: hideNotice,
-    onGoal: function (nextGoal) {
-      applyGoal(nextGoal);
+    onGoal: function (nextStore) {
+      goalStore = nextStore;
+      refreshGoal();
       render();
     },
     onFirstHome: function () {
-      if (state.todayRecords.length === 0) state.speechText = '오늘 첫 기록은 뭘로 할까요?';
+      if (state.dayRecords.length === 0) state.speechText = '오늘 첫 기록은 뭘로 할까요?';
       render();
     }
   });

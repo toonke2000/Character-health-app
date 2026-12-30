@@ -23,7 +23,7 @@
   display: none;
 }
 
-.no-goal { --size-sheet-collapsed: 193px; }
+.no-goal { --size-summary-head: var(--size-summary-head-no-goal); }
 .no-goal .detail-meta-row { justify-content: flex-end; }
 
 /* ---------------------------------------------------------------
@@ -109,6 +109,64 @@
 }
 
 .flow--intro .flow-head { height: 30px; visibility: hidden; }
+
+/* 질문 화면: 오브가 시트 뒤 왼쪽에 걸쳐 들여다보고, 말풍선은 오른쪽에 나란히 선다 */
+.flow--tall,
+.flow--low {
+  --size-orb-lg: var(--size-orb-peek);
+  --gaze-rest-x: 3px;
+  --gaze-rest-y: 4px;
+}
+
+.flow--tall { --size-orb-peek: var(--size-orb-peek-lg); }
+
+.flow--tall .flow-stage,
+.flow--low .flow-stage {
+  flex-direction: row-reverse;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 0 20px 0 18px;
+}
+
+.flow--tall .orb-wrap,
+.flow--low .orb-wrap { margin-bottom: calc(var(--size-orb-lg) * -0.3); }
+
+.flow--tall .char-gaze,
+.flow--low .char-gaze { animation-name: char-gaze-peek; }
+
+/* 시트가 바닥 그림자 자리를 가리므로 그림자는 그리지 않는다 */
+.flow--tall .char-shadow,
+.flow--low .char-shadow { display: none; }
+
+.flow--tall .flow-sheet,
+.flow--low .flow-sheet {
+  position: relative;
+  z-index: calc(var(--layer-stage) + 1);
+}
+
+.flow--tall .stage-bubble,
+.flow--low .stage-bubble {
+  flex: 0 1 auto;
+  max-width: 236px;
+  height: auto;
+  min-height: 34px;
+  margin-bottom: 18px;
+  padding: 8px 14px;
+  border-radius: 18px;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.flow--tall .stage-bubble::after,
+.flow--low .stage-bubble::after {
+  left: -5px;
+  bottom: 13px;
+  width: 5px;
+  height: 9px;
+  transform: none;
+  clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
 
 /* ---------------------------------------------------------------
    3. 아래 시트
@@ -540,14 +598,22 @@
 @media (max-width: 480px) {
   .flow--intro { --size-orb-lg: clamp(56px, calc(var(--ios-phone-h) - 590px), 180px); }
   .flow--blocked { --size-orb-lg: clamp(56px, calc(var(--ios-phone-h) - 520px), 180px); }
-  .flow--tall { --size-orb-md: clamp(56px, calc(var(--ios-phone-h) - 630px), 154px); }
-  .flow .stage-bubble { margin-bottom: 14px; }
+  .flow--intro .stage-bubble,
+  .flow--blocked .stage-bubble { margin-bottom: 14px; }
 }
 
-/* 짧은 화면에서는 오브를 쉬게 하고 질문에 자리를 준다 */
+/* 짧은 화면에서는 오브를 줄이고 질문에 자리를 준다 */
 @media (max-width: 480px) and (max-height: 767px) {
-  .flow--low .flow-stage { display: none; }
-  .flow--low .flow-sheet { flex: 1; height: auto; min-height: 0; margin-top: 8px; padding-top: 22px; }
+  .flow--tall,
+  .flow--low { --size-orb-peek: var(--size-orb-peek-sm); }
+  .flow--tall .flow-stage,
+  .flow--low .flow-stage { flex: none; height: var(--size-peek-stage-sm); }
+  .flow--tall .flow-sheet,
+  .flow--low .flow-sheet { flex: 1; height: auto; min-height: 0; padding-top: 20px; padding-bottom: 28px; }
+  .flow--low .flow-sheet__body { gap: 14px; }
+  .flow--tall .stage-bubble,
+  .flow--low .stage-bubble { margin-bottom: 8px; }
+  .flow[data-step="pace"] .flow-row { min-height: 54px; }
   .goal-view__orb { visibility: hidden; }
 }
 

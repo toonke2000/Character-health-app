@@ -118,6 +118,7 @@
   --type-body: 500 14px/20px var(--font-ui);
   --type-caption: 400 13px/18px var(--font-ui);
   --type-label: 600 13px/18px var(--font-ui);
+  --type-meal-macro: 500 11.5px/15px var(--font-ui); /* 끼니 줄의 탄·단·지 */
   --type-tab: 500 12px/14px var(--font-ui);
 
   /* 간격 · 크기 · iOS 규격 */
@@ -133,10 +134,24 @@
   --size-meal-row: 58px;
   --size-gauge: 9px;
   --size-gauge-sm: 4px;
-  --size-sheet-collapsed: 212px;
+  /* 기본 홈 시트 = 숫자 부분 + 끼니 4줄 (높이는 style.css의 .phone에서 더한다) */
+  --size-summary-head: 132px;
+  --size-summary-head-no-goal: 113px;         /* 목표가 없으면 막대 자리만큼 낮다 */
+  --size-summary-row: 50px;
+  --size-summary-row-sm: 46px;                /* 짧은 화면 */
+  --size-summary-row-lg: 58px;                /* 긴 화면 */
   --size-sheet-expanded: 504px;
   --size-sheet-side: 12px;
   --size-sheet-bottom: 92px;
+  --size-toast: 52px;
+  --size-calendar-day: 46px;
+  --size-calendar-mark: 34px;
+  --size-calendar-dot: 5px;
+  /* 온보딩에서 시트 위에 걸친 오브 */
+  --size-orb-peek: 132px;
+  --size-orb-peek-lg: 154px;
+  --size-orb-peek-sm: 100px;
+  --size-peek-stage-sm: 82px;
   --ios-phone-w: 390px;
   --ios-phone-h: 844px;
   --ios-island-w: 120px;

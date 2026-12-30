@@ -55,6 +55,37 @@
     unknown: '임신이나 모유 수유 중에는 필요한 열량이 달라요. 답을 모르면 맞는 목표를 만들 수 없어서 계산하지 않아요.',
     underAge: '19세가 안 됐다면 필요한 열량이 달라서, 앱이 목표를 계산하지 않아요.'
   };
+  /* 고른 것에 맞춘 오브의 혼잣말과 움직임. 고른 답에만 반응하고, 숫자(체중·칼로리)에는 반응하지 않는다 */
+  var REACTIONS = {
+    direction: {
+      lose: ['다이어트가 목적이시군요! 무리 없이 같이 해 봐요', 'hop'],
+      keep: ['지금 체중을 지키고 싶으시군요! 좋아요', 'nod'],
+      none: ['부담 없이 기록부터 시작해 봐요!', 'wink']
+    },
+    activity: {
+      low: ['실내 활동이 많으시군요! 생활에 맞춰 계산할게요', 'nod'],
+      light: ['가볍게 꾸준히 움직이시네요! 좋아요', 'nod'],
+      active: ['활동량이 꽤 많으시군요! 든든하게 계산해 드릴게요', 'nod'],
+      very: ['운동량이 정말 대단해요! 에너지도 넉넉히 챙겨 드릴게요', 'nod']
+    },
+    pace: {
+      0.25: ['천천히 오래 가는 게 제일 편해요!', 'nod'],
+      0.5: ['가장 균형 잡힌 속도예요! 같이 가 봐요', 'nod'],
+      0.75: ['조금 속도감을 내고 싶으시군요! 잘 챙겨 드릴게요', 'nod']
+    }
+  };
+  var SEX_REACTION = ['알려 주셔서 감사해요! 잘 기억해 둘게요', 'nod'];
+  /* 화면에 막 들어왔을 때의 한 줄 */
+  var GREETINGS = {
+    direction: '편하게 골라 주세요!',
+    sex: '하나만 알려 주세요!',
+    body: '편하게 적어 주세요!',
+    activity: '가까운 쪽으로 골라 주세요!',
+    pace: '편한 속도로 골라 주세요!',
+    result: '적어 주신 정보로 하루 목표를 계산했어요!',
+    edit: '편하게 바꿔 보세요!'
+  };
+  var AFTER_BODY = '적어 주신 정보를 바탕으로 딱 맞는 하루 목표 계산에 도움을 드릴게요!';
   var STEP_NUMBER = { direction: 1, sex: 2, body: 3, activity: 4, pace: 5 };
 
   var app = null;          // app.js가 넘겨 준 연결
@@ -66,6 +97,7 @@
   var warning = null;
   var practice = null;
   var formError = null;    // { field, text }
+  var speech = '';         // 오브 옆 말풍선. 화면을 옮기거나 고를 때만 바뀐다
   var tab = 'home';
   var eatRaf = null;
   var isEating = false;
@@ -195,7 +227,8 @@
 
   /* ---------------------------------------------------------------
      온보딩 화면. 저마다 { size, title?, bubble?, body, foot }을 돌려준다
-     size: intro(큰 오브와 떠 있는 카드) · tall(중간 오브) · low(작은 오브와 긴 시트) · blocked
+     size: intro(큰 오브와 떠 있는 카드) · tall(보통 시트) · low(긴 시트) · blocked(가운데 오브)
+     tall과 low에서는 오브가 시트 위 왼쪽에 걸쳐 들여다보고, 말풍선(speech)이 오른쪽에 선다
      --------------------------------------------------------------- */
   var SCREENS = {
     intro: function () {
@@ -390,9 +423,9 @@
     els.flow.className = 'flow flow--' + screen.size;
     renderHead();
     els.intro.innerHTML = screen.title ? '<h2 class="flow-intro__title" tabindex="-1">' + screen.title + '</h2>' : '';
-    els.bubble.textContent = screen.bubble || '';
-    els.bubble.classList.toggle('hidden', !screen.bubble);
-    els.orb.className = 'orb-wrap' + ({ tall: ' orb-wrap--md', low: ' orb-wrap--sm' }[screen.size] || '');
+    var bubble = screen.bubble || speech;
+    if (els.bubble.textContent !== bubble) els.bubble.textContent = bubble;
+    els.bubble.classList.toggle('hidden', !bubble);
     els.stage.classList.toggle('is-eating', isEating);
     els.stage.classList.toggle('stage--eating', isEating);
     els.sheet.innerHTML = sheetHtml(screen);
@@ -427,6 +460,7 @@
 
   function go(next) {
     app.hideNotice();
+    speech = step === 'body' && next === 'activity' ? AFTER_BODY : GREETINGS[next] || '';
     step = next;
     formError = null;
     saveDraft();
@@ -621,7 +655,7 @@
     stopEating();
     isFirstRun = false;
     edit = null;
-    app.onGoal(Goal.view(goal, profile));
+    app.onGoal(store);
     openTab(wasFirstRun ? 'home' : 'goal', true);
     if (wasFirstRun) app.onFirstHome();
     if (!isSaved) app.notice('저장하지 못했어요. 다시 시도해 주세요');
@@ -744,7 +778,10 @@
     answers[group] = group === 'pace' ? Number(value) : value;
     if (group === 'sex' && value === 'male') delete answers.pregnant;
     saveDraft();
-    return render();
+    var reaction = REACTIONS[group] ? REACTIONS[group][value] : SEX_REACTION;
+    speech = reaction[0];
+    render();
+    return window.OrbMotion.play(els.orb, reaction[1]);
   }
 
   function nudge(id, dir) {
@@ -768,6 +805,18 @@
     else if (el.hasAttribute('data-pick')) pick(el.getAttribute('data-pick'), el.getAttribute('data-value'));
     else nudge(el.getAttribute('data-nudge'), Number(el.getAttribute('data-dir')));
   }
+
+  /* 오브의 눈이 손끝을 따라간다. 적는 동안에는 말없이 적는 칸만 바라본다 */
+  function followPointer(e) { window.OrbMotion.lookAt(els.orb, e.clientX, e.clientY); }
+  function followField(e) {
+    if (!e.target.hasAttribute('data-type')) return;
+    var box = e.target.getBoundingClientRect();
+    window.OrbMotion.lookAt(els.orb, box.left + box.width / 2, box.top + box.height / 2);
+  }
+  els.flow.addEventListener('pointerdown', followPointer);
+  els.flow.addEventListener('pointermove', followPointer);
+  els.flow.addEventListener('focusin', followField);
+  els.flow.addEventListener('input', followField);
 
   els.flow.addEventListener('click', onClick);
   els.view.addEventListener('click', onClick);
@@ -822,8 +871,7 @@
     stopEating();
     closeWarning();
     store = Goal.read();
-    var goal = Goal.current(store);
-    app.onGoal(Goal.view(goal, store.profile));
+    app.onGoal(store);
     /* 이미 식사 기록이 있는 사람에게는 온보딩을 띄우지 않는다 */
     isFirstRun = !store.done && !app.hasRecords();
     if (!isFirstRun) return openTab(tab, false);

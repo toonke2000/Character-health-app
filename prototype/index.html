@@ -159,7 +159,13 @@
 
     <!-- 헤더 -->
     <header class="home-header">
-      <h1 class="home-date" id="home-date"></h1>
+      <h1 class="home-date">
+        <button type="button" id="home-date" class="home-date-btn" aria-haspopup="dialog">
+          <span id="home-date-text"></span>
+          <svg aria-hidden="true"><use href="#i-chevron-down"/></svg>
+        </button>
+      </h1>
+      <button type="button" id="btn-today" class="today-btn hidden">오늘로</button>
       <button type="button" class="icon-btn-glass" id="btn-profile" aria-label="프로필">
         <svg class="icon-md" aria-hidden="true"><use href="#i-profile"/></svg>
       </button>
@@ -171,18 +177,18 @@
     <!-- 캐릭터 무대 (동적 크기·상태·소품) -->
     <section id="stage" class="stage" aria-label="캐릭터 영역">
       <p id="stage-bubble" class="stage-bubble">안녕하세요! 오늘도 반가워요</p>
-      <div id="orb-wrap" class="orb-wrap" role="img" aria-label="함께하는 파란 친구">
+      <button type="button" id="orb-wrap" class="orb-wrap" aria-label="함께하는 파란 친구, 누르면 한마디해요">
         <span class="orb-aura" aria-hidden="true"></span>
         <span id="orb-action-ring" class="orb-action-ring hidden" aria-hidden="true"></span>
         <span class="orb-sphere"><span id="stage-char-mount" class="char-mount"></span></span>
         <span id="orb-action-badge" class="orb-action-badge hidden" aria-hidden="true"><svg><use href="#i-tab-meal"/></svg></span>
         <span id="orb-prop" class="orb-prop hidden"><svg aria-hidden="true"><use href="#i-bowl"/></svg><span class="orb-prop__label">빈 그릇</span></span>
-      </div>
+      </button>
       <p id="stage-name" class="stage-name"></p>
     </section>
     <p id="stage-live" class="sr-only" role="status" aria-live="polite"></p>
 
-    <!-- 실행 취소 막대 (요약 위 bottom: 316px / 확장 시 top: 104px) -->
+    <!-- 실행 취소 막대 (접힌 홈: 시트 바로 위 / 펼친 홈: top 104px / 짧은 화면: 날짜 줄 자리) -->
     <div id="undo-toast" class="undo-toast undo-toast--above-collapsed hidden" role="status" aria-live="polite">
       <span id="undo-toast-msg">점심을 기록했어요</span>
       <button type="button" id="btn-undo" class="undo-toast__action">실행 취소</button>
@@ -192,12 +198,12 @@
     <div id="notice-toast" class="notice-toast hidden" role="status" aria-live="polite"></div>
 
     <!-- 홈 확장 시트 -->
-    <section id="expand-sheet" class="expand-sheet" aria-label="오늘 요약 및 기록">
-      <button type="button" id="btn-sheet-handle" class="sheet-handle-btn" aria-label="오늘 기록 펼치기 또는 접기">
+    <section id="expand-sheet" class="expand-sheet" aria-label="하루 요약 및 기록">
+      <button type="button" id="btn-sheet-handle" class="sheet-handle-btn" aria-label="기록 펼치기 또는 접기">
         <span class="sheet-handle-pill" aria-hidden="true"></span>
       </button>
 
-      <!-- 요약 뷰 (기본 212px) -->
+      <!-- 요약 뷰 (기본 홈: 숫자와 끼니 4줄) -->
       <div id="sheet-summary" class="sheet-summary">
         <div class="sheet-top-row">
           <div class="kcal-readout">
@@ -210,14 +216,14 @@
             <svg aria-hidden="true"><use href="#i-chevron-up"/></svg>
           </button>
         </div>
-        <div id="sum-gauge" class="smooth-gauge summary-gauge" role="progressbar" aria-label="오늘 칼로리" aria-valuenow="0" aria-valuemin="0" aria-valuemax="0">
+        <div id="sum-gauge" class="smooth-gauge summary-gauge" role="progressbar" aria-label="칼로리" aria-valuenow="0" aria-valuemin="0" aria-valuemax="0">
           <span class="smooth-gauge__zone"></span>
           <span id="sum-gauge-fill" class="smooth-gauge__fill" style="--fill: 0%;"></span>
           <span class="smooth-gauge__marks"></span>
         </div>
         <p id="sum-macro-line" class="summary-macro-line tabular">탄 0g · 단 0g · 지 0g</p>
         <div class="sheet-divider" aria-hidden="true"></div>
-        <div id="summary-meal-slot"></div>
+        <div id="summary-meal-slot" class="summary-meals"></div>
       </div>
 
       <!-- 확장 뷰 (상세 504px / 토스트 컴팩트 486px) -->
@@ -236,11 +242,11 @@
         <div class="detail-meta-row">
           <p id="det-range" class="detail-range tabular"></p>
           <button type="button" id="btn-today-num" class="today-num-link">
-            <span>오늘 숫자</span>
+            <span><span data-day-word>오늘</span> 숫자</span>
             <svg aria-hidden="true"><use href="#i-chevron"/></svg>
           </button>
         </div>
-        <div id="det-gauge" class="smooth-gauge detail-gauge" role="progressbar" aria-label="오늘 칼로리 상세" aria-valuenow="0" aria-valuemin="0" aria-valuemax="0">
+        <div id="det-gauge" class="smooth-gauge detail-gauge" role="progressbar" aria-label="칼로리 상세" aria-valuenow="0" aria-valuemin="0" aria-valuemax="0">
           <span class="smooth-gauge__zone"></span>
           <span id="det-gauge-fill" class="smooth-gauge__fill" style="--fill: 0%;"></span>
           <span class="smooth-gauge__marks"></span>
@@ -279,7 +285,7 @@
           <div id="tab-panels-track" class="tab-panels-track">
             <div id="tab-panel-meal" class="tab-panel meal-list" aria-hidden="false"></div>
             <div id="tab-panel-water" class="tab-panel water-panel" aria-hidden="true" inert>
-              <div class="panel-head-row tabular"><span>오늘 마신 물</span><span>0ml</span></div>
+              <div class="panel-head-row tabular"><span><span data-day-word>오늘</span> 마신 물</span><span>0ml</span></div>
               <button type="button" class="btn-primary btn-primary--compact" data-notice="물 기록은 아직 준비 중이에요">물 200ml 마셨어요</button>
               <p class="section-label">다른 양으로 기록</p>
               <div class="choice-group tabular">
@@ -327,7 +333,7 @@
         <header id="flow-head" class="flow-head"></header>
         <div id="flow-intro" class="flow-intro"></div>
         <div id="flow-stage" class="stage flow-stage">
-          <p id="flow-bubble" class="stage-bubble"></p>
+          <p id="flow-bubble" class="stage-bubble" aria-live="polite"></p>
           <div id="flow-orb" class="orb-wrap" role="img" aria-label="함께하는 파란 친구">
             <span class="orb-aura" aria-hidden="true"></span>
             <span class="orb-sphere"><span id="flow-char-mount" class="char-mount"></span></span>
@@ -339,13 +345,14 @@
       <div class="home-indicator" aria-hidden="true"></div>
     </section>
 
-    <!-- 보조 시트 컨테이너 (LG-01, LG-02, LG-04, LG-05, HM-02 — 시트 위 시트 중첩 없음) -->
+    <!-- 보조 시트 컨테이너 (LG-01, LG-02, LG-04, LG-05, HM-02, 달력 — 시트 위 시트 중첩 없음) -->
     <section id="modal-sheet" class="modal-sheet hidden" aria-modal="true" role="dialog" aria-labelledby="modal-title" tabindex="-1"></section>
     <div id="modal-home-indicator" class="home-indicator hidden" aria-hidden="true"></div>
 
   </main>
 
   <script defer src="character/character.js"></script>
+  <script defer src="character/motion.js"></script>
   <script defer src="goal.js"></script>
   <script defer src="goal-screens.js"></script>
   <script defer src="app.js"></script>

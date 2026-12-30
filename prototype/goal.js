@@ -175,6 +175,12 @@
 
   function current(data) { return data.goals.length ? data.goals[data.goals.length - 1] : null; }
 
+  /* 그 날짜에 쓰던 목표. 첫 목표를 정하기 전 날짜는 첫 목표로 본다 */
+  function onDay(data, day) {
+    var past = data.goals.filter(function (g) { return g.from <= day; });
+    return past.length ? past[past.length - 1] : data.goals[0] || null;
+  }
+
   /* 같은 날 여러 번 바꾸면 마지막 것만 남긴다 */
   function addGoal(data, goal) {
     data.goals = data.goals.filter(function (g) { return g.from !== goal.from; }).concat(goal);
@@ -203,6 +209,7 @@
     write: write,
     clear: clear,
     current: current,
+    onDay: onDay,
     addGoal: addGoal
   };
 })();
