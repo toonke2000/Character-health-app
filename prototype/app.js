@@ -821,7 +821,7 @@
     state.displayedSub = t.sub;
     state.displayedUnknown = t.unknown;
     state.displayedUnknownCount = t.unknownCount;
-    state.characterProp = state.dayRecords.length > 0 ? 'emptyBowl' : 'none';
+    state.characterProp = isToday() && state.dayRecords.length > 0 ? 'emptyBowl' : 'none'; // 소품은 오늘만 남긴다
   }
 
   function getRecordsBySlot(slotId) {

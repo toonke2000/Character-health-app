@@ -66,7 +66,7 @@
 | `isKeyboardOpen` | `boolean` | `false` | `LG-05` 숫자 직접 입력 키보드 표시 여부 |
 | `isSaving` | `boolean` | `false` | 중복 저장 방지 잠금 플래그 |
 | `characterState` | `'idle' \| 'peek' \| 'peekFood' \| 'eating'` | `'idle'` | 오브 상태. `peek`·`peekFood`는 시트가 열렸다는 표시일 뿐 모습은 같다 |
-| `characterProp` | `'none' \| 'emptyBowl'` | `'none'` | 보고 있는 날짜에 식사 기록이 있으면 `'emptyBowl'` |
+| `characterProp` | `'none' \| 'emptyBowl'` | `'none'` | 오늘을 보고 있고 식사 기록이 있으면 `'emptyBowl'`. 지난 날짜에서는 늘 `'none'` |
 | `speechText` | `string` | `'안녕하세요! 오늘도 반가워요'` | 오브 상단 말풍선 문구 |
 | `dayRecords` | `MealRecord[]` (`0`개 이상) | `[]` | 보고 있는 날짜(`selectedDay`)의 식사 기록 목록 |
 | `displayedKcal` | `number` (`>= 0`) | `0` | 홈에 표시되는 칼로리 (먹는 `1600ms` 동안 실시간 상승) |
